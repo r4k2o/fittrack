@@ -16,7 +16,7 @@ const caption = (p: Photo | undefined) => (p ? `${formatDate(localDay(new Date(p
 function PhotoSelect({ list, value, onChange, label }: { list: Photo[]; value: string; onChange: (id: string) => void; label: string }) {
   return (
     <label className="block min-w-0 flex-1">
-      <span className="mb-1 block px-1 text-[12px] font-semibold text-ink-2">{label}</span>
+      <span className="mb-1 block px-1 text-[13px] font-semibold text-ink-2">{label}</span>
       <select value={value} onChange={(e) => onChange(e.target.value)} className="min-h-11 w-full rounded-2xl bg-fill px-3 text-[15px] outline-none">
         {list.map((p) => (
           <option key={p.id} value={p.id}>
@@ -50,7 +50,7 @@ export default function PhotoCompare() {
   }
 
   return (
-    <Screen back="/progress?tab=photos" title="Fotos vergleichen">
+    <Screen back="/progress/photos" title="Fotos vergleichen">
       <Segmented value={pose} options={POSES.map((p) => ({ value: p, label: POSE_LABEL[p] }))} onChange={(p) => setParams({ pose: p }, { replace: true })} />
       {list.length < 2 ? (
         <EmptyState title={`Weniger als zwei Fotos ${POSE_LABEL[pose]}`}>Mach diese Woche eins und in ein paar Wochen ein weiteres, dann kannst du vergleichen.</EmptyState>
@@ -84,7 +84,7 @@ export default function PhotoCompare() {
               ].map(({ p, url }, i) => (
                 <figure key={i} className="m-0">
                   <div className="aspect-[3/4] overflow-hidden rounded-[18px] bg-fill">{url && <img src={url} alt={caption(p)} className="size-full object-cover" />}</div>
-                  <figcaption className="mt-1.5 text-center text-[13px] font-semibold text-ink-2">{caption(p)}</figcaption>
+                  <figcaption className="mt-1.5 text-center text-[15px] font-semibold text-ink-2">{caption(p)}</figcaption>
                 </figure>
               ))}
             </div>
@@ -94,8 +94,8 @@ export default function PhotoCompare() {
                 {aUrl && <img src={aUrl} alt={caption(a)} className="absolute inset-0 size-full object-cover" />}
                 {bUrl && <img src={bUrl} alt={caption(b)} className="absolute inset-0 size-full object-cover" style={{ clipPath: `inset(0 0 0 ${split}%)` }} />}
                 <span className="pointer-events-none absolute inset-y-0 w-0.5 bg-white shadow" style={{ left: `${split}%` }} />
-                <span className="absolute bottom-2 left-2 rounded-full bg-black/50 px-2 py-0.5 text-[12px] font-semibold text-white">{caption(a)}</span>
-                <span className="absolute bottom-2 right-2 rounded-full bg-black/50 px-2 py-0.5 text-[12px] font-semibold text-white">{caption(b)}</span>
+                <span className="absolute bottom-2 left-2 rounded-full bg-black/50 px-2 py-0.5 text-[13px] font-semibold text-white">{caption(a)}</span>
+                <span className="absolute bottom-2 right-2 rounded-full bg-black/50 px-2 py-0.5 text-[13px] font-semibold text-white">{caption(b)}</span>
               </div>
               <input type="range" min={0} max={100} value={split} aria-label="Zwischen den beiden Fotos schieben" onChange={(e) => setSplit(Number(e.target.value))} className="mt-3 h-11 w-full accent-[var(--body)]" />
             </div>

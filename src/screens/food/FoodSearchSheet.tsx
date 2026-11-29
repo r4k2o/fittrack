@@ -45,7 +45,7 @@ export function FoodSearchSheet({ open, title, onPick, onClose }: { open: boolea
           className="min-h-12 w-full rounded-2xl bg-fill pl-12 pr-4 outline-none placeholder:text-ink-3 focus:ring-2 focus:ring-accent"
         />
       </div>
-      {!q.trim() && <p className="mb-1 mt-4 px-1 text-[13px] font-semibold text-ink-2">Zuletzt</p>}
+      {!q.trim() && <p className="mb-1 mt-4 px-1 text-[15px] font-semibold text-ink-2">Zuletzt</p>}
       <div className="mt-2">
         {!list ? (
           <div className="flex justify-center py-8 text-ink-2">
@@ -65,9 +65,9 @@ export function FoodSearchSheet({ open, title, onPick, onClose }: { open: boolea
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[16px] font-medium">{f.name}</span>
-                  {f.brand && <span className="block truncate text-[13px] text-ink-2">{f.brand}</span>}
+                  {f.brand && <span className="block truncate text-[15px] text-ink-2">{f.brand}</span>}
                 </span>
-                <span className="shrink-0 text-[13px] tabular-nums text-ink-2">{fmtInt(f.per100.kcal)} kcal/100 g</span>
+                <span className="shrink-0 text-[15px] tabular-nums text-ink-2">{fmtInt(f.per100.kcal)} kcal/100 g</span>
               </button>
             ))}
           </div>

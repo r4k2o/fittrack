@@ -23,7 +23,7 @@ export function WeekStrip({
   const monday = weekStart(selected)
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i))
   return (
-    <div className="card flex items-center gap-0.5 !rounded-[24px] p-1.5">
+    <div className="card flex items-center gap-0.5 p-1.5">
       {onWeek && (
         <IconButton label="Vorherige Woche" className="size-9 text-ink-2" onClick={() => onWeek(addDays(monday, -7))}>
           <IconChevronLeft size={18} />
@@ -35,12 +35,12 @@ export function WeekStrip({
           const isToday = d === today
           const inner = (
             <>
-              <span className={cx('text-[11px] font-semibold', isSel ? 'text-page/70' : 'text-ink-3')}>{LETTERS[i]}</span>
-              <span className={cx('text-[17px] font-bold leading-tight', isSel ? 'text-page' : isToday ? 'text-brand-ink' : 'text-ink')}>{parseDay(d).getDate()}</span>
+              <span className={cx('text-[13px] font-semibold', isSel ? 'text-page/70' : 'text-ink-3')}>{LETTERS[i]}</span>
+              <span className={cx('text-[19px] font-bold leading-tight tabular-nums', isSel ? 'text-page' : isToday ? 'text-[var(--today-ink)]' : 'text-ink')}>{parseDay(d).getDate()}</span>
               <span className={cx('mt-0.5 size-1 rounded-full', marked?.has(d) ? (isSel ? 'bg-page' : 'bg-ink-3') : 'bg-transparent')} />
             </>
           )
-          const cls = cx('flex flex-col items-center rounded-[18px] py-1.5 transition-colors duration-200', isSel ? 'bg-ink' : onSelect && 'active:bg-fill')
+          const cls = cx('flex flex-col items-center rounded-[16px] py-2 transition-colors duration-200', isSel ? 'bg-ink' : onSelect && 'active:bg-fill')
           return onSelect ? (
             <button key={d} type="button" aria-label={`${WEEKDAY_LONG[i]}, ${parseDay(d).getDate()}.`} aria-pressed={isSel} className={cls} onClick={() => onSelect(d)}>
               {inner}

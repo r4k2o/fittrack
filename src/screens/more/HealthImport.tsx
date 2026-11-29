@@ -107,15 +107,15 @@ export default function HealthImport() {
     <Screen back="/more" title="Apple Health">
       <Card className="!p-5">
         <div className="flex items-center gap-3">
-          <IconTile size={44}>
+          <IconTile tone="pink" size={44}>
             <IconHeart size={24} />
           </IconTile>
           <div className="min-w-0">
             <p className="text-[17px] font-bold">Import per Kurzbefehl</p>
-            <p className="text-[14px] text-ink-2">Schritte, Gewicht, Körperfett, Schlaf, Workouts</p>
+            <p className="text-[15px] text-ink-2">Schritte, Gewicht, Körperfett, Schlaf, Workouts</p>
           </div>
         </div>
-        <p className="mt-3 text-[14px] text-ink-2">
+        <p className="mt-3 text-[15px] text-ink-2">
           Web-Apps können Health nicht direkt lesen. Ein Kurzbefehl schreibt eine kleine Datei, die du hier auswählst. Dieselben Tage erneut zu importieren ändert nichts.
         </p>
         <div className="mt-4 flex gap-2">
@@ -142,7 +142,7 @@ export default function HealthImport() {
 
       {preview && (
         <Card className="animate-rise mt-3 !p-4">
-          <p className="text-[13px] font-semibold text-ink-2">
+          <p className="text-[15px] font-semibold text-ink-2">
             {preview.parsed.fromDate && preview.parsed.toDate ? `${formatDate(preview.parsed.fromDate)} bis ${formatDate(preview.parsed.toDate)}` : 'Vorschau'}
           </p>
           <p className="text-title2 mt-0.5">
@@ -168,17 +168,17 @@ export default function HealthImport() {
             )}
           </div>
           {preview.parsed.strengthWorkouts > 0 && (
-            <p className="mt-2 text-[13px] text-ink-2">
+            <p className="mt-2 text-[15px] text-ink-2">
               {preview.parsed.strengthWorkouts} Krafttraining{preview.parsed.strengthWorkouts === 1 ? '' : 's'} ausgelassen: die trägst du unter Training ein.
             </p>
           )}
           {preview.parsed.skipped.length > 0 && (
             <div className="mt-2">
-              <button type="button" className="text-[13px] font-semibold text-warn-ink" onClick={() => setShowSkipped(!showSkipped)}>
+              <button type="button" className="text-[15px] font-semibold text-warn-ink" onClick={() => setShowSkipped(!showSkipped)}>
                 {preview.parsed.skipped.length} {preview.parsed.skipped.length === 1 ? 'Zeile' : 'Zeilen'} übersprungen {showSkipped ? '▴' : '▾'}
               </button>
               {showSkipped && (
-                <ul className="mt-1 space-y-0.5 text-[12px] text-ink-2">
+                <ul className="mt-1 space-y-0.5 text-[13px] text-ink-2">
                   {preview.parsed.skipped.slice(0, 30).map((s) => (
                     <li key={s.line}>
                       Zeile {s.line}: {s.reason} · <span className="font-mono">{s.text}</span>
@@ -218,7 +218,7 @@ export default function HealthImport() {
           </Button>
         </>
       ) : (
-        <p className="px-1 text-[14px] text-ink-2">Noch nichts importiert.</p>
+        <p className="px-1 text-[15px] text-ink-2">Noch nichts importiert.</p>
       )}
 
       <SectionTitle>Kurzbefehl einrichten</SectionTitle>
@@ -238,9 +238,9 @@ export default function HealthImport() {
           </li>
           <li>Hier „Datei wählen“ tippen und sie auswählen. Beim ersten Import die Schritte mit der Health-App vergleichen.</li>
         </ol>
-        <p className="mt-3 text-[13px] font-semibold text-ink-2">Zeilenformat</p>
-        <pre className="mt-1 overflow-x-auto rounded-xl bg-fill p-3 text-[12px] leading-relaxed">{LINES_EXAMPLE}</pre>
-        <p className="mt-2 text-[13px] text-ink-2">
+        <p className="mt-3 text-[15px] font-semibold text-ink-2">Zeilenformat</p>
+        <pre className="mt-1 overflow-x-auto rounded-xl bg-fill p-3 text-[13px] leading-relaxed">{LINES_EXAMPLE}</pre>
+        <p className="mt-2 text-[15px] text-ink-2">
           Felder getrennt durch „;“, „,“ oder Tab; Datum als ISO oder Tag zuerst; „lb“ wird umgerechnet; Körperfett als Anteil oder Prozent; Schlafphasen auf Deutsch oder
           Englisch. Schlaf zählt zum Morgen, an dem du aufgewacht bist.
         </p>
@@ -257,7 +257,7 @@ export default function HealthImport() {
             <div className="h-2 overflow-hidden rounded-full bg-fill">
               <div className="h-full rounded-full bg-body transition-[width]" style={{ width: `${Math.round(reduce.progress * 100)}%` }} />
             </div>
-            <p className="mt-1 text-[13px] text-ink-2">Lese … {Math.round(reduce.progress * 100)} %</p>
+            <p className="mt-1 text-[15px] text-ink-2">Lese … {Math.round(reduce.progress * 100)} %</p>
           </div>
         )}
         {reduce?.done && (

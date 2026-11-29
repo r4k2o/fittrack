@@ -109,7 +109,7 @@ export default function PhotoCapture() {
     setShot(null)
     const next = POSES[POSES.indexOf(pose) + 1]
     if (next) setParams({ pose: next }, { replace: true })
-    else navigate('/progress?tab=photos', { replace: true })
+    else navigate('/progress/photos', { replace: true })
   }
 
   return (
@@ -135,7 +135,7 @@ export default function PhotoCapture() {
           </div>
         )}
         <div className="absolute inset-x-0 top-0 flex items-center gap-2 bg-gradient-to-b from-black/60 to-transparent px-3 pb-6 pt-[calc(env(safe-area-inset-top)+0.5rem)]">
-          <IconButton label="Zurück" className="text-white" onClick={() => navigate('/progress?tab=photos')}>
+          <IconButton label="Zurück" className="text-white" onClick={() => navigate('/progress/photos')}>
             <IconChevronLeft />
           </IconButton>
           <div className="min-w-0 flex-1">
@@ -143,7 +143,7 @@ export default function PhotoCapture() {
           </div>
         </div>
         {live && !shot && (
-          <p className="absolute inset-x-0 bottom-3 px-6 text-center text-[13px] opacity-80">
+          <p className="absolute inset-x-0 bottom-3 px-6 text-center text-[15px] opacity-80">
             {ghostUrl ? 'Richte dich am blassen Umriss vom letzten Mal aus. ' : ''}2,5 m Abstand, iPhone auf Brusthöhe, gleiches Licht und gleiche Kleidung.
           </p>
         )}

@@ -256,7 +256,7 @@ export default function Scanner() {
             onChange={(e) => setManualCode(e.target.value.replace(/\D/g, ''))}
             onKeyDown={(e) => e.key === 'Enter' && submitManual()}
           />
-          {manualCode.length >= 8 && !manualValid && <p className="text-sm text-danger">Die Prüfziffer passt nicht. Bitte die Nummer prüfen.</p>}
+          {manualCode.length >= 8 && !manualValid && <p className="text-[15px] text-danger">Die Prüfziffer passt nicht. Bitte die Nummer prüfen.</p>}
           <Button block size="lg" disabled={!manualValid} onClick={submitManual}>
             Suchen
           </Button>
@@ -284,10 +284,10 @@ export default function Scanner() {
           <div className="space-y-3 text-ink">
             <div>
               <p className="text-lg font-bold">{product.name}</p>
-              <p className="text-sm text-ink-2">{[product.brand, product.barcode].filter(Boolean).join(' · ')}</p>
+              <p className="text-[15px] text-ink-2">{[product.brand, product.barcode].filter(Boolean).join(' · ')}</p>
             </div>
-            <table className="w-full text-sm tabular-nums">
-              <caption className="pb-1 text-left text-xs font-semibold text-ink-2">Pro 100 g</caption>
+            <table className="w-full text-[15px] tabular-nums">
+              <caption className="pb-1 text-left text-[13px] font-semibold text-ink-2">Pro 100 g</caption>
               <tbody className="divide-y divide-line">
                 {[
                   ['Energie', `${fmtInt(product.per100.kcal)} kcal`],
@@ -309,14 +309,14 @@ export default function Scanner() {
               </tbody>
             </table>
             {energy && !energy.ok && (
-              <div className="flex gap-3 rounded-2xl bg-warn-soft px-4 py-3 text-sm text-warn">
+              <div className="flex gap-3 rounded-2xl bg-warn-soft px-4 py-3 text-[15px] text-warn">
                 <IconWarn size={18} className="mt-0.5 shrink-0" />
                 <span>
                   Die angegebenen {fmtInt(product.per100.kcal)} kcal passen nicht zu den Makros ({fmtInt(energy.computedKcal)} kcal). Gemeinschaftsdaten können falsch sein: mit dem Etikett vergleichen oder „Erst bearbeiten“ tippen.
                 </span>
               </div>
             )}
-            <p className="text-xs text-ink-3">Produktdaten von Open Food Facts, unter der Open Database License.</p>
+            <p className="text-[13px] text-ink-3">Produktdaten von Open Food Facts, unter der Open Database License.</p>
           </div>
         )}
       </Sheet>

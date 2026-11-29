@@ -25,7 +25,7 @@ import {
   updateSet,
   type LastTime,
 } from '../../store/training'
-import { IconCheck, IconChevronDown, IconDots, IconPlus, IconRepeat, IconTrendUp, IconTrophy } from '../../ui/icons'
+import { IconCheck, IconChevronDown, IconDots, IconPlus, IconRepeat, IconTrendUp, IconTrophy, IconX } from '../../ui/icons'
 import { Button, cx, EmptyState, Group, IconButton, ListRow, Notice, NumberInput, Sheet, TextInput } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
@@ -107,11 +107,11 @@ function RestBar({ rest, onChange }: { rest: Rest | null; onChange: (r: Rest | n
   const frac = Math.max(0, Math.min(1, (rest.endsAt - now) / 1000 / rest.total))
   const r = 19
   const c = 2 * Math.PI * r
-  const small = 'press flex size-11 items-center justify-center rounded-full text-[14px] font-bold'
+  const small = 'press flex size-11 shrink-0 items-center justify-center rounded-full text-[15px] font-bold'
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-4 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
       <div className={cx('animate-toast pointer-events-auto mx-auto flex max-w-md items-center gap-3 rounded-[32px] p-2 pl-2.5 shadow-float', done ? 'btn-accent' : 'bg-ink text-page')}>
-        <svg width={48} height={48} className="-rotate-90 shrink-0" aria-hidden>
+        <svg width={44} height={44} viewBox="0 0 48 48" className="-rotate-90 shrink-0" aria-hidden>
           <circle cx={24} cy={24} r={r} fill="none" stroke="currentColor" strokeOpacity={0.18} strokeWidth={5} />
           <circle
             cx={24}
@@ -127,8 +127,8 @@ function RestBar({ rest, onChange }: { rest: Rest | null; onChange: (r: Rest | n
           />
         </svg>
         <div className="min-w-0 flex-1">
-          <div className="text-[12px] font-semibold opacity-70">{done ? 'Pause vorbei' : 'Pause'}</div>
-          <div className="text-[28px] font-bold leading-none tabular-nums tracking-tight">{done ? 'Los!' : fmtDuration(remaining)}</div>
+          <div className="text-[13px] font-semibold opacity-70">{done ? 'Pause vorbei' : 'Pause'}</div>
+          <div className="text-[26px] font-bold leading-none tabular-nums tracking-tight">{done ? 'Los!' : fmtDuration(remaining)}</div>
         </div>
         {!done && (
           <>
@@ -140,8 +140,13 @@ function RestBar({ rest, onChange }: { rest: Rest | null; onChange: (r: Rest | n
             </button>
           </>
         )}
-        <button type="button" className={cx('press min-h-11 rounded-full px-4 text-[15px] font-bold', done ? 'bg-black/10' : 'bg-page/18')} onClick={() => onChange(null)}>
-          {done ? 'Schließen' : 'Überspringen'}
+        <button
+          type="button"
+          aria-label={done ? 'Schließen' : 'Pause überspringen'}
+          className={cx('press flex size-11 shrink-0 items-center justify-center rounded-full', done ? 'bg-black/10' : 'bg-page/18')}
+          onClick={() => onChange(null)}
+        >
+          <IconX size={20} strokeWidth={2.6} />
         </button>
       </div>
     </div>
@@ -157,8 +162,7 @@ interface Planned {
 
 function lastTimeText(last: LastTime | null | undefined, bodyweight: boolean): string {
   if (last === undefined) return ''
-  if (!last || !last.sets.length)
-    return bodyweight ? 'Erstes Mal: saubere Wiederholungen, bis noch 1–3 gingen' : 'Erstes Mal: Wähle ein Gewicht, mit dem du im Bereich bleibst und 1–3 Wdh. übrig hast'
+  if (!last || !last.sets.length) return bodyweight ? 'Erstes Mal: saubere Wiederholungen' : 'Erstes Mal: Gewicht so wählen, dass Reserve bleibt'
   const w = new Set(last.sets.map((s) => s.weightKg))
   const sets =
     w.size === 1
@@ -281,27 +285,27 @@ function ExerciseCard({
   return (
     <section className="card animate-rise p-4" style={{ '--i': index } as CSSProperties}>
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-fill text-[14px] font-bold text-ink-2">{index + 1}</span>
+        <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-fill text-[15px] font-bold text-ink-2">{index + 1}</span>
         <div className="min-w-0 flex-1">
           <h2 className="text-[18px] font-bold leading-snug tracking-tight">{ex.name}</h2>
-          <p className="mt-0.5 text-[13px] text-ink-2">{lastTimeText(last, bodyweight)}</p>
+          <p className="mt-0.5 text-[15px] text-ink-2">{lastTimeText(last, bodyweight)}</p>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <span className="rounded-full bg-fill px-2.5 py-1 text-[12px] font-semibold text-ink-2">
+            <span className="rounded-full bg-fill px-2.5 py-1 text-[13px] font-semibold text-ink-2">
               {range[0]}–{range[1]} {seconds ? 's' : 'Wdh.'} · {prescription ? `${prescription.targetRir}` : '1–3'} in Reserve
             </span>
             {partner && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-[12px] font-bold text-page">
+              <span className="inline-flex items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-[13px] font-bold text-page">
                 <IconRepeat size={12} strokeWidth={2.6} /> Superset · {partner}
               </span>
             )}
-            {deload && prescription && <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[12px] font-bold text-brand-ink">Leichtere Woche</span>}
+            {deload && prescription && <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[13px] font-bold text-brand-ink">Leichtere Woche</span>}
             {progression?.increased && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-[12px] font-bold text-brand-ink">
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-[13px] font-bold text-brand-ink">
                 <IconTrendUp size={13} strokeWidth={2.6} /> +{fmt2(step)} kg
               </span>
             )}
             {rowCount > 0 && (
-              <span className="ml-auto text-[12px] font-semibold text-ink-3">
+              <span className="ml-auto text-[13px] font-semibold text-ink-3">
                 {doneCount}/{rowCount} erledigt
               </span>
             )}
@@ -339,7 +343,7 @@ function ExerciseCard({
         </Notice>
       )}
 
-      <div className="mt-3 grid grid-cols-[2rem_1fr_1fr_3.25rem] items-center gap-2 px-1 text-[12px] font-semibold text-ink-3">
+      <div className="mt-3 grid grid-cols-[2rem_1fr_1fr_3.25rem] items-center gap-2 px-1 text-[13px] font-semibold text-ink-3">
         <span className="text-center">Satz</span>
         <span className="pl-1">{bodyweight ? '+ kg' : 'kg'}</span>
         <span className="pl-1">{seconds ? 'Sek.' : 'Wdh.'}</span>
@@ -519,7 +523,7 @@ export default function Session() {
           </IconButton>
           <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setRenaming(session.name)}>
             <span className="block truncate text-[17px] font-bold">{session.name}</span>
-            <span className="block text-[13px] tabular-nums text-ink-2">
+            <span className="block text-[15px] tabular-nums text-ink-2">
               {fmtDuration((now - new Date(session.startedAt).getTime()) / 1000)} · {workSets} {workSets === 1 ? 'Satz' : 'Sätze'}
             </span>
           </button>

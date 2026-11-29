@@ -188,7 +188,7 @@ export default function PlanEditor() {
           <Card key={d.id} className="animate-rise mt-3 !p-4" style={{ '--i': i } as CSSProperties}>
             <div className="flex items-center gap-2">
               <button type="button" className="press min-w-0 flex-1 rounded-xl text-left" onClick={() => setDaySheet(d.id)}>
-                <p className="text-[13px] font-semibold text-ink-2">
+                <p className="text-[15px] font-semibold text-ink-2">
                   {d.weekday != null ? WEEKDAY_LONG[d.weekday] : 'Flexibel'} · ca. {minutes.get(d.id)} Min
                 </p>
                 <h3 className="truncate text-[19px] font-bold tracking-tight">{d.name}</h3>
@@ -236,7 +236,7 @@ export default function PlanEditor() {
         <IconPlus size={20} strokeWidth={2.6} /> Einheit hinzufügen
       </Button>
 
-      <p className="mt-6 px-1 text-[13px] leading-relaxed text-ink-2">
+      <p className="mt-6 px-1 text-[15px] leading-relaxed text-ink-2">
         Ein Satz zählt voll für den Hauptmuskel und halb für Hilfsmuskeln. Die Zeit rechnet 3 Minuten pro Grundübungssatz, 2 pro Isolationssatz und 5 zum Aufwärmen.
       </p>
       <Button block variant="danger" className="mt-4" onClick={() => void removePlan()}>

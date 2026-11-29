@@ -43,27 +43,41 @@
 
   --font-sans: -apple-system, system-ui, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
 
+  /* iOS text styles at the default Dynamic Type size (Large): body 17, minimum 11 */
   --text-hero: 3.5rem;
   --text-hero--line-height: 1;
-  --text-hero--letter-spacing: -0.04em;
+  --text-hero--letter-spacing: -0.035em;
   --text-hero--font-weight: 700;
-  --text-title: 2.125rem;
-  --text-title--line-height: 1.1;
-  --text-title--letter-spacing: -0.03em;
+  --text-title: 2.125rem; /* Large Title 34/41 */
+  --text-title--line-height: 1.2;
+  --text-title--letter-spacing: -0.02em;
   --text-title--font-weight: 700;
-  --text-title2: 1.375rem;
-  --text-title2--line-height: 1.2;
-  --text-title2--letter-spacing: -0.02em;
+  --text-title1: 1.75rem; /* Title 1 28/34 */
+  --text-title1--line-height: 1.215;
+  --text-title1--letter-spacing: -0.015em;
+  --text-title1--font-weight: 700;
+  --text-title2: 1.375rem; /* Title 2 22/28 */
+  --text-title2--line-height: 1.27;
+  --text-title2--letter-spacing: -0.01em;
   --text-title2--font-weight: 700;
-  --text-headline: 1.0625rem;
+  --text-title3: 1.25rem; /* Title 3 20/25 */
+  --text-title3--line-height: 1.25;
+  --text-title3--font-weight: 600;
+  --text-headline: 1.0625rem; /* Headline 17/22 semibold */
   --text-headline--line-height: 1.3;
   --text-headline--font-weight: 600;
-  --text-footnote: 0.8125rem;
-  --text-footnote--line-height: 1.35;
-  --text-caption: 0.75rem;
-  --text-caption--line-height: 1.3;
+  --text-body: 1.0625rem; /* Body 17/22 */
+  --text-body--line-height: 1.3;
+  --text-callout: 1rem; /* Callout 16/21 */
+  --text-callout--line-height: 1.3;
+  --text-subhead: 0.9375rem; /* Subhead 15/20 */
+  --text-subhead--line-height: 1.333;
+  --text-footnote: 0.8125rem; /* Footnote 13/18 */
+  --text-footnote--line-height: 1.385;
+  --text-caption: 0.75rem; /* Caption 1 12/16 */
+  --text-caption--line-height: 1.333;
 
-  --radius-card: 1.375rem;
+  --radius-card: 1.5rem;
   --radius-tile: 0.625rem;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -116,6 +130,36 @@
   --warn-soft: #fff4d6;
   --danger: #d03b3b;
   --danger-soft: #fde8e8;
+
+  /* Soft mesh gradients for the hero cards: a base sweep plus three blurred blobs.
+     White text sits on all of them (each base clears 4.5:1 against white at its darkest
+     third, where the text is). */
+  --violet-base: linear-gradient(140deg, #8e6bff 0%, #6a45f0 48%, #4c2bd1 100%);
+  --violet-1: #d9c8ff;
+  --violet-2: #f3a6ff;
+  --violet-3: #5b33e8;
+  --violet-shadow: rgba(92, 52, 232, 0.45);
+  --violet-ink: #4a27cf;
+  --coral-base: linear-gradient(140deg, #ff9a6b 0%, #f9677a 52%, #e1456a 100%);
+  --coral-1: #ffd2b8;
+  --coral-2: #ffb3c4;
+  --coral-3: #e43f6b;
+  --coral-shadow: rgba(232, 72, 104, 0.42);
+  --coral-ink: #c9345a;
+  /* today's date in day pickers */
+  --today-ink: #d7385f;
+  --blue-base: linear-gradient(140deg, #7fb4ff 0%, #4f8df7 50%, #2f67e3 100%);
+  --blue-1: #d7e8ff;
+  --blue-2: #a9c8ff;
+  --blue-3: #2a5fdc;
+  --blue-shadow: rgba(47, 103, 227, 0.4);
+  --blue-ink: #2356cc;
+  --green-base: linear-gradient(140deg, #5be3a6 0%, #1fbf86 50%, #0d9a6e 100%);
+  --green-1: #c9f7e3;
+  --green-2: #9ff0ce;
+  --green-3: #0b8f66;
+  --green-shadow: rgba(13, 154, 110, 0.4);
+  --green-ink: #08805b;
 
   /* training calendar: one green, light to dark (validated: monotone L, 2.18:1 light end) */
   --heat-1: #5cc47e;
@@ -172,6 +216,24 @@
     --warn-soft: rgba(250, 178, 25, 0.14);
     --danger: #ef6b6b;
     --danger-soft: rgba(208, 59, 59, 0.18);
+
+    --violet-base: linear-gradient(140deg, #7a55f5 0%, #5a35e0 48%, #3d1fb8 100%);
+    --violet-1: #b59cff;
+    --violet-2: #d77ef0;
+    --violet-shadow: rgba(110, 70, 255, 0.35);
+    --coral-base: linear-gradient(140deg, #f5845a 0%, #ec556d 52%, #cc3560 100%);
+    --coral-1: #ffb894;
+    --coral-2: #ff8fac;
+    --coral-shadow: rgba(240, 85, 110, 0.32);
+    --today-ink: #ff8ea3;
+    --blue-base: linear-gradient(140deg, #6aa4fb 0%, #3c7cef 50%, #2154d2 100%);
+    --blue-1: #a9c9ff;
+    --blue-2: #7fb0ff;
+    --blue-shadow: rgba(60, 124, 239, 0.32);
+    --green-base: linear-gradient(140deg, #3fd496 0%, #17ab78 50%, #0a8460 100%);
+    --green-1: #9eecca;
+    --green-2: #72e2b5;
+    --green-shadow: rgba(23, 171, 120, 0.3);
 
     /* in dark the ramp flips: more training is brighter (light end 2.91:1 on the surface) */
     --heat-1: #3c6b22;
@@ -308,6 +370,78 @@ input[type='range'] {
     background-color: var(--fill);
     transition: background-color 40ms linear;
   }
+}
+
+/* A hero card with a soft mesh gradient: blurred colour blobs over a base sweep, a
+   light inner rim that softens the edge, and a coloured shadow underneath. */
+@utility grad-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 1.875rem;
+  color: #fff;
+  background: var(--g-base);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.16),
+    inset 0 1px 28px rgb(255 255 255 / 0.3),
+    0 22px 44px -22px var(--g-shadow);
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -25%;
+    z-index: -1;
+    background:
+      radial-gradient(38% 46% at 16% 14%, var(--g-1), transparent 70%),
+      radial-gradient(42% 52% at 88% 22%, var(--g-2), transparent 70%),
+      radial-gradient(52% 58% at 72% 96%, var(--g-3), transparent 72%);
+    filter: blur(30px);
+    opacity: 0.85;
+  }
+}
+
+@utility grad-violet {
+  --g-base: var(--violet-base);
+  --g-1: var(--violet-1);
+  --g-2: var(--violet-2);
+  --g-3: var(--violet-3);
+  --g-shadow: var(--violet-shadow);
+  --g-ink: var(--violet-ink);
+}
+@utility grad-coral {
+  --g-base: var(--coral-base);
+  --g-1: var(--coral-1);
+  --g-2: var(--coral-2);
+  --g-3: var(--coral-3);
+  --g-shadow: var(--coral-shadow);
+  --g-ink: var(--coral-ink);
+}
+@utility grad-blue {
+  --g-base: var(--blue-base);
+  --g-1: var(--blue-1);
+  --g-2: var(--blue-2);
+  --g-3: var(--blue-3);
+  --g-shadow: var(--blue-shadow);
+  --g-ink: var(--blue-ink);
+}
+@utility grad-green {
+  --g-base: var(--green-base);
+  --g-1: var(--green-1);
+  --g-2: var(--green-2);
+  --g-3: var(--green-3);
+  --g-shadow: var(--green-shadow);
+  --g-ink: var(--green-ink);
+}
+
+/* Controls on a gradient card: frosted white glass, and a solid white primary button
+   whose label takes the card's deep colour. */
+@utility glass-on-color {
+  background: rgb(255 255 255 / 0.2);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+@utility btn-on-color {
+  background: #fff;
+  color: var(--g-ink, #111);
 }
 
 @utility btn-primary {

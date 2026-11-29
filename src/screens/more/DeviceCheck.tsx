@@ -151,7 +151,7 @@ export default function DeviceCheck() {
               <div className="flex items-start gap-3">
                 <span
                   className={cx(
-                    'flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-bold',
+                    'flex size-9 shrink-0 items-center justify-center rounded-full text-[15px] font-bold',
                     !r ? 'bg-fill text-ink-2' : r.ok ? 'btn-accent' : 'bg-warn-soft text-warn',
                   )}
                 >
@@ -159,7 +159,7 @@ export default function DeviceCheck() {
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{c.title}</p>
-                  <p className="text-sm text-ink-2">{r ? r.detail : c.what}</p>
+                  <p className="text-[15px] text-ink-2">{r ? r.detail : c.what}</p>
                 </div>
               </div>
               <div className="mt-3 flex gap-2 pl-12">
@@ -183,7 +183,7 @@ export default function DeviceCheck() {
         })}
       </div>
       <input ref={fileRef} type="file" accept=".zip,application/zip" className="hidden" onChange={(e) => void readBack(e.target.files?.[0])} />
-      {saved?.ranAt && <p className="mt-4 text-center text-xs text-ink-3">Zuletzt {new Date(saved.ranAt).toLocaleString('de-DE')}</p>}
+      {saved?.ranAt && <p className="mt-4 text-center text-[13px] text-ink-3">Zuletzt {new Date(saved.ranAt).toLocaleString('de-DE')}</p>}
     </Screen>
   )
 }

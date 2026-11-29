@@ -89,19 +89,19 @@ export default function RecipeEditor() {
         </Field>
 
         <Card className="!p-5">
-          <p className="text-[13px] font-semibold text-ink-2">Pro Portion{t.servingG > 0 ? ` · ${fmtInt(t.servingG)} g` : ''}</p>
+          <p className="text-[15px] font-semibold text-ink-2">Pro Portion{t.servingG > 0 ? ` · ${fmtInt(t.servingG)} g` : ''}</p>
           <p className="mt-0.5 flex items-baseline gap-1.5">
             <span className="text-[44px] font-bold leading-none tracking-[-0.04em] tabular-nums">{fmtInt(t.perServing.kcal)}</span>
             <span className="text-[15px] font-semibold text-ink-2">kcal</span>
           </p>
-          <div className="mt-3 grid grid-cols-3 gap-2 text-[14px]">
+          <div className="mt-3 grid grid-cols-3 gap-2 text-[15px]">
             {[
               { label: 'Eiweiß', v: t.perServing.protein, c: 'var(--protein)' },
               { label: 'Kohlenh.', v: t.perServing.carbs, c: 'var(--carbs)' },
               { label: 'Fett', v: t.perServing.fat, c: 'var(--fat)' },
             ].map((x) => (
               <div key={x.label}>
-                <p className="flex items-center gap-1 text-[12px] font-semibold text-ink-2">
+                <p className="flex items-center gap-1 text-[13px] font-semibold text-ink-2">
                   <span className="size-2 rounded-full" style={{ background: x.c }} />
                   {x.label}
                 </p>
@@ -109,7 +109,7 @@ export default function RecipeEditor() {
               </div>
             ))}
           </div>
-          <p className="mt-3 text-[13px] text-ink-2">
+          <p className="mt-3 text-[15px] text-ink-2">
             Pro 100 g Gericht: {fmtInt(t.per100.kcal)} kcal · {fmt1(t.per100.protein)} g Eiweiß
           </p>
         </Card>
@@ -117,7 +117,7 @@ export default function RecipeEditor() {
         <div className="flex items-center justify-between gap-3 px-1">
           <div>
             <p className="text-[16px] font-semibold">Portionen</p>
-            <p className="text-[13px] text-ink-2">Wie viele Portionen das Gericht ergibt</p>
+            <p className="text-[15px] text-ink-2">Wie viele Portionen das Gericht ergibt</p>
           </div>
           <Stepper value={draft.servings} min={1} onChange={(n) => set({ servings: Math.max(1, Math.round(n)) })} />
         </div>
@@ -136,10 +136,10 @@ export default function RecipeEditor() {
                 <div key={`${ing.foodId}-${i}`} className="flex items-center gap-2 py-2 pl-4 pr-2">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[15px] font-medium">{f?.name ?? 'Fehlendes Lebensmittel'}</p>
-                    <p className="text-[13px] tabular-nums text-ink-2">{f ? `${fmtInt((f.per100.kcal * ing.grams) / 100)} kcal` : '—'}</p>
+                    <p className="text-[15px] tabular-nums text-ink-2">{f ? `${fmtInt((f.per100.kcal * ing.grams) / 100)} kcal` : '—'}</p>
                   </div>
                   <NumberInput value={ing.grams || null} ariaLabel={`${f?.name ?? 'Zutat'}, Gramm roh`} onChange={(n) => setGrams(i, n)} className="w-24" inputClassName="text-right" />
-                  <span className="text-[13px] text-ink-2">g</span>
+                  <span className="text-[15px] text-ink-2">g</span>
                   <IconButton label={`${f?.name ?? 'Zutat'} entfernen`} className="size-9 text-ink-3" onClick={() => set({ ingredients: draft.ingredients.filter((_, j) => j !== i) })}>
                     <IconTrash size={18} />
                   </IconButton>
@@ -150,7 +150,7 @@ export default function RecipeEditor() {
               <IconPlus size={18} strokeWidth={2.6} /> Zutat hinzufügen
             </button>
           </div>
-          <p className="mt-2 px-1 text-[13px] text-ink-2">Zutaten roh wiegen. Gesamt: {fmtInt(t.rawG)} g.</p>
+          <p className="mt-2 px-1 text-[15px] text-ink-2">Zutaten roh wiegen. Gesamt: {fmtInt(t.rawG)} g.</p>
         </section>
 
         <Field label="Gewicht gekocht" hint={`Das fertige Gericht ohne Topf wiegen. Leer nimmt das Rohgewicht (${fmtInt(t.rawG)} g).`}>

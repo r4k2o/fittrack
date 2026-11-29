@@ -35,7 +35,7 @@ const INTENSITY = { light: 'leicht', moderate: 'moderat', vigorous: 'intensiv' }
 
 export function Legend() {
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-2" aria-hidden>
+    <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ink-2" aria-hidden>
       {(['light', 'moderate', 'vigorous'] as const).map((k) => (
         <span key={k} className="inline-flex items-center gap-1.5">
           <span className="size-2.5 rounded-[3px]" style={{ background: SHADES[k] }} />
@@ -75,7 +75,7 @@ export default function Cardio() {
       }
     >
       <Card className="!p-5">
-        <p className="text-[13px] font-semibold text-ink-2">Diese Woche</p>
+        <p className="text-[15px] font-semibold text-ink-2">Diese Woche</p>
         <p className="mt-0.5 flex items-baseline gap-1.5">
           <span className="text-[52px] font-bold leading-none tracking-[-0.045em] tabular-nums">{fmtInt(now.total)}</span>
           <span className="text-[15px] font-semibold text-ink-2">Min</span>
@@ -86,7 +86,7 @@ export default function Cardio() {
           </div>
           <span className="absolute -inset-y-1.5 border-l-2 border-dashed border-ink" style={{ left: `${(WHO_WEEKLY_MIN / scale) * 100}%` }} />
         </div>
-        <p className="mt-3 text-[14px] text-ink-2">
+        <p className="mt-3 text-[15px] text-ink-2">
           {now.moderateEquivalent >= WHO_WEEKLY_MIN
             ? `${fmtInt(now.moderateEquivalent)} moderat gerechnete Minuten: WHO-Empfehlung von 150 erreicht.`
             : `${fmtInt(now.moderateEquivalent)} von 150 moderaten Minuten pro Woche (WHO); eine intensive Minute zählt doppelt.`}
@@ -97,10 +97,10 @@ export default function Cardio() {
       </Card>
 
       <Card className="mt-3 !p-4">
-        <p className="text-[13px] font-semibold text-ink-2">Minuten pro Woche, letzte {WEEKS} Wochen</p>
+        <p className="text-[15px] font-semibold text-ink-2">Minuten pro Woche, letzte {WEEKS} Wochen</p>
         <div className="relative mt-3 h-40">
           <span className="absolute inset-x-0 border-t-2 border-dashed border-ink/60" style={{ bottom: `${(WHO_WEEKLY_MIN / scale) * 100}%` }} />
-          <span className="absolute right-0 -translate-y-full pb-0.5 text-[11px] font-semibold text-ink-2" style={{ bottom: `${(WHO_WEEKLY_MIN / scale) * 100}%` }}>
+          <span className="absolute right-0 -translate-y-full pb-0.5 text-[12px] font-semibold text-ink-2" style={{ bottom: `${(WHO_WEEKLY_MIN / scale) * 100}%` }}>
             150
           </span>
           <div className="absolute inset-0 flex items-end gap-2">
@@ -113,7 +113,7 @@ export default function Cardio() {
             ))}
           </div>
         </div>
-        <div className="mt-1.5 flex gap-2 text-center text-[11px] font-semibold text-ink-3">
+        <div className="mt-1.5 flex gap-2 text-center text-[12px] font-semibold text-ink-3">
           {weeks.map((w, i) => {
             const d = parseDay(w.start)
             const newMonth = i === 0 || parseDay(weeks[i - 1].start).getMonth() !== d.getMonth()

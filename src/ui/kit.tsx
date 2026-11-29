@@ -44,11 +44,11 @@ export function Button({
   children,
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' | 'lg'; block?: boolean }) {
-  const sizes = { sm: 'min-h-9 px-3.5 text-[14px]', md: 'min-h-11 px-5 text-[15px]', lg: 'min-h-14 px-6 text-[17px]' }
+  const sizes = { sm: 'min-h-9 px-4 text-[15px]', md: 'min-h-11 px-5 text-[17px]', lg: 'min-h-[52px] px-6 text-[17px]' }
   return (
     <button
       type="button"
-      className={cx('press inline-flex items-center justify-center gap-2 rounded-full font-semibold', sizes[size], VARIANTS[variant], block && 'w-full', className)}
+      className={cx('press inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold', sizes[size], VARIANTS[variant], block && 'w-full', className)}
       {...rest}
     >
       {children}
@@ -101,7 +101,7 @@ export function Card({
 }
 
 const TONE_VAR = {
-  brand: 'var(--brand)',
+  brand: 'var(--good)',
   food: 'var(--food)',
   train: 'var(--train)',
   body: 'var(--body)',
@@ -115,21 +115,17 @@ const TONE_VAR = {
 
 export type IconTone = keyof typeof TONE_VAR
 
-/**
- * A quiet rounded square behind a glyph. Deliberately neutral: colour in this app
- * belongs to data (macros, charts) and to the one accent, not to decoration. Only
- * "danger" keeps its colour, so destructive rows still read as such.
- */
-export function IconTile({ tone = 'slate', size = 32, children, className }: { tone?: IconTone; size?: number; children: ReactNode; className?: string }) {
+/** A coloured rounded square holding a white glyph, like the icons in iOS Settings. */
+export function IconTile({ tone = 'slate', size = 30, children, className }: { tone?: IconTone; size?: number; children: ReactNode; className?: string }) {
+  const c = TONE_VAR[tone]
   return (
     <span
-      className={cx('inline-flex shrink-0 items-center justify-center', className)}
+      className={cx('inline-flex shrink-0 items-center justify-center text-white', className)}
       style={{
         width: size,
         height: size,
-        borderRadius: size * 0.3,
-        background: tone === 'danger' ? 'var(--danger-soft)' : 'var(--fill)',
-        color: tone === 'danger' ? 'var(--danger)' : 'var(--ink)',
+        borderRadius: size * 0.28,
+        background: `linear-gradient(180deg, color-mix(in oklab, ${c} 78%, white), ${c})`,
       }}
     >
       {children}
@@ -224,8 +220,8 @@ export function StickyFooter({ children }: { children: ReactNode }) {
 
 export function SectionTitle({ children, action, className }: { children: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <div className={cx('mb-2 mt-7 flex min-h-9 items-end justify-between gap-2 px-1', className)}>
-      <h2 className="text-[18px] font-semibold tracking-[-0.01em]">{children}</h2>
+    <div className={cx('mb-2.5 mt-8 flex min-h-9 items-end justify-between gap-2 px-1', className)}>
+      <h2 className="text-title2">{children}</h2>
       {action}
     </div>
   )
@@ -261,14 +257,14 @@ export function ListRow({
           <span className="flex size-8 shrink-0 items-center justify-center text-ink-2">{icon}</span>
         ))}
       <span className="min-w-0 flex-1 py-0.5">
-        <span className={cx('block truncate text-[16px] font-medium', destructive && 'text-danger')}>{title}</span>
-        {subtitle && <span className="block truncate text-[14px] text-ink-2">{subtitle}</span>}
+        <span className={cx('block truncate text-[17px]', destructive && 'text-danger')}>{title}</span>
+        {subtitle && <span className="block truncate text-[15px] text-ink-2">{subtitle}</span>}
       </span>
-      {detail != null && <span className="shrink-0 text-right text-[15px] text-ink-2">{detail}</span>}
-      {chevron && <IconChevronRight size={17} className="shrink-0 text-ink-3" />}
+      {detail != null && <span className="shrink-0 text-right text-[17px] text-ink-2">{detail}</span>}
+      {chevron && <IconChevronRight size={18} className="shrink-0 text-ink-3" />}
     </>
   )
-  const cls = cx('relative flex min-h-[58px] w-full items-center gap-3 px-4 py-2 text-left', className)
+  const cls = cx('relative flex min-h-[52px] w-full items-center gap-3.5 px-4 py-2.5 text-left', className)
   return onClick ? (
     <button type="button" onClick={onClick} className={cx(cls, 'press-row')}>
       {inner}
@@ -292,7 +288,7 @@ export function TodayButton({ onClick, className }: { onClick: () => void; class
         haptic()
         onClick()
       }}
-      className={cx('press animate-pop-in inline-flex min-h-9 items-center gap-1.5 rounded-full bg-ink pl-3 pr-3.5 text-[14px] font-semibold text-page shadow-float', className)}
+      className={cx('press animate-pop-in inline-flex min-h-9 items-center gap-1.5 rounded-full bg-ink pl-3 pr-3.5 text-[15px] font-semibold text-page shadow-float', className)}
     >
       <IconReturn size={16} strokeWidth={2.4} />
       Heute
@@ -309,8 +305,8 @@ export function TodayButton({ onClick, className }: { onClick: () => void; class
  */
 export function Field({ label, hint, error, children, group }: { label: ReactNode; hint?: ReactNode; error?: ReactNode; children: ReactNode; group?: boolean }) {
   const id = useId()
-  const foot = error ? <span className="mt-1.5 block px-1 text-[13px] font-medium text-danger">{error}</span> : hint ? <span className="mt-1.5 block px-1 text-[13px] text-ink-3">{hint}</span> : null
-  const head = 'mb-1.5 block px-1 text-[13px] font-semibold text-ink-2'
+  const foot = error ? <span className="mt-1.5 block px-1 text-[15px] font-medium text-danger">{error}</span> : hint ? <span className="mt-1.5 block px-1 text-[15px] text-ink-2">{hint}</span> : null
+  const head = 'mb-1.5 block px-1 text-[15px] font-semibold text-ink-2'
   if (group)
     return (
       <div role="group" aria-labelledby={id} className="block">
@@ -411,27 +407,43 @@ export function NumberInput({
 }
 
 /** A segmented control whose thumb slides to the chosen option. */
+/**
+ * A segmented control whose thumb slides to the chosen option. "strong" is a dark
+ * pill for switching a whole view; "glass" sits on a gradient card.
+ */
 export function Segmented<T extends string | number>({
   value,
   options,
   onChange,
   className,
   size = 'md',
+  tone = 'default',
 }: {
   value: T
   options: readonly { value: T; label: ReactNode }[]
   onChange: (v: T) => void
   className?: string
   size?: 'sm' | 'md'
+  tone?: 'default' | 'strong' | 'glass'
 }) {
   const index = options.findIndex((o) => o.value === value)
   const n = options.length
+  // four or more long labels do not fit at 15 pt on a phone
+  const tight = n >= 4 && options.some((o) => typeof o.label === 'string' && o.label.length > 9)
+  const track = { default: 'bg-fill', strong: 'bg-fill', glass: 'glass-on-color' }[tone]
+  const thumb = {
+    default: 'bg-surface shadow-[0_2px_8px_-2px_rgba(0,0,0,0.18)] dark:bg-raised',
+    strong: 'bg-ink shadow-[0_4px_12px_-4px_rgba(0,0,0,0.35)]',
+    glass: 'bg-white shadow-[0_4px_14px_-6px_rgba(0,0,0,0.3)]',
+  }[tone]
+  const on = { default: 'text-ink', strong: 'text-page', glass: 'text-[var(--g-ink)]' }[tone]
+  const off = { default: 'text-ink-2', strong: 'text-ink-2', glass: 'text-white/90' }[tone]
   return (
-    <div role="radiogroup" className={cx('relative flex rounded-full bg-fill p-1', className)}>
+    <div role="radiogroup" className={cx('relative flex rounded-full p-1', track, className)}>
       {index >= 0 && (
         <span
           aria-hidden
-          className="absolute bottom-1 top-1 rounded-full bg-surface shadow-[0_2px_8px_-2px_rgba(0,0,0,0.18)] transition-transform duration-300 ease-[var(--ease-spring)] dark:bg-raised"
+          className={cx('absolute bottom-1 top-1 rounded-full transition-transform duration-300 ease-[var(--ease-spring)]', thumb)}
           style={{ left: 4, width: `calc((100% - 8px) / ${n})`, transform: `translateX(${index * 100}%)` }}
         />
       )}
@@ -443,9 +455,10 @@ export function Segmented<T extends string | number>({
           aria-checked={o.value === value}
           onClick={() => onChange(o.value)}
           className={cx(
-            'relative z-10 flex flex-1 items-center justify-center gap-1.5 rounded-full px-2 font-semibold transition-colors',
-            size === 'sm' ? 'min-h-9 text-[14px]' : 'min-h-10 text-[15px]',
-            o.value === value ? 'text-ink' : 'text-ink-2',
+            'relative z-10 flex flex-1 items-center justify-center gap-1.5 rounded-full px-2 font-semibold transition-colors duration-200',
+            size === 'sm' ? 'min-h-9' : 'min-h-11',
+            tight ? 'px-0.5 text-[14px] tracking-[-0.01em]' : 'text-[15px]',
+            o.value === value ? on : off,
           )}
         >
           {o.label}
@@ -460,8 +473,8 @@ export function Toggle({ checked, onChange, label, hint, disabled }: { checked: 
   return (
     <div className={cx('flex min-h-[58px] items-center gap-3 px-4 py-2', disabled && 'opacity-50')}>
       <label htmlFor={id} className="min-w-0 flex-1">
-        <span className="block text-[16px] font-medium">{label}</span>
-        {hint && <span className="block text-[14px] text-ink-2">{hint}</span>}
+        <span className="block text-[17px]">{label}</span>
+        {hint && <span className="block text-[15px] text-ink-2">{hint}</span>}
       </label>
       <button
         id={id}
@@ -485,7 +498,7 @@ export function Chip({ active, onClick, children, className }: { active?: boolea
       onClick={onClick}
       aria-pressed={active}
       className={cx(
-        'press inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold',
+        'press inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-[15px] font-semibold',
         active ? 'bg-ink text-page' : 'card !rounded-full text-ink',
         className,
       )}
@@ -504,7 +517,7 @@ export function Notice({ tone = 'info', children, className }: { tone?: 'info' |
   }
   const Icon = tone === 'ok' ? IconCheckCircle : tone === 'info' ? IconInfo : IconAlert
   return (
-    <div className={cx('flex gap-3 rounded-2xl px-4 py-3 text-[14px] leading-relaxed', tones[tone], className)}>
+    <div className={cx('flex gap-3 rounded-[18px] px-4 py-3 text-[15px] leading-snug', tones[tone], className)}>
       <Icon size={18} className="mt-0.5 shrink-0" />
       <div className="min-w-0 flex-1">{children}</div>
     </div>
@@ -515,8 +528,8 @@ export function EmptyState({ icon, title, children }: { icon?: ReactNode; title:
   return (
     <div className="flex flex-col items-center px-6 py-10 text-center">
       {icon && <div className="mb-4 flex size-16 items-center justify-center rounded-[22px] bg-fill text-ink-2">{icon}</div>}
-      <p className="text-headline">{title}</p>
-      {children && <div className="mt-1.5 max-w-xs text-[15px] text-ink-2">{children}</div>}
+      <p className="text-title3">{title}</p>
+      {children && <div className="mt-1.5 max-w-xs text-[17px] text-ink-2">{children}</div>}
     </div>
   )
 }
@@ -591,7 +604,7 @@ export function MacroBar({ label, value, target, color, track, unit = 'g', compa
       <div className="h-full rounded-full transition-[width] duration-700 ease-[var(--ease-out)]" style={{ width: `${pct * 100}%`, background: over ? 'var(--warn)' : color }} />
     </div>
   )
-  const overTag = over && <span className="ml-1 rounded-full bg-warn-soft px-1.5 py-px text-[10px] font-bold uppercase text-warn-ink">drüber</span>
+  const overTag = over && <span className="ml-1 rounded-full bg-warn-soft px-1.5 py-px text-[12px] font-semibold text-warn-ink">drüber</span>
   if (compact)
     // stacked for narrow columns: name, then amount, then the meter
     return (
@@ -609,7 +622,7 @@ export function MacroBar({ label, value, target, color, track, unit = 'g', compa
     )
   return (
     <div>
-      <div className="mb-1.5 flex items-baseline justify-between gap-2 text-[14px]">
+      <div className="mb-1.5 flex items-baseline justify-between gap-2 text-[15px]">
         <span className="flex items-center gap-1.5 font-semibold">
           <span className="size-2 rounded-full" style={{ background: color }} />
           {label}
@@ -795,7 +808,7 @@ export function SwipeRow({ children, actions, onTap, className }: { children: Re
               a.onClick()
             }}
             className={cx(
-              'flex flex-1 flex-col items-center justify-center gap-1 text-[12px] font-semibold text-white',
+              'flex flex-1 flex-col items-center justify-center gap-1 text-[13px] font-semibold text-white',
               a.tone === 'danger' ? 'bg-[var(--danger)]' : a.tone === 'brand' ? 'bg-[var(--body)]' : 'bg-[var(--slate)]',
             )}
           >

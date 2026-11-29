@@ -59,7 +59,7 @@ export default function Targets() {
         <Button block size="lg" onClick={() => void save()}>
           Ziele speichern
         </Button>
-        <p className="pb-4 text-center text-sm text-ink-2">Speichern gilt ab heute. Diagramme vergleichen jeden Tag mit dem Ziel, das an dem Tag galt.</p>
+        <p className="pb-4 text-center text-[15px] text-ink-2">Speichern gilt ab heute. Diagramme vergleichen jeden Tag mit dem Ziel, das an dem Tag galt.</p>
       </div>
     </Screen>
   )

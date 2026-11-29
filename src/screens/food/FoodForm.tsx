@@ -137,7 +137,7 @@ export default function FoodForm() {
               <NumberInput value={v.fat} unit="g" ariaLabel="Fett pro 100 g" onChange={set('fat')} />
             </Field>
           </div>
-          <button type="button" className="mt-3 flex items-center gap-1 text-sm font-semibold text-brand-ink" onClick={() => setMore(!more)} aria-expanded={more}>
+          <button type="button" className="mt-3 flex items-center gap-1 text-[15px] font-semibold text-brand-ink" onClick={() => setMore(!more)} aria-expanded={more}>
             Ballaststoffe, Zucker, gesättigte Fette, Salz
             <IconChevronDown size={16} className={cx('transition-transform', more && 'rotate-180')} />
           </button>
@@ -160,14 +160,14 @@ export default function FoodForm() {
         </div>
 
         {energy && !energy.ok && (
-          <div className="flex gap-3 rounded-2xl bg-warn-soft px-4 py-3 text-sm text-warn">
+          <div className="flex gap-3 rounded-2xl bg-warn-soft px-4 py-3 text-[15px] text-warn">
             <IconWarn size={18} className="mt-0.5 shrink-0" />
             <span>
               {fmtInt(per100?.kcal ?? 0)} kcal passen nicht zu den Makros, die {fmtInt(energy.computedKcal)} kcal ergeben. Steht kJ im kcal-Feld oder ist es ein Tippfehler? Speichern geht trotzdem.
             </span>
           </div>
         )}
-        {macroError && <p className="text-sm text-danger">{macroError}</p>}
+        {macroError && <p className="text-[15px] text-danger">{macroError}</p>}
 
         <div className="grid grid-cols-2 gap-3">
           <Field label="Portion (optional)">

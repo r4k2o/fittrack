@@ -18,19 +18,19 @@ export default function PhotoViewer() {
   if (photo === undefined) return null
   if (photo === null)
     return (
-      <Screen back="/progress?tab=photos" title="Foto">
+      <Screen back="/progress/photos" title="Foto">
         <EmptyState title="Foto nicht gefunden">Vielleicht wurde es gelöscht oder durch ein neues ersetzt.</EmptyState>
       </Screen>
     )
   const day = localDay(new Date(photo.takenAt))
   const remove = async () => {
     const row = await deletePhoto(photo.id)
-    navigate('/progress?tab=photos', { replace: true })
+    navigate('/progress/photos', { replace: true })
     if (row) toast({ message: 'Foto gelöscht', action: { label: 'Rückgängig', onClick: () => restorePhotos([row]) } })
   }
   return (
     <Screen
-      back="/progress?tab=photos"
+      back="/progress/photos"
       title={`${POSE_LABEL[photo.pose]} · ${formatDayLong(day)}`}
       actions={
         <>

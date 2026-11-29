@@ -38,6 +38,21 @@ export function useNow(ms = 1000): number {
   return now
 }
 
+/**
+ * Days since the last backup (or since first use, without one) once that reaches a
+ * week; null before that. Drives the badge on More and the reminder row there.
+ */
+export function useBackupDue(): { days: number; never: boolean } | null {
+  const lastBackupAt = useSetting('lastBackupAt')
+  const firstRunAt = useSetting('firstRunAt')
+  const today = useToday()
+  if (lastBackupAt === undefined || firstRunAt === undefined) return null
+  const since = lastBackupAt ?? firstRunAt
+  if (!since) return null
+  const days = Math.round((new Date(`${today}T12:00:00`).getTime() - new Date(`${localDay(new Date(since))}T12:00:00`).getTime()) / 86_400_000)
+  return days >= 7 ? { days, never: !lastBackupAt } : null
+}
+
 /** The target in force on a day; days before the first target show the first one. */
 export function useTarget(date: string) {
   return useLiveQuery(async () => (await targetFor(date)) ?? (await db.nutritionTargets.orderBy('effectiveFrom').first()), [date])

@@ -42,11 +42,11 @@ function FoodRow({ food, onPick, onQuick, onEdit }: { food: Food; onPick: (f: Fo
       <button type="button" onClick={() => onPick(food)} className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-4 text-left active:bg-fill">
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[16px] font-medium">{food.name}</span>
-          <span className="block truncate text-[13px] text-ink-2">{[food.brand, p.label].filter(Boolean).join(' · ')}</span>
+          <span className="block truncate text-[15px] text-ink-2">{[food.brand, p.label].filter(Boolean).join(' · ')}</span>
         </span>
         <span className="shrink-0 text-right">
           <span className="block text-[15px] font-semibold">{fmtInt((food.per100.kcal * p.grams) / 100)}</span>
-          <span className="block text-[11px] text-ink-3">kcal</span>
+          <span className="block text-[13px] text-ink-3">kcal</span>
         </span>
       </button>
       <button
@@ -217,7 +217,7 @@ export default function AddFood() {
             ].map((a, i) => (
               <button key={a.label} type="button" onClick={() => go(a.to)} style={{ '--i': i } as CSSProperties} className="card press animate-rise flex flex-col items-center gap-1.5 !rounded-[18px] px-1 py-3 text-center">
                 {a.icon}
-                <span className="text-[13px] font-semibold leading-tight">{a.label}</span>
+                <span className="text-[15px] font-semibold leading-tight">{a.label}</span>
               </button>
             ))}
           </div>
@@ -228,7 +228,7 @@ export default function AddFood() {
               <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
                 {templates.map((t) => (
                   <div key={t.id} className="card flex w-[78%] max-w-72 shrink-0 snap-start flex-col !rounded-[24px] p-4">
-                    <div className="flex items-center gap-2 text-[13px] font-semibold text-ink-2">
+                    <div className="flex items-center gap-2 text-[15px] font-semibold text-ink-2">
                       <IconStar size={16} />
                       <span className="min-w-0 flex-1 truncate">{t.name}</span>
                       <IconButton label={`${t.name}: Optionen`} className="-my-2 -mr-2 size-9 text-ink-3" onClick={() => setTemplateMenu(t)}>
@@ -254,7 +254,7 @@ export default function AddFood() {
               <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
                 {repeat.map((r) => (
                   <div key={r.date} className="card flex w-[78%] max-w-72 shrink-0 snap-start flex-col !rounded-[24px] p-4">
-                    <div className="flex items-center gap-2 text-[13px] font-semibold text-ink-2">
+                    <div className="flex items-center gap-2 text-[15px] font-semibold text-ink-2">
                       <IconRepeat size={16} />
                       {relativeDay(r.date, today)}
                     </div>

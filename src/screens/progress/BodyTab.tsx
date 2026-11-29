@@ -4,6 +4,7 @@
 
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { db, type Metric } from '../../db'
 import { useToday } from '../../hooks'
 import { addDays, formatDate, formatDayShort } from '../../lib/dates'
@@ -14,13 +15,14 @@ import { rateStatus } from '../../lib/review'
 import { ema, ratePctPerWeek, weeklyAverages } from '../../lib/trends'
 import { deleteMetric, metricSeries, reduceDaily } from '../../store/metrics'
 import { getActiveGoal } from '../../store/profile'
-import { IconAlert, IconCheckCircle, IconScale, IconTrendDown, IconTrendFlat, IconTrendUp } from '../../ui/icons'
-import { Button, Card, EmptyState, Group, ListRow, SectionTitle, Sheet } from '../../ui/kit'
+import { IconAlert, IconCheckCircle, IconImage, IconScale, IconTrendDown, IconTrendFlat, IconTrendUp } from '../../ui/icons'
+import { Button, EmptyState, Group, ListRow, SectionTitle, Sheet } from '../../ui/kit'
 import { useToast } from '../../ui/toast'
 import { ChartCard, Legend, RangePicker, TimeChart, type Range } from './charts'
 
 export default function BodyTab({ onLog }: { onLog: () => void }) {
   const toast = useToast()
+  const navigate = useNavigate()
   const today = useToday()
   const [range, setRange] = useState<Range>(84)
   const [entry, setEntry] = useState<Metric | null>(null)
@@ -66,46 +68,44 @@ export default function BodyTab({ onLog }: { onLog: () => void }) {
 
   return (
     <>
-      <Card className="animate-rise !p-5">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <p className="text-[13px] font-semibold text-ink-2">Trendgewicht</p>
-            <p className="mt-1 text-[56px] font-bold leading-none tracking-[-0.045em]">
-              {latestTrend ? fmt1(latestTrend.value) : '–'}
-              <span className="ml-1 text-[20px] font-semibold tracking-normal text-ink-2">kg</span>
-            </p>
-          </div>
+      <section className="grad-card grad-blue animate-rise p-5">
+        <p className="text-[15px] font-semibold text-white/80">Trendgewicht</p>
+        <div className="mt-1 flex items-end justify-between gap-4">
+          <p className="text-[52px] font-bold leading-none tracking-[-0.035em] tabular-nums">
+            {latestTrend ? fmt1(latestTrend.value) : '–'}
+            <span className="ml-1 text-[20px] font-semibold tracking-normal text-white/85">kg</span>
+          </p>
           <div className="text-right">
-            <p className="flex items-center justify-end gap-1 text-[22px] font-bold tracking-tight">
+            <p className="flex items-center justify-end gap-1 text-title2 tabular-nums">
               <TrendIcon size={20} strokeWidth={2.4} />
               {rate == null ? '–' : `${rate > 0 ? '+' : ''}${fmt2(Math.round(rate * 100) / 100)} %`}
             </p>
-            <p className="text-[13px] text-ink-2">pro Woche, 14 Tage</p>
+            <p className="text-[15px] text-white/80">pro Woche</p>
           </div>
         </div>
-        {band && (
-          <div className="mt-4 flex flex-wrap items-center gap-2 text-[13px]">
-            <span className="text-ink-2">
-              Ziel {band[0] > 0 ? '+' : ''}
-              {fmt2(band[0])} bis {band[1] > 0 ? '+' : ''}
-              {fmt2(band[1])} % pro Woche
-            </span>
-            {status && (
-              <span
-                className={
-                  status === 'on'
-                    ? 'inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 font-semibold text-brand-ink'
-                    : 'inline-flex items-center gap-1 rounded-full bg-warn-soft px-2.5 py-1 font-semibold text-warn-ink'
-                }
-              >
-                {status === 'on' ? <IconCheckCircle size={14} /> : <IconAlert size={14} />}
-                {status === 'on' ? 'Im Zielbereich' : status === 'fast' ? 'Schneller als empfohlen' : status === 'below' ? 'Unter dem Zielbereich' : 'Über dem Zielbereich'}
-              </span>
-            )}
-          </div>
+        {rate == null ? (
+          <p className="mt-4 text-[15px] text-white/85">Die Rate erscheint, sobald Werte 14 Tage zurückreichen.</p>
+        ) : (
+          band &&
+          status && (
+            <p className="glass-on-color mt-4 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[15px] font-semibold">
+              {status === 'on' ? <IconCheckCircle size={16} /> : <IconAlert size={16} />}
+              {status === 'on' ? 'Im Zielbereich' : status === 'fast' ? 'Schneller als empfohlen' : status === 'below' ? 'Unter dem Zielbereich' : 'Über dem Zielbereich'}
+            </p>
+          )
         )}
-        {rate == null && <p className="mt-3 text-[13px] text-ink-2">Die Rate erscheint, sobald Werte 14 Tage zurückreichen.</p>}
-      </Card>
+        {band && (
+          <p className="mt-3 text-[15px] text-white/80">
+            Ziel {band[0] > 0 ? '+' : ''}
+            {fmt2(band[0])} bis {band[1] > 0 ? '+' : ''}
+            {fmt2(band[1])} % pro Woche
+          </p>
+        )}
+      </section>
+
+      <Group className="mt-4">
+        <ListRow icon={<IconImage size={18} />} iconTone="body" title="Fortschrittsfotos" onClick={() => navigate('/progress/photos')} />
+      </Group>
 
       <RangePicker value={range} onChange={setRange} />
 
@@ -137,7 +137,7 @@ export default function BodyTab({ onLog }: { onLog: () => void }) {
                 w.avg != null ? (
                   <span className="block text-right">
                     <span className="block font-semibold text-ink tabular-nums">{fmt2(Math.round(w.avg * 10) / 10)} kg</span>
-                    {diff != null && <span className="block text-[12px] tabular-nums">{`${diff > 0 ? '+' : ''}${fmt2(Math.round(diff * 10) / 10)} kg`}</span>}
+                    {diff != null && <span className="block text-[13px] tabular-nums">{`${diff > 0 ? '+' : ''}${fmt2(Math.round(diff * 10) / 10)} kg`}</span>}
                   </span>
                 ) : (
                   '–'
@@ -156,7 +156,7 @@ export default function BodyTab({ onLog }: { onLog: () => void }) {
               <ListRow key={w.week} title={`Woche ab ${formatDayShort(w.week)}`} subtitle={`${w.days} ${w.days === 1 ? 'Wert' : 'Werte'}`} detail={<span className="font-semibold text-ink tabular-nums">{fmt1(w.mean)} %</span>} />
             ))}
           </Group>
-          <p className="mt-2 px-1 text-[13px] text-ink-2">Waagen schätzen Körperfett über den Widerstand, der mit dem Wasserhaushalt schwankt; daher nur Wochenschnitte.</p>
+          <p className="mt-2 px-1 text-[15px] text-ink-2">Waagen schätzen Körperfett über den Widerstand, der mit dem Wasserhaushalt schwankt; daher nur Wochenschnitte.</p>
         </>
       )}
 

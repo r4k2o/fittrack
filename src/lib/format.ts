@@ -33,6 +33,12 @@ export function fmtWeight(kg: number): string {
   return `${fmt2(kg)} kg`
 }
 
+/** A workout's length in whole minutes: "55 Min", or "1 Std 05" from an hour on. */
+export function fmtMinutes(totalSec: number): string {
+  const m = Math.max(0, Math.round(totalSec / 60))
+  return m < 60 ? `${m} Min` : `${Math.floor(m / 60)} Std ${String(m % 60).padStart(2, '0')}`
+}
+
 /** "1 Satz", "3 Sätze": German count with the right noun form. */
 export function count(n: number, one: string, many: string): string {
   return `${fmtInt(n)} ${n === 1 ? one : many}`

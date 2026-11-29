@@ -142,12 +142,12 @@ export function TimeChart({ series, from, to, format, height = 220, hover, onHov
           max: span,
           grid: { display: false },
           border: { color: css('--line') },
-          ticks: { color: css('--ink-3'), maxTicksLimit: 5, font: { size: 11 }, callback: (v: number | string) => formatDayMonth(addDays(from, Number(v))) },
+          ticks: { color: css('--ink-2'), maxTicksLimit: 4, font: { size: 12 }, callback: (v: number | string) => formatDayMonth(addDays(from, Number(v))) },
         },
         y: {
           grid: { color: css('--grid'), lineWidth: 1 },
           border: { display: false },
-          ticks: { color: css('--ink-3'), maxTicksLimit: 5, font: { size: 11 }, callback: (v: number | string) => format(Number(v)) },
+          ticks: { color: css('--ink-2'), maxTicksLimit: 5, font: { size: 12 }, callback: (v: number | string) => format(Number(v)) },
         },
       },
     }),
@@ -163,7 +163,7 @@ export function TimeChart({ series, from, to, format, height = 220, hover, onHov
 
 export function Legend({ items }: { items: { label: string; colorVar: string; kind: 'line' | 'dot' | 'bar' | 'dash' }[] }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] font-medium text-ink-2" aria-hidden>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-ink-2" aria-hidden>
       {items.map((it) => (
         <span key={it.label} className="flex items-center gap-1.5">
           {it.kind === 'dot' && <span className="size-2.5 rounded-full" style={{ background: `var(${it.colorVar})` }} />}
@@ -202,7 +202,7 @@ export function WeekBars({
         {reference && (
           <>
             <span className="absolute inset-x-0 border-t-2 border-dashed border-ink/50" style={{ bottom: `${(reference.value / scale) * 100}%` }} />
-            <span className="absolute right-0 -translate-y-full pb-0.5 text-[11px] font-semibold text-ink-2" style={{ bottom: `${(reference.value / scale) * 100}%` }}>
+            <span className="absolute right-0 -translate-y-full pb-0.5 text-[13px] font-semibold text-ink-2" style={{ bottom: `${(reference.value / scale) * 100}%` }}>
               {reference.label}
             </span>
           </>
@@ -219,13 +219,13 @@ export function WeekBars({
           ))}
         </div>
       </div>
-      <div className="mt-1.5 flex gap-1.5 text-center text-[11px] font-semibold text-ink-3" aria-hidden>
+      <div className="mt-1.5 flex gap-1.5 text-center text-[13px] font-medium text-ink-2" aria-hidden>
         {weeks.map((w, i) => {
           const d = parseDay(w.week)
           const newMonth = i === 0 || parseDay(weeks[i - 1].week).getMonth() !== d.getMonth()
           return (
-            <span key={w.week} className="flex-1 truncate">
-              {newMonth ? MONTH.format(d).replace('.', '') : d.getDate()}
+            <span key={w.week} className="flex-1 overflow-visible whitespace-nowrap text-left">
+              {newMonth ? MONTH.format(d).replace('.', '') : ''}
             </span>
           )
         })}
@@ -236,9 +236,9 @@ export function WeekBars({
 
 export function ChartCard({ title, children, className, action }: { title: ReactNode; children: ReactNode; className?: string; action?: ReactNode }) {
   return (
-    <section className={cx('card mt-3 p-4', className)}>
+    <section className={cx('card mt-4 p-5', className)}>
       <div className="flex items-start justify-between gap-2">
-        <h2 className="text-[16px] font-bold">{title}</h2>
+        <h2 className="text-title3">{title}</h2>
         {action}
       </div>
       {children}

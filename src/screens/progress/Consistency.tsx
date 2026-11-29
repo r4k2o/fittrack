@@ -27,14 +27,11 @@ function describe(date: string, d: DayLoad | undefined, today: string): string {
   return `${day}: ${parts.join(' · ')}`
 }
 
-function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
+function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <p className="text-[13px] font-semibold text-ink-2">{label}</p>
-      <p className="mt-0.5 text-[22px] font-bold leading-tight tabular-nums tracking-tight">
-        {value}
-        {sub && <span className="ml-1 text-[14px] font-medium tracking-normal text-ink-3">{sub}</span>}
-      </p>
+      <p className="text-[28px] font-bold leading-tight tabular-nums tracking-tight">{value}</p>
+      <p className="mt-0.5 text-[15px] leading-snug text-ink-2">{label}</p>
     </div>
   )
 }
@@ -53,17 +50,17 @@ export function ConsistencyCard() {
   const shown = hovered ?? picked ?? today
 
   return (
-    <section className="card mt-3 p-4">
-      <h2 className="text-[16px] font-bold">Trainingskalender</h2>
+    <section className="card p-5">
+      <h2 className="text-title3">Trainingskalender</h2>
       <div className="mt-3 grid grid-cols-3 gap-3">
-        <Stat label="Diese Woche" value={String(c.thisWeek)} sub={planDays ? `von ${planDays}` : c.thisWeek === 1 ? 'Tag' : 'Tage'} />
-        <Stat label="Ø pro Woche" value={c.perWeek == null ? '–' : fmt1(Math.round(c.perWeek * 10) / 10)} sub={c.perWeek == null ? undefined : 'Tage'} />
-        <Stat label="In Folge" value={String(c.streakWeeks)} sub={c.streakWeeks === 1 ? 'Woche' : 'Wochen'} />
+        <Stat label="diese Woche" value={planDays ? `${c.thisWeek}/${planDays}` : String(c.thisWeek)} />
+        <Stat label="Tage pro Woche" value={c.perWeek == null ? '–' : fmt1(Math.round(c.perWeek * 10) / 10)} />
+        <Stat label={c.streakWeeks === 1 ? 'Woche in Folge' : 'Wochen in Folge'} value={String(c.streakWeeks)} />
       </div>
 
       <div
         className="mt-4 grid gap-[3px]"
-        style={{ gridTemplateColumns: `1.5rem repeat(${WEEKS}, minmax(0, 1fr))` }}
+        style={{ gridTemplateColumns: `1.75rem repeat(${WEEKS}, minmax(0, 1fr))` }}
         onPointerLeave={() => setHovered(null)}
       >
         {/* month labels */}
@@ -71,7 +68,7 @@ export function ConsistencyCard() {
         {grid.weeks.map((w, col) => {
           const m = grid.months.find((x) => x.col === col)
           return (
-            <span key={w.monday} className="relative h-4 text-[11px] font-semibold text-ink-3" aria-hidden>
+            <span key={w.monday} className="relative h-5 text-[13px] font-medium text-ink-2" aria-hidden>
               {m && <span className="absolute left-0 top-0 whitespace-nowrap">{m.label}</span>}
             </span>
           )
@@ -107,15 +104,15 @@ export function ConsistencyCard() {
         ))}
       </div>
 
-      <p className="mt-3 min-h-10 text-[14px] text-ink-2" aria-live="polite">
+      <p className="mt-3 min-h-11 text-[17px] text-ink-2" aria-live="polite">
         {describe(shown, loads.get(shown), today)}
       </p>
 
       <div className="mt-1 flex items-center justify-between gap-3 border-t border-line pt-3">
-        <p className="text-[13px] text-ink-2">
-          {c.weeksCounted ? `${c.activeWeeks} von ${c.weeksCounted} Wochen mit Training` : 'Noch kein Training'}
+        <p className="text-[15px] text-ink-2">
+          {c.weeksCounted ? `${c.activeWeeks} von ${c.weeksCounted} Wochen aktiv` : 'Noch kein Training'}
         </p>
-        <div className="flex items-center gap-1 text-[12px] text-ink-3" aria-hidden>
+        <div className="flex shrink-0 items-center gap-1 text-[13px] text-ink-2" aria-hidden>
           weniger
           {([0, 1, 2, 3, 4] as HeatLevel[]).map((l) => (
             <span key={l} className="size-3 rounded-[3px]" style={{ background: FILL[l] }} />
@@ -130,7 +127,7 @@ export function ConsistencyCard() {
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <>
-      <span className="flex items-center text-[11px] font-semibold text-ink-3" aria-hidden>
+      <span className="flex items-center text-[13px] font-medium text-ink-2" aria-hidden>
         {label}
       </span>
       {children}

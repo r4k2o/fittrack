@@ -42,15 +42,15 @@ export default function AiSettings() {
     <Screen back="/more" title="Foto-Erfassung">
       <Card className="!p-5">
         <div className="flex items-center gap-3">
-          <IconTile size={44}>
+          <IconTile tone="food" size={44}>
             <IconCamera size={24} />
           </IconTile>
           <div>
             <p className="text-[17px] font-bold">Vom Essensfoto zu Lebensmitteln</p>
-            <p className="text-[14px] text-ink-2">Optional, mit deinem eigenen Schlüssel</p>
+            <p className="text-[15px] text-ink-2">Optional, mit deinem eigenen Schlüssel</p>
           </div>
         </div>
-        <p className="mt-3 text-[14px] text-ink-2">
+        <p className="mt-3 text-[15px] text-ink-2">
           Das Modell erkennt die Lebensmittel und schätzt die Gramm; Kalorien kommen immer aus deiner Lebensmittelliste, und nichts wird ohne deine Bestätigung eingetragen. In einer Studie von
           2025 lagen Modelle beim Gewicht um 40 % und mehr daneben. Sieh es als schnellen Start und wiege, was wichtig ist.
         </p>
@@ -67,7 +67,7 @@ export default function AiSettings() {
           setTest(null)
         }}
       />
-      <Card className="mt-3 !p-4 text-[14px]">
+      <Card className="mt-3 !p-4 text-[15px]">
         <p>
           <b>Kostenlos.</b> <span className="text-ink-2">{p.allowance}</span>
         </p>
@@ -124,7 +124,7 @@ export default function AiSettings() {
       </Card>
 
       <SectionTitle>Genauigkeit bisher</SectionTitle>
-      <Card className="!p-4 text-[14px]">
+      <Card className="!p-4 text-[15px]">
         {stats && stats.items > 0 ? (
           <p>
             {fmtInt(stats.meals)} Mahlzeiten, {fmtInt(stats.items)} Einträge bestätigt. Du hast die Gramm des Modells im Schnitt um <b>{fmtInt(err ?? 0)} g</b> pro Eintrag geändert
@@ -135,7 +135,7 @@ export default function AiSettings() {
           <p className="text-ink-2">Nach bestätigten Foto-Mahlzeiten siehst du hier, wie weit deine Gramm von den Schätzungen abwichen.</p>
         )}
       </Card>
-      <p className="mt-4 px-1 text-[13px] text-ink-2">Gesendet werden nur Essensfotos, verkleinert auf etwa 1.024 px. Im kostenlosen Tarif kann der Anbieter sie lesen. Fortschrittsfotos werden nie gesendet.</p>
+      <p className="mt-4 px-1 text-[15px] text-ink-2">Gesendet werden nur Essensfotos, verkleinert auf etwa 1.024 px. Im kostenlosen Tarif kann der Anbieter sie lesen. Fortschrittsfotos werden nie gesendet.</p>
     </Screen>
   )
 }

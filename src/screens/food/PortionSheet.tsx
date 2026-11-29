@@ -110,7 +110,7 @@ export function PortionSheet({ open, food, date, meal: initialMeal, entry, sourc
       title={
         <span className="block leading-tight">
           <span className="block truncate">{food.name}</span>
-          {food.brand && <span className="block truncate text-[14px] font-medium text-ink-2">{food.brand}</span>}
+          {food.brand && <span className="block truncate text-[15px] font-medium text-ink-2">{food.brand}</span>}
         </span>
       }
       footer={
@@ -154,7 +154,7 @@ export function PortionSheet({ open, food, date, meal: initialMeal, entry, sourc
               className="w-full"
               inputClassName="!min-h-12 !bg-transparent !border-transparent text-center !text-[34px] font-bold tracking-tight !shadow-none !px-2"
             />
-            <span className="-mt-1 text-[13px] font-semibold text-ink-2">{serving ? `Gramm · ${fmt2(count)} × ${serving.name}` : 'Gramm'}</span>
+            <span className="-mt-1 text-[15px] font-semibold text-ink-2">{serving ? `Gramm · ${fmt2(count)} × ${serving.name}` : 'Gramm'}</span>
           </div>
           <button type="button" aria-label="Mehr" onClick={() => nudge(1)} className="press flex size-12 items-center justify-center rounded-full bg-surface shadow-[0_2px_8px_-3px_rgba(0,0,0,0.2)]">
             <IconPlus size={22} strokeWidth={2.6} />
@@ -182,7 +182,7 @@ export function PortionSheet({ open, food, date, meal: initialMeal, entry, sourc
         <div className="grid grid-cols-4 divide-x divide-line rounded-[22px] border border-line py-3 text-center">
           <div>
             <div className="text-[22px] font-bold tracking-tight">{fmtInt(m.kcal)}</div>
-            <div className="text-[12px] font-semibold text-ink-2">kcal</div>
+            <div className="text-[13px] font-semibold text-ink-2">kcal</div>
           </div>
           {[
             { label: 'Eiweiß', v: m.protein, c: 'var(--protein)' },
@@ -191,7 +191,7 @@ export function PortionSheet({ open, food, date, meal: initialMeal, entry, sourc
           ].map((x) => (
             <div key={x.label}>
               <div className="text-[22px] font-bold tracking-tight">{fmt1(x.v)}</div>
-              <div className="flex items-center justify-center gap-1 text-[12px] font-semibold text-ink-2">
+              <div className="flex items-center justify-center gap-1 text-[13px] font-semibold text-ink-2">
                 <span className="size-2 rounded-full" style={{ background: x.c }} />
                 {x.label}
               </div>
@@ -200,7 +200,7 @@ export function PortionSheet({ open, food, date, meal: initialMeal, entry, sourc
         </div>
 
         <Segmented size="sm" value={meal} options={MEALS.map((x) => ({ value: x, label: MEAL_LABEL[x] }))} onChange={setMeal} />
-        <p className="text-center text-[12px] text-ink-3">
+        <p className="text-center text-[13px] text-ink-3">
           Pro 100 g: {fmtInt(food.per100.kcal)} kcal · E {fmt1(food.per100.protein)} · K {fmt1(food.per100.carbs)} · F {fmt1(food.per100.fat)} g
         </p>
       </div>

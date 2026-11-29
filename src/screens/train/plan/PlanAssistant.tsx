@@ -134,7 +134,7 @@ export function PlanAssistant({
         </section>
         {answers && (
           <section>
-            <p className="mb-1.5 px-1 text-[13px] font-semibold text-ink-2">Anpassen</p>
+            <p className="mb-1.5 px-1 text-[15px] font-semibold text-ink-2">Anpassen</p>
             <TextInput placeholder="z. B. eine Woche Urlaub, nur Hotel-Gym" value={request} onChange={(e) => setRequest(e.target.value)} />
             <Button block className="mt-2" onClick={() => void adapt()} disabled={busy != null || !request.trim()}>
               {busy === 'adapt' ? <Spinner /> : 'Änderung vorschlagen'}
@@ -145,8 +145,8 @@ export function PlanAssistant({
         {proposal && (
           <section className="rounded-[20px] bg-fill p-3">
             <p className="text-[15px] font-semibold">{proposal.plan.name}</p>
-            <p className="mt-0.5 text-[14px] text-ink-2">Geändert: {proposal.changes.join('; ')}.</p>
-            {proposal.note && <p className="mt-1 text-[14px] text-ink-2">{proposal.note}</p>}
+            <p className="mt-0.5 text-[15px] text-ink-2">Geändert: {proposal.changes.join('; ')}.</p>
+            {proposal.note && <p className="mt-1 text-[15px] text-ink-2">{proposal.note}</p>}
             <div className="mt-3">
               <VolumeBars volume={proposal.plan.volume} targets={proposal.plan.targets} />
             </div>
@@ -154,7 +154,7 @@ export function PlanAssistant({
               .filter((n) => n.kind !== 'superset')
               .slice(0, 4)
               .map((n) => (
-                <p key={n.text} className="mt-2 text-[13px] text-ink-2">
+                <p key={n.text} className="mt-2 text-[15px] text-ink-2">
                   {n.text}
                 </p>
               ))}

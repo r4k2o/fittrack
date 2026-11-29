@@ -16,7 +16,7 @@ export default function About() {
     <Screen back title="Info">
       <Card>
         <p className="text-lg font-bold">Fittrack {__APP_VERSION__}</p>
-        <p className="mt-1 text-sm text-ink-2">Ein privates Logbuch für Essen, Training und Gewicht. Kein Konto, kein Server: Alle Daten bleiben in dieser App auf diesem iPhone.</p>
+        <p className="mt-1 text-[15px] text-ink-2">Ein privates Logbuch für Essen, Training und Gewicht. Kein Konto, kein Server: Alle Daten bleiben in dieser App auf diesem iPhone.</p>
       </Card>
 
       <SectionTitle>Hinweis</SectionTitle>
@@ -36,7 +36,7 @@ export default function About() {
       </Group>
 
       <SectionTitle>Quellen</SectionTitle>
-      <Card className="space-y-2 text-sm text-ink-2">
+      <Card className="space-y-2 text-[15px] text-ink-2">
         <p>
           Produktdaten von{' '}
           <a className="text-brand-ink underline" href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">

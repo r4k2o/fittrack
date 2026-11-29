@@ -118,9 +118,9 @@ export default function Backup() {
   return (
     <Screen back title="Backup">
       <Card>
-        <p className="text-sm text-ink-2">Letztes Backup</p>
+        <p className="text-[15px] text-ink-2">Letztes Backup</p>
         <p className="text-xl font-bold">{age == null ? 'Noch nie' : age === 0 ? 'Heute' : `Vor ${age} ${age === 1 ? 'Tag' : 'Tagen'}`}</p>
-        <p className="mt-2 text-sm text-ink-2">Alles, was du einträgst, liegt nur auf diesem iPhone. Sichere jede Woche ein Backup in Dateien (iCloud Drive); nach 7 Tagen erinnert dich die App.</p>
+        <p className="mt-2 text-[15px] text-ink-2">Alles, was du einträgst, liegt nur auf diesem iPhone. Sichere jede Woche ein Backup in Dateien (iCloud Drive); nach 7 Tagen erinnert dich die App.</p>
       </Card>
 
       <SectionTitle>Backup sichern</SectionTitle>
@@ -136,7 +136,7 @@ export default function Backup() {
       <Button block size="lg" className="mt-3" disabled={busy != null} onClick={() => void doExport()}>
         {busy === 'export' ? <Spinner /> : <IconShare />} Backup sichern
       </Button>
-      <p className="mt-2 px-1 text-sm text-ink-2">Im Teilen-Menü „In Dateien sichern“ wählen. Dateien tragen das Datum und werden nie überschrieben.</p>
+      <p className="mt-2 px-1 text-[15px] text-ink-2">Im Teilen-Menü „In Dateien sichern“ wählen. Dateien tragen das Datum und werden nie überschrieben.</p>
 
       <SectionTitle>Wiederherstellen</SectionTitle>
       <Button block variant="secondary" size="lg" disabled={busy != null} onClick={() => fileRef.current?.click()}>
@@ -158,7 +158,7 @@ export default function Backup() {
       <Button block variant="secondary" disabled={busy != null} onClick={() => void doCsv()}>
         {busy === 'csv' ? <Spinner /> : <IconShare />} CSV für Numbers oder Excel
       </Button>
-      <p className="mt-2 px-1 text-sm text-ink-2">Tagebuch, Sätze, Cardio und Körperwerte als vier CSV-Dateien. Die JSON-Dateien im Backup sind auch ohne die App lesbar.</p>
+      <p className="mt-2 px-1 text-[15px] text-ink-2">Tagebuch, Sätze, Cardio und Körperwerte als vier CSV-Dateien. Die JSON-Dateien im Backup sind auch ohne die App lesbar.</p>
 
       <Notice className="mt-6">{BACKUP_ADVICE}</Notice>
 
@@ -177,7 +177,7 @@ export default function Backup() {
       >
         {restore && (
           <div className="space-y-4 pb-2">
-            <p className="text-sm text-ink-2">
+            <p className="text-[15px] text-ink-2">
               {restore.fileName} · erstellt {new Date(restore.content.manifest.exportedAt).toLocaleString('de-DE')}
             </p>
             <Segmented
@@ -188,15 +188,15 @@ export default function Backup() {
               ]}
               onChange={(m) => void changeMode(m)}
             />
-            <p className="text-sm text-ink-2">
+            <p className="text-[15px] text-ink-2">
               {mode === 'merge'
                 ? 'Ergänzt Fehlendes und behält bei Doppelten die neuere Version. Was nach dem Backup gelöscht wurde, kommt zurück.'
                 : 'Macht dieses iPhone exakt zum Stand des Backups. Für eine leere App oder ein neues iPhone. Alles, was nach dem Backup eingetragen wurde, geht verloren.'}
             </p>
             {restore.content.warnings.length > 0 && <Notice tone="warn">{restore.content.warnings.join(' ')}</Notice>}
-            <table className="w-full text-sm tabular-nums">
+            <table className="w-full text-[15px] tabular-nums">
               <thead>
-                <tr className="text-left text-xs font-semibold text-ink-2">
+                <tr className="text-left text-[13px] font-semibold text-ink-2">
                   <th className="py-1 font-semibold">Daten</th>
                   <th className="py-1 text-right font-semibold">Neu</th>
                   <th className="py-1 text-right font-semibold">Geändert</th>
@@ -222,7 +222,7 @@ export default function Backup() {
                 )}
               </tbody>
             </table>
-            <p className="text-xs text-ink-3">Die Wiederherstellung läuft als eine Transaktion: Schlägt sie fehl, ändert sich nichts.</p>
+            <p className="text-[13px] text-ink-3">Die Wiederherstellung läuft als eine Transaktion: Schlägt sie fehl, ändert sich nichts.</p>
           </div>
         )}
       </Sheet>

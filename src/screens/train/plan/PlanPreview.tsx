@@ -19,14 +19,14 @@ export function WeekRhythm({ weekdays, done = [], today }: { weekdays: readonly 
         <span key={label} className="flex flex-1 flex-col items-center gap-1">
           <span
             className={cx(
-              'flex size-9 items-center justify-center rounded-full text-[13px] font-bold',
-              on.has(d) ? (done.includes(d) ? 'btn-accent' : 'btn-primary') : 'bg-fill text-ink-3',
+              'flex size-9 items-center justify-center rounded-full text-[15px] font-bold',
+              on.has(d) ? (done.includes(d) ? 'btn-accent' : 'text-white [background:var(--violet-base)]') : 'bg-fill text-ink-3',
               today === d && 'ring-2 ring-ink ring-offset-2 ring-offset-[var(--surface)]',
             )}
           >
             {label.slice(0, 1)}
           </span>
-          <span className="text-[11px] font-semibold text-ink-3">{label}</span>
+          <span className="text-[12px] font-semibold text-ink-3">{label}</span>
         </span>
       ))}
     </div>
@@ -39,7 +39,7 @@ export function ExerciseLine({ ex, x, trailing }: { ex?: Exercise; x: { sets: nu
     <div className="flex min-h-12 items-center gap-3 py-2">
       <div className="min-w-0 flex-1">
         <p className="truncate text-[15px] font-semibold">{ex?.name ?? 'Übung'}</p>
-        <p className="text-[13px] tabular-nums text-ink-2">
+        <p className="text-[15px] tabular-nums text-ink-2">
           {prescriptionText(x, ex?.unit === 'seconds')} · Pause {fmtRest(x.restSec)}
         </p>
       </div>
@@ -114,7 +114,7 @@ export function PlanPreview({ plan, exercises }: { plan: GeneratedPlan; exercise
               <span className="text-ink-2">{WEEKDAY_SHORT[d.weekday]} · </span>
               {d.name}
             </h3>
-            <span className="text-[13px] font-semibold tabular-nums text-ink-2">ca. {d.minutes} Min</span>
+            <span className="text-[15px] font-semibold tabular-nums text-ink-2">ca. {d.minutes} Min</span>
           </div>
           <div className="mt-1 divide-y divide-line">
             {groupPairs(d.exercises.map((x) => ({ ...x, id: x.key }))).map((group) =>

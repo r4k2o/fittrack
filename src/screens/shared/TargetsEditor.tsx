@@ -32,8 +32,8 @@ function Source({ s }: { s: keyof typeof SOURCES }) {
 function SetByYou({ onReset }: { onReset: () => void }) {
   return (
     <span className="inline-flex items-center gap-2">
-      <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-[12px] font-bold text-brand-ink">von dir gesetzt</span>
-      <button type="button" onClick={onReset} className="text-[12px] font-semibold text-ink-2 underline">
+      <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-[13px] font-bold text-brand-ink">von dir gesetzt</span>
+      <button type="button" onClick={onReset} className="text-[13px] font-semibold text-ink-2 underline">
         zurücksetzen
       </button>
     </span>
@@ -44,11 +44,11 @@ function Step({ n, title, value, children }: { n: number; title: string; value: 
   return (
     <div className="border-t border-line py-4 first:border-t-0">
       <div className="flex items-center gap-3">
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-fill text-[13px] font-bold text-ink-2">{n}</span>
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-fill text-[15px] font-bold text-ink-2">{n}</span>
         <span className="flex-1 text-[16px] font-semibold">{title}</span>
         <span className="text-[16px] font-bold">{value}</span>
       </div>
-      <div className="mt-2 space-y-2.5 pl-10 text-[14px] leading-relaxed text-ink-2">{children}</div>
+      <div className="mt-2 space-y-2.5 pl-10 text-[15px] leading-relaxed text-ink-2">{children}</div>
     </div>
   )
 }
@@ -79,7 +79,7 @@ function SplitBar({ parts }: { parts: { label: string; kcal: number; color: stri
             return (
               <div key={p.label} className="flex items-center overflow-hidden rounded-[4px] px-2" style={{ width: `${(p.kcal / total) * 100}%`, background: p.color }}>
                 {share >= 12 && (
-                  <span className="text-[12px] font-bold" style={{ color: p.ink }}>
+                  <span className="text-[13px] font-bold" style={{ color: p.ink }}>
                     {share} %
                   </span>
                 )}
@@ -87,7 +87,7 @@ function SplitBar({ parts }: { parts: { label: string; kcal: number; color: stri
             )
           })}
       </div>
-      <div className="mt-2 flex gap-4 text-[12px] font-semibold text-ink-2">
+      <div className="mt-2 flex gap-4 text-[13px] font-semibold text-ink-2">
         {parts.map((p) => (
           <span key={p.label} className="flex items-center gap-1.5">
             <span className="size-2 rounded-[2px]" style={{ background: p.color }} />
@@ -112,7 +112,7 @@ export function TargetsEditor({ inputs, onChange, defaultOpen = false }: { input
   return (
     <div className="space-y-3">
       <div className="card p-5 text-center">
-        <p className="text-[13px] font-semibold text-ink-2">Tagesziel</p>
+        <p className="text-[15px] font-semibold text-ink-2">Tagesziel</p>
         {editKcal ? (
           <div className="mx-auto mt-2 flex max-w-64 items-center gap-2">
             <NumberInput value={r.kcal} integer unit="kcal" autoFocus ariaLabel="Kalorienziel" onChange={(n) => n != null && n >= 800 && n <= 6000 && set({ kcalOverride: n })} />
@@ -130,7 +130,7 @@ export function TargetsEditor({ inputs, onChange, defaultOpen = false }: { input
           {r.setByYou.kcal ? (
             <SetByYou onReset={() => set({ kcalOverride: undefined })} />
           ) : (
-            <button type="button" onClick={() => setEditKcal(true)} className="inline-flex items-center gap-1 text-[12px] font-semibold text-ink-3">
+            <button type="button" onClick={() => setEditKcal(true)} className="inline-flex items-center gap-1 text-[13px] font-semibold text-ink-3">
               <IconEdit size={13} /> Zahl antippen, um sie selbst festzulegen
             </button>
           )}
@@ -152,12 +152,12 @@ export function TargetsEditor({ inputs, onChange, defaultOpen = false }: { input
             { label: 'Fett', g: r.fatG, perKg: r.fatG / inputs.weightKg },
           ].map((m) => (
             <div key={m.label} className="rounded-[16px] bg-fill px-3 py-2.5">
-              <div className="text-[12px] font-semibold text-ink-2">{m.label}</div>
+              <div className="text-[13px] font-semibold text-ink-2">{m.label}</div>
               <div className="text-[22px] font-bold tracking-tight">
                 {fmtInt(m.g)}
-                <span className="text-[14px] font-semibold text-ink-2"> g</span>
+                <span className="text-[15px] font-semibold text-ink-2"> g</span>
               </div>
-              <div className="text-[12px] text-ink-3">{fmt1(m.perKg)} g pro kg</div>
+              <div className="text-[13px] text-ink-3">{fmt1(m.perKg)} g pro kg</div>
             </div>
           ))}
         </div>
@@ -201,7 +201,7 @@ export function TargetsEditor({ inputs, onChange, defaultOpen = false }: { input
                   <p className="mt-0.5">
                     Durchschnittliche Zufuhr minus Trendänderung × 7.700 kcal pro kg, über 14 Tage. Die Formel ergibt {fmtInt(r.formulaMaintenanceKcal)} kcal.
                   </p>
-                  <button type="button" className="mt-1 text-[14px] font-semibold text-brand-ink" onClick={() => set({ maintenanceOverride: undefined })}>
+                  <button type="button" className="mt-1 text-[15px] font-semibold text-brand-ink" onClick={() => set({ maintenanceOverride: undefined })}>
                     Wieder die Formel nutzen
                   </button>
                 </div>

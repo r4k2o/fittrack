@@ -25,10 +25,10 @@ export function CaptureGuide({ onDone }: { onDone?: () => void }) {
   return (
     <Card className="!p-4">
       <p className="text-[16px] font-semibold">Jedes Mal gleich fotografieren</p>
-      <p className="mt-1 text-[14px] text-ink-2">Vergleichen klappt nur, wenn sich zwischen den Fotos nur du veränderst.</p>
+      <p className="mt-1 text-[15px] text-ink-2">Vergleichen klappt nur, wenn sich zwischen den Fotos nur du veränderst.</p>
       <dl className="mt-3 divide-y divide-line">
         {GUIDE.map(([k, v]) => (
-          <div key={k} className="grid grid-cols-[5.5rem_1fr] gap-2 py-2 text-[14px]">
+          <div key={k} className="grid grid-cols-[5.5rem_1fr] gap-2 py-2 text-[15px]">
             <dt className="font-semibold">{k}</dt>
             <dd className="text-ink-2">{v}</dd>
           </div>
@@ -79,7 +79,7 @@ export default function PhotosTab() {
       </div>
 
       <div className="card mt-3 p-3">
-        <div className="grid grid-cols-[4.5rem_1fr_1fr_1fr] gap-2 px-1 pb-2 text-center text-[12px] font-semibold text-ink-3">
+        <div className="grid grid-cols-[4.5rem_1fr_1fr_1fr] gap-2 px-1 pb-2 text-center text-[13px] font-semibold text-ink-3">
           <span className="text-left">Woche</span>
           {POSES.map((p) => (
             <span key={p}>{POSE_LABEL[p]}</span>
@@ -90,7 +90,7 @@ export default function PhotosTab() {
             const any = POSES.map((p) => cell(w, p)).find(Boolean)
             return (
               <div key={w} className="grid grid-cols-[4.5rem_1fr_1fr_1fr] items-center gap-2">
-                <div className="text-[12px] leading-tight">
+                <div className="text-[13px] leading-tight">
                   <p className="font-bold">{w === thisWeek ? 'Diese Woche' : w.replace(/^\d{4}-W/, 'KW ')}</p>
                   {any?.weightKg != null && <p className="tabular-nums text-ink-2">{fmt1(any.weightKg)} kg</p>}
                 </div>
@@ -117,7 +117,7 @@ export default function PhotosTab() {
           })}
         </div>
       </div>
-      <p className="mt-3 flex items-start gap-2 px-1 text-[13px] text-ink-2">
+      <p className="mt-3 flex items-start gap-2 px-1 text-[15px] text-ink-2">
         <IconLock size={15} className="mt-0.5 shrink-0" />
         Fotos bleiben auf diesem iPhone und werden nirgendwohin gesendet. Ins Backup kommen sie nur, wenn dort „Fotos einschließen“ an ist.
       </p>

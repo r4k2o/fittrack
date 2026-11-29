@@ -29,7 +29,7 @@ function Question({ n, title, hint, children }: { n: number; title: string; hint
         <h2 id={`q${n}`} className="text-[17px] font-semibold tracking-[-0.01em]">
           {title}
         </h2>
-        {hint && <p className="mt-0.5 text-[13px] text-ink-2">{hint}</p>}
+        {hint && <p className="mt-0.5 text-[15px] text-ink-2">{hint}</p>}
       </div>
       {children}
     </section>
@@ -52,7 +52,7 @@ function Choices<T extends string>({ value, options, onChange }: { value: T; opt
           >
             <span className="min-w-0 flex-1">
               <span className="block text-[16px] font-semibold">{o.label}</span>
-              <span className="block text-[13px] text-ink-2">{o.hint}</span>
+              <span className="block text-[15px] text-ink-2">{o.hint}</span>
             </span>
             <span className={cx('flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors', on ? 'btn-accent border-transparent' : 'border-line')}>
               {on && <IconCheck size={14} strokeWidth={3.2} className="animate-pop" />}
@@ -84,7 +84,7 @@ export function PlanQuestions({ value, onChange }: { value: PlanAnswers; onChang
           options={DAYS_OPTIONS.map((d) => ({ value: d as number, label: String(d) }))}
           onChange={(d) => onChange({ ...value, daysPerWeek: d, weekdays: undefined })}
         />
-        {split.note && <p className="mt-2 text-[13px] text-ink-2">{split.note}</p>}
+        {split.note && <p className="mt-2 text-[15px] text-ink-2">{split.note}</p>}
       </Question>
 
       <Question n={2} title="Minuten pro Einheit" hint="Mit Aufwärmen und Pausen">

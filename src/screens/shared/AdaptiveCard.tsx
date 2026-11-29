@@ -33,12 +33,12 @@ export function AdaptiveCard({ showProgress = false }: { showProgress?: boolean 
           </IconTile>
           <div className="min-w-0 flex-1">
             <p className="text-[16px] font-semibold">Ziele aus deinen Daten</p>
-            <p className="mt-1 text-[14px] text-ink-2">
+            <p className="mt-1 text-[15px] text-ink-2">
               In den letzten 14 Tagen hast du etwa <b className="text-ink">{fmtInt(proposal.measuredKcal)} kcal</b> pro Tag verbraucht, {Math.abs(proposal.diffPct).toFixed(0)} %{' '}
               {proposal.diffPct > 0 ? 'mehr' : 'weniger'} als die {fmtInt(proposal.currentKcal)} kcal deiner Ziele. Neues Ziel: <b className="text-ink">{fmtInt(r.kcal)} kcal</b>,{' '}
               {r.proteinG} g Eiweiß, {r.carbsG} g Kohlenhydrate, {r.fatG} g Fett.
             </p>
-            <p className="mt-1 text-[12px] text-ink-3">7.700 kcal pro kg sind eine Faustregel; das hier lenkt, es misst nicht.</p>
+            <p className="mt-1 text-[13px] text-ink-3">7.700 kcal pro kg sind eine Faustregel; das hier lenkt, es misst nicht.</p>
           </div>
         </div>
         <div className="mt-3 flex gap-2">
@@ -66,13 +66,13 @@ export function AdaptiveCard({ showProgress = false }: { showProgress?: boolean 
     <Card className="!p-4">
       <p className="text-[16px] font-semibold">Verbrauch aus deinen Daten</p>
       {estimate ? (
-        <p className="mt-1 text-[14px] text-ink-2">
+        <p className="mt-1 text-[15px] text-ink-2">
           Etwa <b className="text-ink">{fmtInt(estimate.kcal)} kcal</b> pro Tag in den letzten 14 Tagen: im Schnitt {fmtInt(estimate.avgIntake)} kcal gegessen, Trend{' '}
           {estimate.trendChangeKg >= 0 ? '+' : ''}
           {fmt1(estimate.trendChangeKg)} kg. Weniger als 5 % Abweichung von deinem Erhaltungsbedarf, also bleibt alles, wie es ist.
         </p>
       ) : (
-        <p className="mt-1 text-[14px] text-ink-2">
+        <p className="mt-1 text-[15px] text-ink-2">
           Braucht 14 Tage, davon mindestens 12 erfasst, und einen Gewichtstrend: bisher {loggedDays} von 14 Tagen. Dann vergleicht die App, was du gegessen hast, mit deinem Gewicht.
         </p>
       )}

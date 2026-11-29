@@ -61,12 +61,12 @@ export default function NutritionTab() {
   return (
     <>
       <Card className="animate-rise !p-5">
-        <p className="text-[13px] font-semibold text-ink-2">Diese Woche im Ziel</p>
+        <p className="text-[15px] font-semibold text-ink-2">Diese Woche im Ziel</p>
         <p className="mt-1 flex items-baseline gap-2">
           <span className="text-[52px] font-bold leading-none tracking-[-0.045em] tabular-nums">{thisWeek?.onTarget ?? 0}</span>
           <span className="text-[17px] font-semibold text-ink-2">von {thisWeek?.logged ?? 0} erfassten Tagen</span>
         </p>
-        <p className="mt-2 text-[14px] text-ink-2">Ein Tag zählt, wenn die Kalorien höchstens 10 % vom Ziel abweichen und Eiweiß 90 % erreicht.</p>
+        <p className="mt-2 text-[15px] text-ink-2">Ein Tag zählt, wenn die Kalorien höchstens 10 % vom Ziel abweichen und Eiweiß 90 % erreicht.</p>
       </Card>
 
       <ChartCard title="Tage im Ziel, % pro Woche">
@@ -95,7 +95,7 @@ export default function NutritionTab() {
                   {fmtInt(w.kcal)}
                   {w.target ? ` / ${fmtInt(w.target.kcal)}` : ''} kcal
                 </span>
-                <span className="block text-[12px] tabular-nums">
+                <span className="block text-[13px] tabular-nums">
                   {fmtInt(w.protein)}
                   {w.target ? ` / ${fmtInt(w.target.proteinG)}` : ''} g Eiweiß
                 </span>

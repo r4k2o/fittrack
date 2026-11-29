@@ -84,7 +84,7 @@ export default function Profile() {
 
         <SectionTitle>Ziel</SectionTitle>
         <Segmented value={goal} options={(Object.keys(GOALS) as GoalType[]).map((g) => ({ value: g, label: GOALS[g].label }))} onChange={setGoal} />
-        <p className="px-1 text-sm text-ink-2">{GOALS[goal].blurb}</p>
+        <p className="px-1 text-[15px] text-ink-2">{GOALS[goal].blurb}</p>
 
         <SectionTitle>Aktivität inklusive Training</SectionTitle>
         <div className="card overflow-hidden">
@@ -93,12 +93,12 @@ export default function Profile() {
               <input type="radio" name="activity" className="size-5 accent-[var(--brand)]" checked={Math.abs(activity - l.factor) < 0.001} onChange={() => setActivity(l.factor)} />
               <span>
                 <span className="block font-semibold">{l.label}</span>
-                <span className="block text-sm text-ink-2">{l.detail}</span>
+                <span className="block text-[15px] text-ink-2">{l.detail}</span>
               </span>
             </label>
           ))}
         </div>
-        {!ACTIVITY_LEVELS.some((l) => Math.abs(activity - l.factor) < 0.001) && <p className="px-1 text-sm text-ink-2">Dein Faktor {String(activity).replace('.', ',')} wurde mit dem Regler unter Ziele gesetzt.</p>}
+        {!ACTIVITY_LEVELS.some((l) => Math.abs(activity - l.factor) < 0.001) && <p className="px-1 text-[15px] text-ink-2">Dein Faktor {String(activity).replace('.', ',')} wurde mit dem Regler unter Ziele gesetzt.</p>}
 
         {preview && (
           <Notice>

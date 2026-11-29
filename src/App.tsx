@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { createHashRouter, Navigate, NavLink, Outlet, RouterProvider, useLocation } from 'react-router-dom'
-import { useSetting } from './hooks'
+import { useBackupDue, useSetting } from './hooks'
 import Onboarding from './screens/onboarding/Onboarding'
 import Today from './screens/Today'
 import AddFood from './screens/food/AddFood'
@@ -37,6 +37,7 @@ const Compare = lazy(() => import('./screens/progress/Compare'))
 const PhotoCapture = lazy(() => import('./screens/progress/photos/PhotoCapture'))
 const PhotoViewer = lazy(() => import('./screens/progress/photos/PhotoViewer'))
 const PhotoCompare = lazy(() => import('./screens/progress/photos/PhotoCompare'))
+const Photos = lazy(() => import('./screens/progress/photos/Photos'))
 const Cardio = lazy(() => import('./screens/train/Cardio'))
 const CardioForm = lazy(() => import('./screens/train/CardioForm'))
 const PlanEditor = lazy(() => import('./screens/train/plan/PlanEditor'))
@@ -53,6 +54,7 @@ const TABS = [
 const NO_TABS = [/^\/welcome/, /^\/food\/scan/, /^\/train\/session\//, /^\/train\/plan\/new/, /^\/food\/recipe\//, /^\/train\/cardio\/./, /^\/progress\/photos\/new/, /^\/food\/photo/]
 
 function TabBar() {
+  const backupDue = useBackupDue()
   return (
     <nav aria-label="Hauptmenü" className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-4 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
       <div className="glass shadow-float pointer-events-auto mx-auto flex max-w-md items-stretch gap-1 rounded-[30px] p-1.5">
@@ -60,6 +62,7 @@ function TabBar() {
           <NavLink
             key={to}
             to={to}
+            aria-label={to === '/more' && backupDue ? 'Mehr, Backup fällig' : undefined}
             onClick={() => haptic()}
             className={({ isActive }) =>
               cx(
@@ -70,7 +73,10 @@ function TabBar() {
           >
             {({ isActive }) => (
               <>
-                <Icon size={23} strokeWidth={isActive ? 2.4 : 2} className={isActive ? 'animate-tab text-ink' : undefined} />
+                <span className="relative">
+                  <Icon size={23} strokeWidth={isActive ? 2.4 : 2} className={isActive ? 'animate-tab text-ink' : undefined} />
+                  {to === '/more' && backupDue && <span aria-hidden className="absolute -right-1 -top-0.5 size-2.5 rounded-full border-2 border-[var(--glass)] bg-danger" />}
+                </span>
                 {label}
               </>
             )}
@@ -154,6 +160,7 @@ const router = createHashRouter([
       { path: 'train/cardio/:id', element: <CardioForm /> },
       { path: 'progress', element: <Progress /> },
       { path: 'progress/compare', element: <Compare /> },
+      { path: 'progress/photos', element: <Photos /> },
       { path: 'progress/photos/new', element: <PhotoCapture /> },
       { path: 'progress/photos/compare', element: <PhotoCompare /> },
       { path: 'progress/photos/:id', element: <PhotoViewer /> },

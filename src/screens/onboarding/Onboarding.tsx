@@ -51,26 +51,28 @@ function InstallCard() {
       <div className="card mx-auto mt-8 w-full max-w-sm space-y-4 p-5">
         {steps.map((s, i) => (
           <div key={i} className="flex items-start gap-3">
-            <IconTile size={34}>{s.icon}</IconTile>
+            <IconTile tone="brand" size={34}>
+              {s.icon}
+            </IconTile>
             <p className="pt-1.5 text-[15px] leading-snug">{s.text}</p>
           </div>
         ))}
       </div>
-      <p className="mx-auto mt-5 max-w-sm text-center text-[13px] text-ink-2">Deine Daten liegen in der installierten App, die ihren eigenen Speicher hat, getrennt von Safari.</p>
+      <p className="mx-auto mt-5 max-w-sm text-center text-[15px] text-ink-2">Deine Daten liegen in der installierten App, die ihren eigenen Speicher hat, getrennt von Safari.</p>
     </div>
   )
 }
 
 const FEATURES = [
-  { icon: <IconLock size={18} />, title: 'Privat', text: 'Kein Konto. Alles bleibt auf diesem iPhone.' },
-  { icon: <IconWifiOff size={18} />, title: 'Offline', text: 'Funktioniert im Gym und im Supermarkt ohne Netz.' },
-  { icon: <IconZap size={18} />, title: 'Schnell', text: 'Mahlzeiten mit einem Tipp wiederholen, Sätze starten mit den Werten vom letzten Mal.' },
+  { icon: <IconLock size={18} />, tone: 'brand' as const, title: 'Privat', text: 'Kein Konto. Alles bleibt auf diesem iPhone.' },
+  { icon: <IconWifiOff size={18} />, tone: 'protein' as const, title: 'Offline', text: 'Funktioniert im Gym und im Supermarkt ohne Netz.' },
+  { icon: <IconZap size={18} />, tone: 'amber' as const, title: 'Schnell', text: 'Mahlzeiten mit einem Tipp wiederholen, Sätze starten mit den Werten vom letzten Mal.' },
 ]
 
-const GOAL_ICON: Record<GoalType, { icon: typeof IconTrendUp }> = {
-  bulk: { icon: IconTrendUp },
-  maintain: { icon: IconTrendFlat },
-  cut: { icon: IconTrendDown },
+const GOAL_ICON: Record<GoalType, { icon: typeof IconTrendUp; tone: 'brand' | 'protein' | 'food' }> = {
+  bulk: { icon: IconTrendUp, tone: 'brand' },
+  maintain: { icon: IconTrendFlat, tone: 'protein' },
+  cut: { icon: IconTrendDown, tone: 'food' },
 }
 
 function Intensity({ level }: { level: number }) {
@@ -230,10 +232,12 @@ export default function Onboarding() {
           <div className="mt-8 space-y-4">
             {FEATURES.map((f, i) => (
               <div key={f.title} className="animate-rise flex items-start gap-3.5" style={{ '--i': i + 1 } as CSSProperties}>
-                <IconTile size={38}>{f.icon}</IconTile>
+                <IconTile tone={f.tone} size={38}>
+                  {f.icon}
+                </IconTile>
                 <div>
                   <p className="text-[16px] font-semibold">{f.title}</p>
-                  <p className="text-[14px] text-ink-2">{f.text}</p>
+                  <p className="text-[15px] text-ink-2">{f.text}</p>
                 </div>
               </div>
             ))}
@@ -248,7 +252,7 @@ export default function Onboarding() {
               <span className="text-[15px] font-semibold">Gesundheitshinweis</span>
               <IconChevronDown size={18} className={cx('text-ink-2 transition-transform duration-300', noticeOpen && 'rotate-180')} />
             </button>
-            <p className={cx('mt-2 text-[14px] leading-relaxed text-ink-2', !noticeOpen && 'line-clamp-3')}>{DISCLAIMER}</p>
+            <p className={cx('mt-2 text-[15px] leading-relaxed text-ink-2', !noticeOpen && 'line-clamp-3')}>{DISCLAIMER}</p>
           </div>
 
           <label className="card press mt-3 flex min-h-[60px] cursor-pointer items-center gap-3 px-4">
@@ -313,7 +317,7 @@ export default function Onboarding() {
           </div>
           <div className="space-y-2.5" role="radiogroup" aria-label="Ziel">
             {(Object.keys(GOALS) as GoalType[]).map((g) => {
-              const { icon: Icon } = GOAL_ICON[g]
+              const { icon: Icon, tone } = GOAL_ICON[g]
               const sel = goal === g
               return (
                 <button
@@ -328,12 +332,12 @@ export default function Onboarding() {
                   }}
                   className={cx('card press flex w-full items-center gap-4 p-4 text-left transition-shadow', sel && 'ring-2 ring-brand')}
                 >
-                  <IconTile size={44}>
+                  <IconTile tone={tone} size={44}>
                     <Icon size={24} strokeWidth={2.4} />
                   </IconTile>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[18px] font-bold">{GOALS[g].label}</span>
-                    <span className="block text-[14px] text-ink-2">{GOALS[g].blurb}</span>
+                    <span className="block text-[15px] text-ink-2">{GOALS[g].blurb}</span>
                   </span>
                   <span className={cx('flex size-7 shrink-0 items-center justify-center rounded-full border-2', sel ? 'border-transparent btn-accent' : 'border-fill-strong')}>
                     {sel && <IconCheck size={16} strokeWidth={3.2} />}
@@ -344,7 +348,7 @@ export default function Onboarding() {
           </div>
           <div>
             <h2 className="mb-2.5 px-1 text-[18px] font-semibold tracking-[-0.01em]">Wie aktiv bist du?</h2>
-            <p className="-mt-1.5 mb-3 px-1 text-[14px] text-ink-2">Training eingerechnet.</p>
+            <p className="-mt-1.5 mb-3 px-1 text-[15px] text-ink-2">Training eingerechnet.</p>
             <div className="card divide-y divide-line overflow-hidden" role="radiogroup" aria-label="Aktivität">
               {ACTIVITY_LEVELS.map((l, i) => {
                 const sel = activity === l.factor
@@ -363,7 +367,7 @@ export default function Onboarding() {
                     <Intensity level={i + 1} />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[16px] font-semibold">{l.label}</span>
-                      <span className="block text-[13px] text-ink-2">{l.detail}</span>
+                      <span className="block text-[15px] text-ink-2">{l.detail}</span>
                     </span>
                     {sel && <IconCheck size={20} strokeWidth={3} className="shrink-0 text-brand-ink" />}
                   </button>

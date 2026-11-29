@@ -144,7 +144,7 @@ export default function CardioForm() {
                 type="button"
                 aria-pressed={draft.type === t.value}
                 onClick={() => set({ type: t.value })}
-                className={cx('press min-h-12 rounded-[16px] px-2 text-[14px] font-semibold', draft.type === t.value ? 'bg-ink text-page' : 'card')}
+                className={cx('press min-h-12 rounded-[16px] px-2 text-[15px] font-semibold', draft.type === t.value ? 'bg-ink text-page' : 'card')}
               >
                 {t.label}
               </button>
@@ -197,7 +197,7 @@ export default function CardioForm() {
             <NumberInput value={draft.kcal} integer ariaLabel="Verbrannte Kalorien" placeholder={estimate ? `≈ ${fmtInt(estimate)}` : '–'} onChange={(n) => set({ kcal: n })} />
           </Field>
         </div>
-        {!weight && <p className="-mt-2 px-1 text-[13px] text-ink-2">Trag einmal dein Gewicht ein, dann schätzt die App die Kalorien.</p>}
+        {!weight && <p className="-mt-2 px-1 text-[15px] text-ink-2">Trag einmal dein Gewicht ein, dann schätzt die App die Kalorien.</p>}
 
         <Field label="Notizen">
           <TextInput value={draft.notes} placeholder="Optional" onChange={(e) => set({ notes: e.target.value })} />

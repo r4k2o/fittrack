@@ -88,7 +88,7 @@ export default function Summary() {
           ].map((x) => (
             <div key={x.label}>
               <div className="truncate text-[24px] font-bold tracking-tight">{x.value}</div>
-              <div className="text-[12px] font-semibold text-ink-2">{x.label}</div>
+              <div className="text-[13px] font-semibold text-ink-2">{x.label}</div>
             </div>
           ))}
         </div>
@@ -105,7 +105,7 @@ export default function Summary() {
                 </IconTile>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{name(r.exerciseId)}</span>
-                  <span className="block text-[14px] text-ink-2">
+                  <span className="block text-[15px] text-ink-2">
                     Geschätztes 1RM {fmt1(r.e1rm)} kg{r.previous != null ? `, vorher ${fmt1(r.previous)} kg` : ' · erster Rekord'}
                   </span>
                 </span>
@@ -125,11 +125,11 @@ export default function Summary() {
             <Card key={exId} className="!p-4">
               <div className="flex items-baseline justify-between gap-2">
                 <p className="truncate font-semibold">{name(exId)}</p>
-                {best > 0 && <p className="shrink-0 text-[12px] font-semibold text-ink-3">e1RM {fmt1(best)} kg</p>}
+                {best > 0 && <p className="shrink-0 text-[13px] font-semibold text-ink-3">e1RM {fmt1(best)} kg</p>}
               </div>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {list.map((s) => (
-                  <span key={s.id} className="rounded-full bg-fill px-2.5 py-1 text-[13px] font-semibold tabular-nums">
+                  <span key={s.id} className="rounded-full bg-fill px-2.5 py-1 text-[15px] font-semibold tabular-nums">
                     {fmt2(s.weightKg)} × {s.reps}
                   </span>
                 ))}

@@ -65,22 +65,18 @@ export default function TrainingTab() {
         </div>
       ) : (
         <>
-          <ChartCard
-            title="Sätze pro Muskel"
-            action={
-              <Segmented
-                size="sm"
-                className="w-44"
-                value={which}
-                options={[
-                  { value: 'this' as const, label: 'Aktuell' },
-                  { value: 'last' as const, label: 'Vorwoche' },
-                ]}
-                onChange={setWhich}
-              />
-            }
-          >
-            <div className="mt-3">
+          <ChartCard title="Sätze pro Muskel">
+            <Segmented
+              size="sm"
+              className="mt-3"
+              value={which}
+              options={[
+                { value: 'this' as const, label: 'Diese Woche' },
+                { value: 'last' as const, label: 'Letzte Woche' },
+              ]}
+              onChange={setWhich}
+            />
+            <div className="mt-4">
               <VolumeBars volume={volume} targets={answers ? weeklyTargets(answers) : undefined} caption={`Woche ab ${formatDayShort(shown)}, Hilfsmuskeln zählen halb`} />
             </div>
           </ChartCard>
@@ -96,7 +92,7 @@ export default function TrainingTab() {
                   ))}
                 </div>
                 <div className="mt-2">
-                  <Legend items={[{ label: 'Bester Satz pro Woche: Gewicht × (1 + Wdh. ÷ 30)', colorVar: '--train', kind: 'line' }]} />
+                  <Legend items={[{ label: 'Bester Satz pro Woche', colorVar: '--train', kind: 'line' }]} />
                 </div>
                 <div className="mt-3">
                   <TimeChart series={series} from={liftFrom} to={today} format={(n) => `${fmt1(n)} kg`} height={200} label={`${liftName}, geschätztes Maximalgewicht pro Woche`} />
@@ -113,12 +109,12 @@ export default function TrainingTab() {
                 )}
               </>
             ) : (
-              <p className="mt-2 text-[14px] text-ink-2">Erscheint, sobald eine Übung Sätze mit Gewicht und höchstens 10 Wiederholungen hat.</p>
+              <p className="mt-2 text-[15px] text-ink-2">Erscheint, sobald eine Übung Sätze mit Gewicht und höchstens 10 Wiederholungen hat.</p>
             )}
           </ChartCard>
 
           <ChartCard
-            title="Cardio pro Woche, Minuten"
+            title="Cardio"
             action={
               <Button size="sm" variant="ghost" onClick={() => navigate('/train/cardio')}>
                 Details
@@ -128,8 +124,8 @@ export default function TrainingTab() {
             <div className="mt-2">
               <Legend
                 items={[
-                  { label: 'Minuten, intensive zählen doppelt', colorVar: '--train', kind: 'bar' },
-                  { label: 'WHO: 150', colorVar: '--ink', kind: 'dash' },
+                  { label: 'Minuten pro Woche', colorVar: '--train', kind: 'bar' },
+                  { label: 'Empfehlung 150', colorVar: '--ink', kind: 'dash' },
                 ]}
               />
             </div>

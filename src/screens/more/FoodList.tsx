@@ -64,14 +64,14 @@ export default function FoodList() {
         {meta ? (
           <>
             <p className="text-xl font-bold">{meta.name}</p>
-            <p className="text-sm text-ink-2">
+            <p className="text-[15px] text-ink-2">
               {fmtInt(meta.count)} Lebensmittel · importiert am {formatDate(localDay(new Date(meta.importedAt)))}
             </p>
           </>
         ) : (
           <>
             <p className="text-xl font-bold">Noch keine Lebensmittelliste</p>
-            <p className="mt-1 text-sm text-ink-2">Die Suche findet, was du gescannt oder angelegt hast. Mit einer importierten Nährwerttabelle findest du auch allgemeine Lebensmittel.</p>
+            <p className="mt-1 text-[15px] text-ink-2">Die Suche findet, was du gescannt oder angelegt hast. Mit einer importierten Nährwerttabelle findest du auch allgemeine Lebensmittel.</p>
           </>
         )}
       </Card>
@@ -87,7 +87,7 @@ export default function FoodList() {
       )}
 
       <SectionTitle>Woher bekommen</SectionTitle>
-      <Card className="space-y-2 text-sm text-ink-2">
+      <Card className="space-y-2 text-[15px] text-ink-2">
         <p>
           <b className="text-ink">BLS 4.0</b>, der Bundeslebensmittelschlüssel (7.140 Lebensmittel), ist kostenlos auf{' '}
           <a className="text-brand-ink underline" href="https://blsdb.de" target="_blank" rel="noreferrer">
@@ -135,7 +135,7 @@ export default function FoodList() {
       >
         {table && mapped && (
           <div className="space-y-4 pb-2">
-            <p className="text-sm text-ink-2">
+            <p className="text-[15px] text-ink-2">
               {fmtInt(table.rows.length)} Zeilen, {table.header.length} Spalten. Jeder Wert unten ist einer Spalte zugeordnet; ändere falsche Zuordnungen.
             </p>
             <Field label="Name der Liste">
@@ -144,7 +144,7 @@ export default function FoodList() {
             <div className="space-y-2">
               {FIELDS.map((f: FieldKey) => (
                 <label key={f} className="grid grid-cols-[9rem_1fr] items-center gap-2">
-                  <span className="text-sm font-medium">{FIELD_LABEL[f]}</span>
+                  <span className="text-[15px] font-medium">{FIELD_LABEL[f]}</span>
                   <select
                     className={selectCls}
                     value={map[f] ?? ''}
@@ -169,8 +169,8 @@ export default function FoodList() {
             {missing.length > 0 && <Notice tone="danger">Spalte wählen für: {missing.map((m) => FIELD_LABEL[m]).join(', ')}.</Notice>}
             {mapped.foods.length > 0 && (
               <div>
-                <p className="mb-1 text-xs font-semibold text-ink-2">Vorschau, pro 100 g</p>
-                <table className="w-full text-sm tabular-nums">
+                <p className="mb-1 text-[13px] font-semibold text-ink-2">Vorschau, pro 100 g</p>
+                <table className="w-full text-[15px] tabular-nums">
                   <tbody className="divide-y divide-line">
                     {mapped.foods.slice(0, 5).map((f) => (
                       <tr key={f.key}>

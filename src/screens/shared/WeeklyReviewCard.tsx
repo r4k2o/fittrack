@@ -14,13 +14,13 @@ import { useToast } from '../../ui/toast'
 
 function Row({ icon, tone, label, children }: { icon: ReactNode; tone: IconTone; label: string; children: ReactNode }) {
   return (
-    <div className="flex items-start gap-3 py-2.5">
+    <div className="flex items-start gap-3.5 py-3">
       <IconTile tone={tone} size={30}>
         {icon}
       </IconTile>
       <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-semibold text-ink-2">{label}</p>
-        <div className="text-[15px]">{children}</div>
+        <p className="text-[15px] text-ink-2">{label}</p>
+        <div className="text-[17px]">{children}</div>
       </div>
     </div>
   )
@@ -41,7 +41,7 @@ export function WeeklyReviewCard({ review, onDismiss }: { review: WeeklyReview; 
     <Card className="animate-rise !p-4">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-[13px] font-semibold text-ink-2">
+          <p className="text-[15px] text-ink-2">
             {formatDayShort(r.week)} bis {formatDayShort(addDays(r.week, 6))}
           </p>
           <p className="text-title2">Wochenrückblick</p>
@@ -62,7 +62,7 @@ export function WeeklyReviewCard({ review, onDismiss }: { review: WeeklyReview; 
               </span>
               {r.rate != null && <span className="text-ink-2"> · {`${r.rate > 0 ? '+' : ''}${fmt2(Math.round(r.rate * 100) / 100)} % pro Woche`}</span>}
               {r.status && (
-                <span className={`mt-1 flex items-center gap-1 text-[13px] font-semibold ${r.status === 'on' ? 'text-brand-ink' : 'text-warn-ink'}`}>
+                <span className={`mt-1 flex items-center gap-1 text-[15px] font-semibold ${r.status === 'on' ? 'text-brand-ink' : 'text-warn-ink'}`}>
                   {r.status === 'on' ? <IconCheckCircle size={14} /> : <IconAlert size={14} />}
                   {STATUS[r.status]}
                   {band && <span className="font-normal text-ink-2"> (Ziel {band})</span>}

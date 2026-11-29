@@ -61,7 +61,7 @@ export default function SleepTab() {
       <RangePicker value={range} onChange={setRange} />
       {sleep && sleep.length > 0 && (
         <ChartCard title="Schlaf pro Nacht, 7-Tage-Schnitt">
-          <p className="mt-1 text-[13px] text-ink-2">{lastAvg ? `Im Schnitt ${fmtSleep(lastAvg.value)} in den 7 Tagen bis ${formatDate(lastAvg.date)}` : 'Der Schnitt erscheint nach 4 Nächten in einer Woche.'}</p>
+          <p className="mt-1 text-[15px] text-ink-2">{lastAvg ? `Im Schnitt ${fmtSleep(lastAvg.value)} in den 7 Tagen bis ${formatDate(lastAvg.date)}` : 'Der Schnitt erscheint nach 4 Nächten in einer Woche.'}</p>
           <div className="mt-2">
             <Legend
               items={[
@@ -77,7 +77,7 @@ export default function SleepTab() {
       )}
       {scorePoints.length > 0 && (
         <ChartCard title={`Schlafscore, 7-Tage-Schnitt (${scoreSource === 'typed' ? 'aus Health eingetragen' : 'von der App'})`}>
-          <p className="mt-1 text-[13px] text-ink-2">
+          <p className="mt-1 text-[15px] text-ink-2">
             {scoreSource === 'typed'
               ? 'Scores, die du aus der Health-App eingetragen hast.'
               : 'Berechnet aus Dauer (60 Punkte für 7,5 Stunden), Regelmäßigkeit der Schlafenszeit (20) und Unterbrechungen (20). Apples Score hat keine Schnittstelle.'}

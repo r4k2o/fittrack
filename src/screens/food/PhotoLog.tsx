@@ -113,7 +113,7 @@ export default function PhotoLog() {
         <Card className="mt-3 !p-5">
           {photoUrl && <img src={photoUrl} alt="" className="mb-3 max-h-56 w-full rounded-[18px] object-cover" />}
           <p className="text-[16px] font-semibold">Den ganzen Teller von oben fotografieren</p>
-          <p className="mt-1 text-[14px] text-ink-2">Gutes Licht und alles im Bild geben die beste Schätzung. Du prüfst jede Zutat und ihre Gramm, bevor etwas eingetragen wird.</p>
+          <p className="mt-1 text-[15px] text-ink-2">Gutes Licht und alles im Bild geben die beste Schätzung. Du prüfst jede Zutat und ihre Gramm, bevor etwas eingetragen wird.</p>
           {spent ? (
             <Notice tone="warn" className="mt-3">
               Die {cfg.limit} Anfragen für heute sind aufgebraucht. Trag die Mahlzeit über die Suche ein; um Mitternacht geht es wieder.
@@ -123,7 +123,7 @@ export default function PhotoLog() {
               <IconCamera size={20} /> Foto machen oder wählen
             </Button>
           )}
-          <p className="mt-2 text-center text-[12px] text-ink-3">
+          <p className="mt-2 text-center text-[13px] text-ink-3">
             {used ?? 0} von {cfg.limit} Anfragen heute genutzt
           </p>
         </Card>
@@ -133,7 +133,7 @@ export default function PhotoLog() {
       {busy && (
         <div className="mt-10 flex flex-col items-center gap-3 text-ink-2">
           <Spinner />
-          <p className="text-[14px]">Schaue mir das Foto an …</p>
+          <p className="text-[15px]">Schaue mir das Foto an …</p>
         </div>
       )}
       {error && (
@@ -152,11 +152,11 @@ export default function PhotoLog() {
           <div className="mt-3 flex items-center gap-3">
             {photoUrl && <img src={photoUrl} alt="Das Foto der Mahlzeit" className="size-20 shrink-0 rounded-[16px] object-cover" />}
             <div>
-              <p className="text-[13px] font-semibold text-ink-2">Gesamt</p>
+              <p className="text-[15px] font-semibold text-ink-2">Gesamt</p>
               <p className="text-[34px] font-bold leading-none tracking-tight tabular-nums">
                 {fmtInt(total)} <span className="text-[15px] font-semibold text-ink-2">kcal</span>
               </p>
-              <p className="mt-1 text-[12px] text-ink-3">Werte aus deiner Lebensmittelliste, nicht vom Modell</p>
+              <p className="mt-1 text-[13px] text-ink-3">Werte aus deiner Lebensmittelliste, nicht vom Modell</p>
             </div>
           </div>
           <div className="card mt-3 divide-y divide-line overflow-hidden">
@@ -167,12 +167,12 @@ export default function PhotoLog() {
                   <div className="flex items-start gap-2">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[15px] font-semibold">{r.food ? r.food.name : 'Kein Treffer in deinen Lebensmitteln'}</p>
-                      <p className="truncate text-[12px] text-ink-2">
+                      <p className="truncate text-[13px] text-ink-2">
                         Erkannt als „{r.seen.name}“{r.seen.grams ? `, etwa ${r.seen.grams} g` : ''}
                       </p>
                     </div>
                     {low && (
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warn-soft px-2 py-0.5 text-[12px] font-bold text-warn-ink">
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warn-soft px-2 py-0.5 text-[13px] font-bold text-warn-ink">
                         <IconAlert size={12} /> prüfen
                       </span>
                     )}
@@ -188,15 +188,15 @@ export default function PhotoLog() {
                     <button type="button" aria-label="10 g mehr" className="press flex size-10 items-center justify-center rounded-full bg-fill" onClick={() => update(r.key, { grams: r.grams + 10 })}>
                       <IconPlus size={18} />
                     </button>
-                    <span className="ml-auto text-[14px] font-semibold tabular-nums">{r.food ? `${fmtInt((r.food.per100.kcal * r.grams) / 100)} kcal` : '–'}</span>
+                    <span className="ml-auto text-[15px] font-semibold tabular-nums">{r.food ? `${fmtInt((r.food.per100.kcal * r.grams) / 100)} kcal` : '–'}</span>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {r.alternatives.slice(0, 3).map((alt) => (
-                      <button key={alt.id} type="button" className="press rounded-full bg-fill px-3 py-1 text-[12px] font-semibold" onClick={() => update(r.key, { food: alt, alternatives: [r.food, ...r.alternatives.filter((a) => a.id !== alt.id)].filter((x): x is Food => !!x) })}>
+                      <button key={alt.id} type="button" className="press rounded-full bg-fill px-3 py-1 text-[13px] font-semibold" onClick={() => update(r.key, { food: alt, alternatives: [r.food, ...r.alternatives.filter((a) => a.id !== alt.id)].filter((x): x is Food => !!x) })}>
                         {alt.name}
                       </button>
                     ))}
-                    <button type="button" className="press rounded-full px-2 py-1 text-[12px] font-semibold text-brand-ink" onClick={() => setRematch(r.key)}>
+                    <button type="button" className="press rounded-full px-2 py-1 text-[13px] font-semibold text-brand-ink" onClick={() => setRematch(r.key)}>
                       {r.food ? 'Anderes …' : 'Lebensmittel wählen …'}
                     </button>
                   </div>

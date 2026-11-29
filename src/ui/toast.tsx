@@ -35,11 +35,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toast && (
           <div key={toast.id} className="animate-drop pointer-events-auto flex w-max max-w-[min(28rem,calc(100%-6.5rem))] items-center gap-2 rounded-full bg-ink py-1 pl-3.5 pr-1 text-page shadow-float">
             <IconCheckCircle size={18} className="shrink-0 opacity-80" />
-            <span className="min-w-0 flex-1 truncate py-1.5 text-[14px] font-medium">{toast.message}</span>
+            <span className="min-w-0 flex-1 truncate py-1.5 text-[15px] font-medium">{toast.message}</span>
             {toast.action ? (
               <button
                 type="button"
-                className="press min-h-9 shrink-0 rounded-full bg-page/15 px-3.5 text-[14px] font-bold active:opacity-70"
+                className="press min-h-9 shrink-0 rounded-full bg-page/15 px-3.5 text-[15px] font-bold active:opacity-70"
                 onClick={async () => {
                   const a = toast.action
                   setToast(null)

@@ -22,18 +22,18 @@ function Detail({ ex, onClose }: { ex: Exercise; onClose: () => void }) {
   }
   return (
     <div className="space-y-4 pb-2">
-      <p className="text-sm text-ink-2">{exerciseSubtitle(ex)}</p>
-      <div className="grid grid-cols-2 gap-2 text-sm">
+      <p className="text-[15px] text-ink-2">{exerciseSubtitle(ex)}</p>
+      <div className="grid grid-cols-2 gap-2 text-[15px]">
         <div className="rounded-2xl bg-fill p-3">
-          <div className="text-xs font-semibold text-ink-2">Bewegung</div>
+          <div className="text-[13px] font-semibold text-ink-2">Bewegung</div>
           <div className="font-semibold">{PATTERN_LABEL[ex.pattern]}</div>
         </div>
         <div className="rounded-2xl bg-fill p-3">
-          <div className="text-xs font-semibold text-ink-2">Trainiert auch</div>
+          <div className="text-[13px] font-semibold text-ink-2">Trainiert auch</div>
           <div className="font-semibold">{ex.secondary.map((m) => MUSCLE_LABEL[m]).join(', ') || '–'}</div>
         </div>
       </div>
-      {ex.jointStress.length > 0 && <p className="text-sm text-ink-2">Belastet: {ex.jointStress.map((j) => JOINT_LABEL[j]).join(', ')}. Bei Schmerzen aufhören.</p>}
+      {ex.jointStress.length > 0 && <p className="text-[15px] text-ink-2">Belastet: {ex.jointStress.map((j) => JOINT_LABEL[j]).join(', ')}. Bei Schmerzen aufhören.</p>}
       <div className="flex items-end gap-2">
         <Field label="Kleinste Steigerung" hint="Kommt dazu, wenn jeder Satz das obere Ende des Wiederholungsbereichs erreicht.">
           <NumberInput value={step} unit="kg" ariaLabel="Steigerung" onChange={setStep} />
@@ -49,7 +49,7 @@ function Detail({ ex, onClose }: { ex: Exercise; onClose: () => void }) {
           ))}
         </ol>
       )}
-      {!ex.custom && <p className="text-xs text-ink-3">Anleitung auf Englisch, aus free-exercise-db (gemeinfrei).</p>}
+      {!ex.custom && <p className="text-[13px] text-ink-3">Anleitung auf Englisch, aus free-exercise-db (gemeinfrei).</p>}
       {ex.custom === 1 && (
         <Button
           variant="danger"
@@ -159,7 +159,7 @@ export default function ExerciseLibrary() {
       <Sheet open={creating} onClose={() => setCreating(false)} title="Neue Übung">
         <NewExercise onDone={() => setCreating(false)} />
       </Sheet>
-      <p className="mt-4 text-center text-xs text-ink-3">Standard-Steigerung: {Object.entries(DEFAULT_LOAD_STEP).filter(([, v]) => v > 0).map(([k, v]) => `${EQUIPMENT_LABEL[k as Equipment].toLowerCase()} ${fmt2(v)} kg`).join(', ')}.</p>
+      <p className="mt-4 text-center text-[13px] text-ink-3">Standard-Steigerung: {Object.entries(DEFAULT_LOAD_STEP).filter(([, v]) => v > 0).map(([k, v]) => `${EQUIPMENT_LABEL[k as Equipment].toLowerCase()} ${fmt2(v)} kg`).join(', ')}.</p>
     </Screen>
   )
 }

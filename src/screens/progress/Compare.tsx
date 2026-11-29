@@ -62,7 +62,7 @@ async function load(key: Key, from: string, to: string): Promise<{ points: DayVa
 function Select({ value, onChange, label }: { value: Key; onChange: (k: Key) => void; label: string }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block px-1 text-[13px] font-semibold text-ink-2">{label}</span>
+      <span className="mb-1.5 block px-1 text-[15px] font-semibold text-ink-2">{label}</span>
       <select value={value} onChange={(e) => onChange(e.target.value as Key)} className="min-h-12 w-full rounded-2xl bg-fill px-4 text-[17px] outline-none focus:ring-2 focus:ring-accent">
         {OPTIONS.map((o) => (
           <option key={o.key} value={o.key}>
@@ -98,7 +98,7 @@ export default function Compare() {
       <RangePicker value={range} onChange={setRange} />
       <ChartCard title={`${optA.label}${dataA?.note ? ` (${dataA.note})` : ''}`}>
         {empty(dataA) ? (
-          <p className="mt-2 text-[14px] text-ink-2">Keine Daten in diesem Zeitraum.</p>
+          <p className="mt-2 text-[15px] text-ink-2">Keine Daten in diesem Zeitraum.</p>
         ) : (
           <div className="mt-3">
             <TimeChart series={seriesA} from={from} to={today} format={optA.format} height={180} hover={hover} onHover={setHover} label={optA.label} />
@@ -107,7 +107,7 @@ export default function Compare() {
       </ChartCard>
       <ChartCard title={`${optB.label}${dataB?.note ? ` (${dataB.note})` : ''}`}>
         {empty(dataB) ? (
-          <p className="mt-2 text-[14px] text-ink-2">Keine Daten in diesem Zeitraum.</p>
+          <p className="mt-2 text-[15px] text-ink-2">Keine Daten in diesem Zeitraum.</p>
         ) : (
           <div className="mt-3">
             <TimeChart series={seriesB} from={from} to={today} format={optB.format} height={180} hover={hover} onHover={setHover} label={optB.label} />

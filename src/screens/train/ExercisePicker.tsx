@@ -64,13 +64,13 @@ export function ExercisePicker({
       </div>
       {suggest && suggest.length > 0 && !q && !group && (
         <div className="mt-3">
-          <p className="mb-1.5 px-1 text-[13px] font-semibold text-ink-2">Gleiche Bewegung</p>
+          <p className="mb-1.5 px-1 text-[15px] font-semibold text-ink-2">Gleiche Bewegung</p>
           <Group className="bg-fill">
             {suggest.map((e) => (
               <ListRow key={e.id} title={e.name} subtitle={exerciseSubtitle(e)} chevron={false} onClick={() => onPick(e)} />
             ))}
           </Group>
-          <p className="mb-1.5 mt-4 px-1 text-[13px] font-semibold text-ink-2">Alle Übungen</p>
+          <p className="mb-1.5 mt-4 px-1 text-[15px] font-semibold text-ink-2">Alle Übungen</p>
         </div>
       )}
       <div className="mt-3">
