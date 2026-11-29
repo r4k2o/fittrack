@@ -68,7 +68,7 @@ export function PlanAssistant({
     setBusy('explain')
     try {
       const cfg = await aiConfig()
-      if (!cfg) throw new Error('Trag zuerst unter Mehr → Foto-Erfassung einen Schlüssel ein.')
+      if (!cfg) throw new Error('Trag zuerst unter Mehr → KI-Funktionen einen Schlüssel ein.')
       setExplanation((await askText(cfg, EXPLAIN_PROMPT(planJson(bundle, exercises)))).trim())
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
@@ -84,7 +84,7 @@ export function PlanAssistant({
     setBusy('adapt')
     try {
       const cfg = await aiConfig()
-      if (!cfg) throw new Error('Trag zuerst unter Mehr → Foto-Erfassung einen Schlüssel ein.')
+      if (!cfg) throw new Error('Trag zuerst unter Mehr → KI-Funktionen einen Schlüssel ein.')
       const reply = await askText(cfg, ADAPT_PROMPT(JSON.stringify({ ...answers, weekdays: undefined }), request.trim()), true)
       let parsed: ReturnType<typeof parseAdapt>
       try {

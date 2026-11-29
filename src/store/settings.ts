@@ -1,4 +1,5 @@
 import { db } from '../db'
+import type { KitchenProfile, PlanDay } from '../lib/kitchen'
 
 export interface DeviceCheckResult {
   ranAt: string
@@ -50,6 +51,16 @@ export interface SettingsMap {
   aiStats: { meals: number; items: number; aiGrams: number; finalGrams: number; absDiffGrams: number } | null
   /** When the pantry puts something on the shopping list: running low, empty, or never. */
   pantryWarn: 'low' | 'empty' | 'off'
+  /** Diet, allergies, dislikes and kitchen appliances, for recipe ideas and plans. */
+  kitchenProfile: KitchenProfile
+  /** Measured ÷ estimated cooking times of the last cooks, for personal estimates. */
+  cookRatios: number[]
+  /** Dishes swiped away, so ideas do not repeat. */
+  recipeRejects: string[]
+  /** The current week plan. */
+  weekPlan: { createdAt: string; days: PlanDay[] } | null
+  /** A dish being cooked: when it started and how long the recipe said. */
+  cooking: { name: string; minutes: number; startedAt: string } | null
 }
 
 export const SETTING_DEFAULTS: SettingsMap = {
@@ -79,6 +90,11 @@ export const SETTING_DEFAULTS: SettingsMap = {
   aiUsage: null,
   aiStats: null,
   pantryWarn: 'low',
+  kitchenProfile: { diet: 'omnivore', allergies: [], dislikes: [], appliances: ['stove', 'oven', 'microwave', 'kettle'], set: false },
+  cookRatios: [],
+  recipeRejects: [],
+  weekPlan: null,
+  cooking: null,
 }
 
 /** Keys that never go into a backup file (secrets and per-device state). */

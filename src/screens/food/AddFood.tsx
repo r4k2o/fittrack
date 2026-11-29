@@ -14,7 +14,7 @@ import { copyEntries, deleteEntries, logFood, MEAL_LABEL, MEALS, mealForNow, rec
 import { frequentFoods, myFoods, recentFoods } from '../../store/foods'
 import { deleteMealTemplate, listMealTemplates, logMealTemplate, recipeFoods, restoreMealTemplate } from '../../store/recipes'
 import { recipeIdOf } from '../../lib/recipes'
-import { IconBarcode, IconCamera, IconDots, IconEdit, IconFood, IconList, IconPlus, IconRepeat, IconSearch, IconStar, IconX } from '../../ui/icons'
+import { IconBarcode, IconCamera, IconDots, IconEdit, IconFood, IconList, IconMic, IconPlus, IconRepeat, IconSearch, IconStar, IconX } from '../../ui/icons'
 import { Button, EmptyState, Group, IconButton, ListRow, Screen, Segmented, Sheet, Spinner } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
@@ -208,16 +208,17 @@ export default function AddFood() {
         </div>
       ) : (
         <>
-          <div className="mt-4 grid grid-cols-4 gap-2">
+          <div className="mt-4 grid grid-cols-5 gap-1.5">
             {[
               { label: 'Scannen', icon: <IconBarcode size={20} />, to: `/food/scan?${qs}` },
               { label: 'Foto', icon: <IconCamera size={20} />, to: `/food/photo?${qs}` },
+              { label: 'Sprechen', icon: <IconMic size={20} />, to: `/food/voice?${qs}` },
               { label: 'Schnell', icon: <IconFood size={20} />, to: `/food/quick?${qs}` },
               { label: 'Neu', icon: <IconEdit size={20} />, to: `/food/new?${qs}` },
             ].map((a, i) => (
               <button key={a.label} type="button" onClick={() => go(a.to)} style={{ '--i': i } as CSSProperties} className="card press animate-rise flex flex-col items-center gap-1.5 !rounded-[18px] px-1 py-3 text-center">
                 {a.icon}
-                <span className="text-[15px] font-semibold leading-tight">{a.label}</span>
+                <span className="text-[14px] font-semibold leading-tight">{a.label}</span>
               </button>
             ))}
           </div>

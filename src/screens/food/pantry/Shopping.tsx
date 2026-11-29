@@ -6,7 +6,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { kitchen, type ShoppingItem } from '../../../kitchen/db'
 import { count } from '../../../lib/format'
-import { remainingText } from '../../../lib/pantry'
+import { fmtAmount, remainingText } from '../../../lib/pantry'
 import { addShopping, removeShopping, restoreShopping, shoppingList, toggleShopping } from '../../../store/pantry'
 import { IconCart, IconCheck, IconPlus, IconShareUp, IconTrash } from '../../../ui/icons'
 import { Button, cx, EmptyState, IconButton, Screen, SectionTitle, SwipeRow } from '../../../ui/kit'
@@ -66,7 +66,9 @@ export default function Shopping() {
           </button>
           <span className="min-w-0 flex-1">
             <span className={cx('block truncate text-[17px]', s.checked && 'text-ink-3 line-through')}>{s.name}</span>
-            {!s.checked && p && <span className="block truncate text-[15px] text-ink-2">Noch da: {remainingText(p)}</span>}
+            {!s.checked && (s.amount || p) && (
+              <span className="block truncate text-[15px] text-ink-2">{[s.amount ? fmtAmount(s.amount, s.unit ?? 'g') : null, p ? `noch da: ${remainingText(p)}` : null].filter(Boolean).join(' · ')}</span>
+            )}
           </span>
         </div>
       </SwipeRow>

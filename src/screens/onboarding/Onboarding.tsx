@@ -429,7 +429,7 @@ export default function Onboarding() {
           {planSaved && <Notice tone="ok">Dein Plan ist gespeichert. „Heute“ zeigt das nächste Training.</Notice>}
           <Group>
             <ListRow icon={<IconHeart size={18} />} title="Apple-Health-Import" subtitle="Schritte, Gewicht, Schlaf per Kurzbefehl" onClick={() => void finish('/more/health')} />
-            <ListRow icon={<IconCamera size={18} />} title="Foto-Erfassung" subtitle="Mit eigenem Schlüssel für ein Bildmodell" onClick={() => void finish('/more/ai')} />
+            <ListRow icon={<IconCamera size={18} />} title="KI-Funktionen" subtitle="Foto, Kassenbon, Rezepte – mit eigenem Schlüssel" onClick={() => void finish('/more/ai')} />
             <ListRow
               icon={<IconShield size={18} />}
               title="Backups"

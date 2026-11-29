@@ -5,7 +5,7 @@ import { localDay, addDays } from '../lib/dates'
 import { parseReceipt } from '../lib/receipt'
 import { deleteEntries, logFood, restoreEntries, updatePortion } from './diary'
 import { saveFood, type NewFood } from './foods'
-import { addToPantry, itemForFood, setRemaining, shoppingList } from './pantry'
+import { addShopping, addToPantry, itemForFood, setRemaining, shoppingList } from './pantry'
 import { applyReceipt, chooseProduct, createReceipt, matchReceipt } from './receipts'
 import { saveRecipe } from './recipes'
 import { setSetting } from './settings'
@@ -82,6 +82,18 @@ describe('pantry and diary', () => {
     await addToPantry(milk, 1000)
     list = await shoppingList()
     expect(list[0].checked).toBe(true)
+  })
+
+  it('ticks off entries that only have a name when a matching product comes home', async () => {
+    await addShopping('Kokosmilch', null, 'plan', 200, 'ml')
+    await addShopping('Eier')
+    const coco = await food('Kokosmilch light', { brand: 'Alnatura', packageAmount: 400 })
+    await addToPantry(coco, 400)
+    const list = await shoppingList()
+    expect(list.map((s) => [s.name, s.checked])).toEqual([
+      ['Eier', false],
+      ['Kokosmilch', true],
+    ])
   })
 
   it('with "only when empty" waits until nothing is left, and removes its entry after a manual refill', async () => {

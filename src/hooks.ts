@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { db } from './db'
 import { kitchen } from './kitchen/db'
+import { sumNutrients } from './lib/macros'
 import { needsRestock } from './lib/pantry'
 import { localDay } from './lib/dates'
 import { SETTING_DEFAULTS, type SettingsMap } from './store/settings'
@@ -156,4 +157,26 @@ export function useRestockCount(): number {
     void (n > 0 ? nav.setAppBadge?.(n) : nav.clearAppBadge?.())?.catch(() => undefined)
   }, [n])
   return n ?? 0
+}
+
+export interface DayLeft {
+  kcal: number | null
+  protein: number | null
+}
+
+/** What is left of a day's calories and protein, live. */
+export function useDayLeft(date: string): DayLeft {
+  const target = useTarget(date)
+  const eaten = useLiveQuery(async () => sumNutrients((await db.diaryEntries.where('date').equals(date).toArray()).map((e) => e.macros)), [date])
+  if (!target || !eaten) return { kcal: null, protein: null }
+  return { kcal: target.kcal - eaten.kcal, protein: target.proteinG - eaten.protein }
+}
+
+/** Grams of protein in everything at home, from each food's own nutrition values. */
+export function usePantryProtein(): number | undefined {
+  return useLiveQuery(async () => {
+    const items = await kitchen.pantry.toArray()
+    const foods = await db.foods.bulkGet(items.map((i) => i.foodId))
+    return items.reduce((n, item, i) => n + ((foods[i]?.per100.protein ?? 0) * Math.max(0, item.remaining)) / 100, 0)
+  }, [])
 }

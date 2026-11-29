@@ -1,11 +1,13 @@
-// Switches the Food tab between the diary and the pantry.
+// Switches the Food tab between the diary, the pantry and cooking.
 
 import { useNavigate } from 'react-router-dom'
 import { useRestockCount } from '../../hooks'
 import { Segmented } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 
-export function FoodTabs({ current, className }: { current: 'diary' | 'pantry'; className?: string }) {
+const PATH = { diary: '/food', pantry: '/food/pantry', cook: '/food/cook' } as const
+
+export function FoodTabs({ current, className }: { current: keyof typeof PATH; className?: string }) {
   const navigate = useNavigate()
   const restock = useRestockCount()
   return (
@@ -14,7 +16,7 @@ export function FoodTabs({ current, className }: { current: 'diary' | 'pantry'; 
       value={current}
       onChange={(v) => {
         haptic()
-        navigate(v === 'pantry' ? '/food/pantry' : '/food', { replace: true })
+        navigate(PATH[v], { replace: true })
       }}
       options={[
         { value: 'diary', label: 'Tagebuch' },
@@ -31,6 +33,7 @@ export function FoodTabs({ current, className }: { current: 'diary' | 'pantry'; 
             </>
           ),
         },
+        { value: 'cook', label: 'Kochen' },
       ]}
     />
   )

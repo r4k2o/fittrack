@@ -44,6 +44,10 @@ const PlanEditor = lazy(() => import('./screens/train/plan/PlanEditor'))
 const Pantry = lazy(() => import('./screens/food/pantry/Pantry'))
 const Receipt = lazy(() => import('./screens/food/pantry/Receipt'))
 const Shopping = lazy(() => import('./screens/food/pantry/Shopping'))
+const Cook = lazy(() => import('./screens/food/cook/Cook'))
+const WeekPlan = lazy(() => import('./screens/food/cook/WeekPlan'))
+const KitchenSettings = lazy(() => import('./screens/food/cook/KitchenProfileForm'))
+const VoiceLog = lazy(() => import('./screens/food/VoiceLog'))
 
 const TABS = [
   { to: '/today', label: 'Heute', Icon: IconToday },
@@ -54,7 +58,7 @@ const TABS = [
 ] as const
 
 /** Full-screen flows hide the tab bar. */
-const NO_TABS = [/^\/welcome/, /^\/food\/scan/, /^\/train\/session\//, /^\/train\/plan\/new/, /^\/food\/recipe\//, /^\/train\/cardio\/./, /^\/progress\/photos\/new/, /^\/food\/photo/, /^\/food\/receipt/]
+const NO_TABS = [/^\/welcome/, /^\/food\/scan/, /^\/train\/session\//, /^\/train\/plan\/new/, /^\/food\/recipe\//, /^\/train\/cardio\/./, /^\/progress\/photos\/new/, /^\/food\/photo/, /^\/food\/receipt/, /^\/food\/voice/]
 
 function TabBar() {
   const backupDue = useBackupDue()
@@ -158,6 +162,9 @@ const router = createHashRouter([
       { path: 'food/receipt', element: <Receipt /> },
       { path: 'food/receipt/:id', element: <Receipt /> },
       { path: 'food/shopping', element: <Shopping /> },
+      { path: 'food/cook', element: <Cook /> },
+      { path: 'food/plan', element: <WeekPlan /> },
+      { path: 'food/voice', element: <VoiceLog /> },
       { path: 'train', element: <Train /> },
       { path: 'train/session/:id', element: <Session /> },
       { path: 'train/summary/:id', element: <Summary /> },
@@ -182,6 +189,7 @@ const router = createHashRouter([
       { path: 'more/about', element: <About /> },
       { path: 'more/health', element: <HealthImport /> },
       { path: 'more/ai', element: <AiSettings /> },
+      { path: 'more/kitchen', element: <KitchenSettings /> },
       { path: '*', element: <Navigate to="/today" replace /> },
     ],
   },

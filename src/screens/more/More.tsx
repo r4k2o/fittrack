@@ -20,6 +20,7 @@ export default function More() {
   const foodList = useSetting('foodList')
   const deviceCheck = useSetting('deviceCheck')
   const aiKey = useSetting('aiApiKey')
+  const kitchenSet = useSetting('kitchenProfile')?.set
   const plan = useLiveQuery(async () => (await activePlan()) ?? null, [])
   const go = (to: string) => navigate(to)
 
@@ -82,8 +83,9 @@ export default function More() {
       <SectionTitle>Erfassen</SectionTitle>
       <Group>
         <ListRow icon={<IconHeart size={18} />} iconTone="pink" title="Apple Health" onClick={() => go('/more/health')} />
-        <ListRow icon={<IconCamera size={18} />} iconTone="food" title="Foto-Erfassung" detail={aiKey ? undefined : 'Aus'} onClick={() => go('/more/ai')} />
+        <ListRow icon={<IconCamera size={18} />} iconTone="food" title="KI-Funktionen" detail={aiKey ? undefined : 'Aus'} onClick={() => go('/more/ai')} />
         <ListRow icon={<IconList size={18} />} iconTone="amber" title="Rezepte und Mahlzeiten" onClick={() => go('/food/add?tab=recipes')} />
+        <ListRow icon={<IconFood size={18} />} iconTone="food" title="Küche und Ernährung" detail={kitchenSet ? undefined : 'Einrichten'} onClick={() => go('/more/kitchen')} />
         <ListRow icon={<IconTimer size={18} />} iconTone="protein" title="Cardio" onClick={() => go('/train/cardio')} />
         <ListRow icon={<IconImage size={18} />} iconTone="body" title="Fortschrittsfotos" onClick={() => go('/progress/photos')} />
       </Group>

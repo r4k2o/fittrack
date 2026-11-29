@@ -9,6 +9,7 @@
 import { db, newRow, type DiaryEntry, type Food, type Recipe } from '../db'
 import { kitchen, type Consumption, type PantryItem, type ShoppingItem, type Unit } from '../kitchen/db'
 import { localDay } from '../lib/dates'
+import { nameFit } from '../lib/kitchen'
 import { needsRestock, recipeUse } from '../lib/pantry'
 import { getSetting } from './settings'
 
@@ -36,7 +37,8 @@ export interface AddOptions {
 
 /**
  * Adds an amount of a food. A food already in the pantry is topped up instead of
- * listed twice, and open shopping-list entries for it count as bought.
+ * listed twice, and open shopping-list entries for it count as bought – also those
+ * that only have a name, like "Kokosmilch" from a week plan.
  */
 export async function addToPantry(food: Pick<Food, 'id' | 'name' | 'brand' | 'packageAmount' | 'packageUnit' | 'servings'>, amount: number, opts: AddOptions = {}): Promise<PantryItem> {
   const now = new Date().toISOString()
@@ -65,11 +67,8 @@ export async function addToPantry(food: Pick<Food, 'id' | 'name' | 'brand' | 'pa
           lowAt: null,
         })
     await kitchen.pantry.put(row)
-    const open = await kitchen.shopping
-      .where('foodId')
-      .equals(food.id)
-      .filter((s) => !s.checked)
-      .toArray()
+    // bought: entries for this food, and entries by name only ("Kokosmilch" from a plan)
+    const open = (await kitchen.shopping.toArray()).filter((s) => !s.checked && (s.foodId === food.id || (!s.foodId && nameFit(s.name, `${food.name} ${food.brand ?? ''}`) === 1)))
     for (const s of open) await kitchen.shopping.put({ ...s, checked: true, updatedAt: now })
     return row
   })
@@ -218,12 +217,15 @@ export async function shoppingList(): Promise<ShoppingItem[]> {
   return rows.sort((a, b) => Number(a.checked) - Number(b.checked) || a.createdAt.localeCompare(b.createdAt))
 }
 
-export async function addShopping(name: string, foodId: string | null = null, source: ShoppingItem['source'] = 'manual'): Promise<ShoppingItem | null> {
+export async function addShopping(name: string, foodId: string | null = null, source: ShoppingItem['source'] = 'manual', amount: number | null = null, unit: Unit | null = null): Promise<ShoppingItem | null> {
   const clean = name.trim()
   if (!clean) return null
   const dupe = (await kitchen.shopping.toArray()).find((s) => !s.checked && (foodId ? s.foodId === foodId : s.name.toLowerCase() === clean.toLowerCase()))
-  if (dupe) return dupe
-  const row = newRow<ShoppingItem>({ name: clean, foodId, checked: false, source })
+  if (dupe) {
+    if (amount && (dupe.amount ?? 0) < amount) await kitchen.shopping.put({ ...dupe, amount, unit: unit ?? dupe.unit ?? 'g', updatedAt: new Date().toISOString() })
+    return dupe
+  }
+  const row = newRow<ShoppingItem>({ name: clean, foodId, checked: false, source, ...(amount ? { amount, unit: unit ?? 'g' } : {}) })
   await kitchen.shopping.add(row)
   return row
 }

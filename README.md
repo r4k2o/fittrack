@@ -4,7 +4,7 @@ A private, local-first fitness app for the iPhone: food, training, body weight, 
 
 **Live at <https://r4k2o.github.io/fittrack/>.** Open it in Safari on the iPhone, tap **Share → Add to Home Screen**, and start the app from its icon.
 
-**Status: all four phases of the plan are built.** Each phase ends with a gate, a check only you can run on your phone with your own data (see [Gates](#gates)).
+**Status: all four phases of the plan are built.** Each phase ends with a gate, a check only you can run on your phone with your own data (see [Gates](#gates)). Version 1.3 adds the pantry: receipt photos, cooking from what is at home, a week plan with a shopping list, and logging by voice (see [Pantry and receipts](#pantry-and-receipts)).
 
 ## What it does
 
@@ -19,6 +19,12 @@ A private, local-first fitness app for the iPhone: food, training, body weight, 
 | Food diary | Four meals, week strip, day totals against the target valid that day, swipe a row to copy or delete (both undoable), copy a meal to another day, save a meal to log it again in one tap. On any other day a "Heute" button returns to today |
 | Adding food | Saved meals and earlier meals in one tap; recent, frequent, your foods and recipes; one tap on **+** logs a food's usual portion; typo-tolerant offline search (MiniSearch) over the imported food list, your foods and recipes; barcode; photo; quick add; add from label |
 | Barcodes | Camera with a framing box (ZXing in WebAssembly, bundled so it works offline), torch where supported, still photo and typed code as fallbacks; local foods first, then Open Food Facts; a 4P + 4C + 9F sanity check |
+| Pantry | Food → Vorrat: what is at home in grams or millilitres, with a fill bar per package. A receipt photo or a barcode scan adds to it; every diary entry up to today takes from it (a recipe by its ingredients, in proportion), and editing, deleting or undoing an entry gives the amount back. "Bald leer" first; tap an item to correct it |
+| Receipts | One or more photos of one receipt, read by your own model into lines; each food line is matched to a real product with brand, package size and nutrition: lines learned at that shop, your foods and the food list, then Open Food Facts. Unsure lines come first and are fixed by search or barcode while the search runs on; deposit, bags and discounts are left out; "Fertig" fills the pantry and remembers every match for the next receipt from the same shop |
+| Shopping list | Items that run low (or only once empty, or never: a setting) go on by themselves, with a dot on the Food tab and a number on the app icon where the phone allows; bought items are ticked off by the next receipt, by product or by name; shared as text through the iOS share sheet |
+| Cooking | Food → Kochen: a craving ("etwas Indisches"), the meal and a time limit go to the model with the pantry and the kitchen profile (diet, the 14 EU allergens, dislikes, appliances; set up once in 30 seconds). Ideas come as cards to swipe: right to cook, left to skip (skipped dishes do not return). The app checks every ingredient against the pantry, computes the macros from your own foods, lists what is missing and warns when the pantry holds protein for less than two days of the target. A timer learns how long you really take; "Gekocht" logs the portion and takes the ingredients from the pantry |
+| Week plan | Three to seven days of chosen meals from the pantry; what all of them need beyond what is at home goes onto the shopping list in one tap |
+| Speaking | "Ich habe 2 Toastscheiben mit 30 g Nutella gegessen": dictated or typed, turned into foods and grams by the model and matched to the pantry first, so "Toast" is the toast at home. Nothing is logged before you confirm |
 | Recipes | Ingredients with raw weights; the cooked weight gives per-100 g values for the finished dish; servings divide it; logged by serving or by grams |
 | Photo logging | Your own key for Gemini, OpenRouter or Mistral, stored only on the phone. The photo is downscaled to about 1,024 px; the model lists foods with grams and a confidence; each is matched to your food list, which supplies the calories. A confirmation screen with gram steppers marks low-confidence items "check"; nothing is logged until you confirm, and entries stay marked as photo-based. Connection test, daily limit with today's count, and how far your grams were from the model's |
 | Training plan | Eight questions (days, minutes, experience, equipment, body regions to leave out, injuries, goal, up to two priority muscles) give a split; leaving out the legs gives an upper-body plan (upper days, then push/pull), leaving out the upper body a legs-only plan of at most three days, weekdays 48 hours apart and a prescription per exercise. Weekly hard sets of 10, 12 or 14 by experience (10 on a cut, +3 for a priority), never above 20, with assisting muscles counted half. The time budget (3 min per compound set, 2 per isolation set, 5 of warm-up) is met with supersets first, then stated cuts. Exercises fit the equipment and leave out flagged joints |
@@ -94,6 +100,14 @@ Optional, and the one feature that cannot be both free and guaranteed. Under **M
 | Mistral (`mistral-small-latest`) | Free Experiment plan with phone verification | Requests may be used for training; limits not published |
 
 Create the key without a payment method attached. It is stored only on the phone, never in the repository or a backup. Only meal photos are sent; on a free tier treat them as readable by the provider. In a 2025 study, models were off by about 40% or more on portion weight, so the app takes calories from your food list, shows a gram stepper per item, and tracks how far your confirmed grams are from the model's guesses.
+
+## Pantry and receipts
+
+The receipt is the hard part: it prints abbreviations and prices, never nutrition or barcodes. The app therefore asks the model only to read the lines (text, count, price, weight, kind, its guess at name, brand and size) and finds the product itself, in this order: a line confirmed before at the same shop (certain), your own foods and the food list (instant, offline), then a free-text search at Open Food Facts (about ten searches a minute, so a long receipt takes a minute or two; the list can be checked meanwhile). A match counts as sure when name, brand and package size agree; a branded product for a line that names no brand always stays "prüfen". Every confirmed receipt teaches the app that shop's lines, so the second receipt from the same supermarket needs far less checking.
+
+The pantry, receipts, what was learned and the shopping list live in a second IndexedDB database, `fittrack-kitchen`, and travel in the backup in a `kitchen/` folder that versions without a pantry ignore. Version 1.2.0 therefore opens the same data unchanged if the app is ever rolled back (the branch `stable/1.2.0` holds it).
+
+Recipe ideas, the week plan and spoken meals send the pantry list and the kitchen profile (diet, allergies, dislikes, appliances) to the model; nothing else. Recipes are suggestions: check labels yourself when allergies matter.
 
 ## Food list
 
