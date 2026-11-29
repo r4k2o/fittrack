@@ -122,6 +122,9 @@ export interface Food extends Row {
   flagged?: boolean
   lastUsedAt?: string
   lastPortionG?: number
+  /** Net amount of one package from the label (500 g, 1000 ml), when known. */
+  packageAmount?: number
+  packageUnit?: 'g' | 'ml'
 }
 
 export interface Recipe extends Row {

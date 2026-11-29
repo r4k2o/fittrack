@@ -104,14 +104,17 @@ export interface AiInput {
   prompt: string
   /** Base64 JPEG, without the data: prefix. */
   image?: { data: string; mime: string }
+  /** Several images in order (a long receipt in parts). */
+  images?: { data: string; mime: string }[]
   /** Ask for a JSON reply. */
   json: boolean
 }
 
 export function buildRequest(i: AiInput): AiRequest {
+  const imgs = i.images ?? (i.image ? [i.image] : [])
   if (i.provider === 'gemini') {
     const parts: unknown[] = [{ text: i.prompt }]
-    if (i.image) parts.push({ inline_data: { mime_type: i.image.mime, data: i.image.data } })
+    for (const img of imgs) parts.push({ inline_data: { mime_type: img.mime, data: img.data } })
     return {
       url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(i.model)}:generateContent`,
       init: {
@@ -125,8 +128,8 @@ export function buildRequest(i: AiInput): AiRequest {
     }
   }
   const content: unknown[] = [{ type: 'text', text: i.prompt }]
-  if (i.image) {
-    const url = `data:${i.image.mime};base64,${i.image.data}`
+  for (const img of imgs) {
+    const url = `data:${img.mime};base64,${img.data}`
     content.push(i.provider === 'mistral' ? { type: 'image_url', image_url: url } : { type: 'image_url', image_url: { url } })
   }
   const base = i.provider === 'openrouter' ? 'https://openrouter.ai/api/v1/chat/completions' : 'https://api.mistral.ai/v1/chat/completions'
@@ -138,7 +141,7 @@ export function buildRequest(i: AiInput): AiRequest {
       body: JSON.stringify({
         model: i.model,
         temperature: 0.2,
-        messages: [{ role: 'user', content: i.image ? content : i.prompt }],
+        messages: [{ role: 'user', content: imgs.length ? content : i.prompt }],
         ...(i.json ? { response_format: { type: 'json_object' } } : {}),
       }),
     },

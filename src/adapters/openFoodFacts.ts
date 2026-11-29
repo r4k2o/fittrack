@@ -1,9 +1,11 @@
-// Open Food Facts, asked only by barcode (its documentation warns against
-// search-as-you-type). No key is needed; reads are limited to 15 a minute per IP.
+// Open Food Facts: by barcode for scans, and a throttled full-text search for receipt
+// lines (never search-as-you-type, which its documentation warns against). No key is
+// needed; product reads are limited to about 15 and searches to 10 a minute per IP.
 
 import { z } from 'zod'
 import type { Nutrients, Serving } from '../db'
 import type { NewFood } from '../store/foods'
+import { parseQuantity } from '../lib/pantry'
 
 const FIELDS = [
   'code',
@@ -13,6 +15,8 @@ const FIELDS = [
   'generic_name',
   'brands',
   'quantity',
+  'product_quantity',
+  'product_quantity_unit',
   'serving_size',
   'serving_quantity',
   'nutriments',
@@ -30,6 +34,8 @@ const productSchema = z.looseObject({
   generic_name: z.string().optional().nullable(),
   brands: z.string().optional().nullable(),
   quantity: z.string().optional().nullable(),
+  product_quantity: numberish,
+  product_quantity_unit: z.string().optional().nullable(),
   serving_size: z.string().optional().nullable(),
   serving_quantity: numberish,
   nutriments: z.record(z.string(), z.unknown()).optional().nullable(),
@@ -94,25 +100,77 @@ export function mapProduct(raw: unknown, barcode: string): { food: NewFood | nul
 
   const servings: Serving[] = []
   const servingG = toNumber(p.serving_quantity)
-  if (servingG && servingG > 0) servings.push({ name: p.serving_size?.trim() || '1 serving', grams: round(servingG) })
+  if (servingG && servingG > 0) servings.push({ name: p.serving_size?.trim() || '1 Portion', grams: round(servingG) })
   const pack = p.quantity?.match(/(\d+(?:[.,]\d+)?)\s*(g|ml)\b/i)
   if (pack) {
     const grams = Number(pack[1].replace(',', '.'))
-    if (grams > 0 && !servings.some((s) => s.grams === grams)) servings.push({ name: `Whole pack (${p.quantity?.trim()})`, grams })
+    if (grams > 0 && !servings.some((s) => s.grams === grams)) servings.push({ name: `Ganze Packung (${p.quantity?.trim()})`, grams })
   }
+
+  const pq = toNumber(p.product_quantity)
+  const pu = p.product_quantity_unit?.toLowerCase()
+  const fromText = parseQuantity(p.quantity)
+  const packageInfo = pq && pq > 0 && (pu === 'g' || pu === 'ml') ? { amount: pq, unit: pu as 'g' | 'ml' } : fromText
 
   return {
     name,
     brand,
     food: {
-      name: name ?? `Product ${barcode}`,
+      name: name ?? `Produkt ${barcode}`,
       ...(brand ? { brand } : {}),
       barcode,
       source: 'off',
       per100,
       servings,
+      ...(packageInfo ? { packageAmount: packageInfo.amount, packageUnit: packageInfo.unit } : {}),
     },
   }
+}
+
+// ---- search (for receipt lines) ---------------------------------------------------------
+
+const SEARCH_GAP_MS = 6_500
+let lastSearchAt = 0
+
+/** Waits so that searches stay under the limit of 10 a minute. */
+async function searchSlot(): Promise<void> {
+  const wait = lastSearchAt + SEARCH_GAP_MS - Date.now()
+  lastSearchAt = Math.max(Date.now(), lastSearchAt + SEARCH_GAP_MS)
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait))
+}
+
+export const searchUrl = (query: string) =>
+  `https://world.openfoodfacts.org/cgi/search.pl?${new URLSearchParams({
+    search_terms: query,
+    search_simple: '1',
+    action: 'process',
+    json: '1',
+    page_size: '6',
+    lc: 'de',
+    cc: 'de',
+    fields: FIELDS,
+  })}`
+
+/** Products for a free-text query (brand and name), with complete nutrition only. */
+export async function searchProducts(query: string, fetchImpl: typeof fetch = fetch, opts: { throttle?: boolean } = {}): Promise<NewFood[]> {
+  const q = query.trim()
+  if (q.length < 3) return []
+  if (opts.throttle !== false) await searchSlot()
+  let res: Response
+  try {
+    res = await fetchImpl(searchUrl(q), { headers: { Accept: 'application/json' } })
+  } catch {
+    return []
+  }
+  if (!res.ok) return []
+  const body = (await res.json().catch(() => null)) as { products?: unknown[] } | null
+  const out: NewFood[] = []
+  for (const raw of body?.products ?? []) {
+    const code = typeof (raw as { code?: unknown })?.code === 'string' ? (raw as { code: string }).code : ''
+    const mapped = mapProduct(raw, code)
+    if (mapped.food && code) out.push(mapped.food)
+  }
+  return out
 }
 
 export async function fetchProduct(barcode: string, fetchImpl: typeof fetch = fetch, signal?: AbortSignal): Promise<OffResult> {

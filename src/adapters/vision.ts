@@ -1,9 +1,11 @@
-// Calls to the user's own model provider, straight from the browser. Only the meal
-// photo (downscaled to about 1,024 px) or the plan's JSON is sent. Every call counts
+// Calls to the user's own model provider, straight from the browser. Only what a
+// feature needs is sent: a meal photo (about 1,024 px), a receipt photo (about 2,000 px),
+// the plan's JSON, or the pantry list for recipes. Every call counts
 // toward today's limit; when it is spent the feature steps aside for manual entry.
 
 import { buildRequest, describeHttpError, PHOTO_PROMPT, PROVIDERS, parseItems, replyText, type AiProvider, type SeenItem } from '../lib/ai'
 import { localDay } from '../lib/dates'
+import { parseReceipt, RECEIPT_PROMPT, type ReadReceipt } from '../lib/receipt'
 import { getSetting, setSetting } from '../store/settings'
 import { toJpeg } from './camera'
 
@@ -34,11 +36,13 @@ async function countRequest(): Promise<void> {
 
 export class AiError extends Error {}
 
-async function call(cfg: AiConfig, prompt: string, json: boolean, image?: { data: string; mime: string }): Promise<string> {
+type Img = { data: string; mime: string }
+
+async function call(cfg: AiConfig, prompt: string, json: boolean, image?: Img | Img[]): Promise<string> {
   if ((await usedToday()) >= cfg.limit) throw new AiError(`Die ${cfg.limit} Anfragen für heute sind verbraucht. Trag über die Suche ein; um Mitternacht geht es weiter.`)
-  const { url, init } = buildRequest({ provider: cfg.provider, model: cfg.model, key: cfg.key, prompt, json, image })
+  const { url, init } = buildRequest({ provider: cfg.provider, model: cfg.model, key: cfg.key, prompt, json, ...(Array.isArray(image) ? { images: image } : { image }) })
   const ctrl = new AbortController()
-  const timer = window.setTimeout(() => ctrl.abort(), 45_000)
+  const timer = window.setTimeout(() => ctrl.abort(), Array.isArray(image) ? 90_000 : 45_000)
   let res: Response
   try {
     await countRequest()
@@ -79,6 +83,26 @@ export async function analyzeMealPhoto(cfg: AiConfig, photo: Blob): Promise<{ it
     return { items: parseItems(text), preview }
   } catch {
     throw new AiError('Die Antwort hatte nicht die erwartete Form. Nochmal versuchen oder über die Suche eintragen.')
+  }
+}
+
+/**
+ * Reads one receipt from one or more photos (top to bottom). The photos are kept larger
+ * than meal photos, since receipt print is small.
+ */
+export async function readReceiptPhotos(cfg: AiConfig, photos: Blob[]): Promise<ReadReceipt> {
+  const images: Img[] = []
+  for (const p of photos) {
+    const bmp = await createImageBitmap(p)
+    const jpeg = await toJpeg(bmp, bmp.width, bmp.height, 2000, 0.85)
+    bmp.close()
+    images.push({ data: await blobToBase64(jpeg), mime: 'image/jpeg' })
+  }
+  const text = await call(cfg, RECEIPT_PROMPT, true, images)
+  try {
+    return parseReceipt(text)
+  } catch {
+    throw new AiError('Die Antwort hatte nicht die erwartete Form. Bitte nochmal versuchen, am besten mit geradem, hellem Foto.')
   }
 }
 

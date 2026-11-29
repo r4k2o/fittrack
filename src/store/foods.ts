@@ -15,6 +15,8 @@ export interface NewFood {
   per100: Nutrients
   servings?: Serving[]
   synonyms?: string[]
+  packageAmount?: number
+  packageUnit?: 'g' | 'ml'
 }
 
 /** Saves a scanned or hand-made food. A barcode that already exists updates that food. */
