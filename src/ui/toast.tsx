@@ -33,9 +33,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+0.5rem)] z-[60] flex justify-center px-4">
         {toast && (
-          <div key={toast.id} className="animate-drop pointer-events-auto flex w-max max-w-[min(28rem,calc(100%-6.5rem))] items-center gap-2 rounded-full bg-ink py-1 pl-3.5 pr-1 text-page shadow-float">
+          <div key={toast.id} className="animate-drop pointer-events-auto flex w-max max-w-[min(30rem,100%)] items-center gap-2 rounded-[22px] bg-ink py-1 pl-3.5 pr-1 text-page shadow-float">
             <IconCheckCircle size={18} className="shrink-0 opacity-80" />
-            <span className="min-w-0 flex-1 truncate py-1.5 text-[15px] font-medium">{toast.message}</span>
+            <span className="line-clamp-2 min-w-0 flex-1 py-1.5 text-[15px] font-medium leading-snug">{toast.message}</span>
             {toast.action ? (
               <button
                 type="button"
