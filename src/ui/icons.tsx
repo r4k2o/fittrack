@@ -263,3 +263,12 @@ export const IconHome = make(
 )
 /** Back to the current day: a curved arrow. */
 export const IconReturn = make(<path d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />)
+export const IconReceipt = make(<path d="M6 3h12v18l-2.5-1.6L13 21l-2.5-1.6L8 21l-2-1.3V3zM9 8h6M9 12h6M9 16h3.5" />)
+export const IconCart = make(
+  <>
+    <path d="M3 4h2.2l2.1 10.2a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1L20.5 8H6.1" />
+    <path d="M9.5 20h.01M17 20h.01" />
+  </>,
+)
+export const IconBox = make(<path d="M4 8l8-4 8 4v8l-8 4-8-4V8zM4 8l8 4 8-4M12 12v8" />)
+export const IconShareUp = make(<path d="M12 3v12M8 7l4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />)

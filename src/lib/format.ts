@@ -11,6 +11,10 @@ export const fmtInt = (n: number) => intFmt.format(Math.round(n))
 export const fmt1 = (n: number) => oneFmt.format(n)
 export const fmt2 = (n: number) => twoFmt.format(n)
 
+const euroFmt = new Intl.NumberFormat('de-AT', { style: 'currency', currency: 'EUR' })
+/** "3,98 €" */
+export const fmtEuro = (n: number) => euroFmt.format(n)
+
 /** Accepts "72,5", "72.5", " 72 " and returns null for anything that is not a finite number. */
 export function parseDecimal(input: string): number | null {
   const s = input.trim().replace(/\s/g, '').replace(',', '.')

@@ -126,3 +126,35 @@ describe('backup', () => {
     if (!n.ok) expect(n.errors[0]).toContain('neueren App-Version')
   })
 })
+
+describe('backup of the pantry', () => {
+  it('carries pantry, shopping list and learned receipt lines, and an old backup leaves them alone', async () => {
+    const { kitchen } = await import('../kitchen/db')
+    const { addToPantry, addShopping } = await import('./pantry')
+    const { saveFood } = await import('./foods')
+    await kitchen.delete()
+    await kitchen.open()
+    const toast = await saveFood({ name: 'Buttertoast', source: 'custom', per100: { kcal: 260, protein: 8, carbs: 48, fat: 3 }, packageAmount: 500 })
+    await addToPantry(toast, 500)
+    await addShopping('Nudeln')
+    const file = await exportBackup(false)
+    const entries = unzipSync(new Uint8Array(await file.arrayBuffer()))
+    expect(Object.keys(entries).filter((k) => k.startsWith('kitchen/')).sort()).toEqual(['kitchen/consumption.json', 'kitchen/memory.json', 'kitchen/pantry.json', 'kitchen/receipts.json', 'kitchen/shopping.json'])
+
+    await kitchen.pantry.clear()
+    await kitchen.shopping.clear()
+    const read = await readBackup(file)
+    if (!read.ok) throw new Error(read.errors.join())
+    await applyRestore(read.content, 'replace')
+    expect((await kitchen.pantry.toArray()).map((p) => [p.name, p.remaining])).toEqual([['Buttertoast', 500]])
+    expect(await kitchen.shopping.count()).toBe(1)
+
+    // a backup from before the pantry has no kitchen folder: the pantry stays as it is
+    const old = { ...entries }
+    for (const k of Object.keys(old)) if (k.startsWith('kitchen/')) delete old[k]
+    const oldRead = decodeBackup(zipSync(old), SCHEMA_VERSION)
+    if (!oldRead.ok) throw new Error(oldRead.errors.join())
+    await applyRestore(oldRead.content, 'replace')
+    expect(await kitchen.pantry.count()).toBe(1)
+  })
+})

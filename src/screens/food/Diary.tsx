@@ -12,6 +12,7 @@ import { Button, Group, IconButton, ListRow, Screen, Sheet, SwipeRow, TextInput,
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
 import { AdaptiveCard } from '../shared/AdaptiveCard'
+import { FoodTabs } from './FoodTabs'
 import { NutritionCard } from '../shared/NutritionCard'
 import { WeekStrip } from '../shared/WeekStrip'
 import { PortionSheet } from './PortionSheet'
@@ -100,6 +101,7 @@ export default function Diary() {
         </>
       }
     >
+      <FoodTabs current="diary" className="mb-4" />
       <WeekStrip selected={date} today={today} onSelect={setDate} onWeek={(monday) => setDate(monday)} marked={logged} />
 
       <NutritionCard date={date} className="mt-4" />

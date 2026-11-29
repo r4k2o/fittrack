@@ -13,6 +13,8 @@ import { IconChevronDown, IconWarn } from '../../ui/icons'
 import { Button, cx, Field, NumberInput, Screen, TextInput } from '../../ui/kit'
 import { useToast } from '../../ui/toast'
 import { PortionSheet } from './PortionSheet'
+import { chooseProduct } from '../../store/receipts'
+import { AddToPantrySheet } from './pantry/PantrySheets'
 
 type Values = Record<keyof Nutrients, number | null>
 
@@ -27,6 +29,9 @@ export default function FoodForm() {
   const location = useLocation()
   const draft = (location.state as { draft?: NewFood } | null)?.draft
   const meal = params.get('meal') as Meal | null
+  const to = params.get('to')
+  const receiptId = params.get('id')
+  const [forPantry, setForPantry] = useState<Food | null>(null)
   const date = params.get('d') ?? today
 
   const [existing, setExisting] = useState<Food | null>(null)
@@ -92,7 +97,11 @@ export default function FoodForm() {
       per100,
       servings,
     })
-    if (meal) setSaved(food)
+    if (to === 'receipt' && receiptId) {
+      await chooseProduct(receiptId, Number(params.get('line') ?? -1), food, 'manual')
+      navigate(`/food/receipt/${receiptId}`, { replace: true })
+    } else if (to === 'pantry') setForPantry(food)
+    else if (meal) setSaved(food)
     else {
       toast({ message: `${food.name} gespeichert` })
       navigate(-1)
@@ -189,6 +198,8 @@ export default function FoodForm() {
           </Button>
         </div>
       </div>
+
+      <AddToPantrySheet food={forPantry} onClose={() => navigate('/food/pantry', { replace: true })} onAdded={() => navigate('/food/pantry', { replace: true })} />
 
       {meal && (
         <PortionSheet

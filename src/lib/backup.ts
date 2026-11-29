@@ -1,21 +1,28 @@
 // The backup file: one zip with a manifest (schema version, date, row counts), one
-// JSON file per store and a photos folder when that switch is on. Pure functions;
-// reading and writing the database lives in store/backup.ts.
+// JSON file per store and a photos folder when that switch is on. The kitchen database
+// (pantry, receipts, shopping list) rides along in a kitchen/ folder, which versions
+// without a pantry simply ignore. Pure functions; reading and writing the database
+// lives in store/backup.ts.
 
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate'
 import { STORE_NAMES, type StoreName } from '../db'
+import { KITCHEN_STORES, type KitchenStoreName } from '../kitchen/db'
 import { manifestSchema, rowSchemas, type BackupManifest } from './schemas'
 
 export const BACKUP_FORMAT = 1
 
 export type BackupRow = Record<string, unknown>
 export type Snapshot = Partial<Record<StoreName, BackupRow[]>>
+export type KitchenSnapshot = Partial<Record<KitchenStoreName, BackupRow[]>>
+const KITCHEN_NAMES = Object.keys(KITCHEN_STORES) as KitchenStoreName[]
 
 export interface BackupContent {
   manifest: BackupManifest
   data: Snapshot
   /** Binary files by path inside the zip, e.g. photos/<id>.jpg. */
   files: Record<string, Uint8Array>
+  /** Pantry, receipts and shopping list; absent in backups from before the pantry. */
+  kitchen?: KitchenSnapshot
   warnings: string[]
 }
 
@@ -31,7 +38,7 @@ export function backupFileName(day: string): string {
 export function encodeBackup(
   data: Snapshot,
   files: Record<string, Uint8Array>,
-  opts: { exportedAt: string; schemaVersion: number; appVersion?: string },
+  opts: { exportedAt: string; schemaVersion: number; appVersion?: string; kitchen?: KitchenSnapshot },
 ): Uint8Array {
   const counts: Record<string, number> = {}
   for (const store of STORE_NAMES) counts[store] = data[store]?.length ?? 0
@@ -46,6 +53,7 @@ export function encodeBackup(
   }
   const zip: Zippable = { 'manifest.json': strToU8(JSON.stringify(manifest, null, 2)) }
   for (const store of STORE_NAMES) zip[`data/${store}.json`] = strToU8(JSON.stringify(data[store] ?? []))
+  if (opts.kitchen) for (const store of KITCHEN_NAMES) zip[`kitchen/${store}.json`] = strToU8(JSON.stringify(opts.kitchen[store] ?? []))
   // JPEGs are already compressed; storing them avoids burning time on deflate
   for (const [path, bytes] of Object.entries(files)) zip[path] = [bytes, { level: 0 }]
   return zipSync(zip, { level: 6, mtime: new Date(opts.exportedAt) })
@@ -125,8 +133,24 @@ export function decodeBackup(bytes: Uint8Array, currentSchema: number): DecodeRe
     }
   }
 
+  let kitchen: KitchenSnapshot | undefined
+  for (const store of KITCHEN_NAMES) {
+    const raw = entries[`kitchen/${store}.json`]
+    if (!raw) continue
+    try {
+      const rows: unknown = JSON.parse(strFromU8(raw))
+      if (!Array.isArray(rows) || rows.some((r) => !r || typeof r !== 'object' || typeof (r as BackupRow).id !== 'string')) {
+        errors.push(`kitchen/${store}.json hat Zeilen ohne id.`)
+        continue
+      }
+      kitchen = { ...kitchen, [store]: rows as BackupRow[] }
+    } catch {
+      errors.push(`kitchen/${store}.json ist kein gültiges JSON.`)
+    }
+  }
+
   if (errors.length) return { ok: false, errors }
-  return { ok: true, content: { manifest, data, files, warnings } }
+  return { ok: true, content: { manifest, data, files, ...(kitchen ? { kitchen } : {}), warnings } }
 }
 
 export type RestoreMode = 'replace' | 'merge'

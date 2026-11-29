@@ -48,6 +48,8 @@ export interface SettingsMap {
   aiUsage: { date: string; count: number } | null
   /** How far confirmed grams were from the model's guesses, to learn its error. */
   aiStats: { meals: number; items: number; aiGrams: number; finalGrams: number; absDiffGrams: number } | null
+  /** When the pantry puts something on the shopping list: running low, empty, or never. */
+  pantryWarn: 'low' | 'empty' | 'off'
 }
 
 export const SETTING_DEFAULTS: SettingsMap = {
@@ -76,6 +78,7 @@ export const SETTING_DEFAULTS: SettingsMap = {
   aiDailyLimit: null,
   aiUsage: null,
   aiStats: null,
+  pantryWarn: 'low',
 }
 
 /** Keys that never go into a backup file (secrets and per-device state). */

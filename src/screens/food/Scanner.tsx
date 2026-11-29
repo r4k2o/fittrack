@@ -1,6 +1,8 @@
 // Barcode to product: camera preview with a framing box → decoder → local foods
 // first (a product scanned once works offline) → Open Food Facts on a miss →
 // confirmation card → portion screen. Unknown products go to "add from label".
+// With ?to=pantry a found product goes into the pantry instead, and scanning carries on
+// (one pass through fridge and shelves); with ?to=receipt it fixes one receipt line.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -9,14 +11,16 @@ import { detectBarcode, detectInFile } from '../../adapters/barcode'
 import { fetchProduct } from '../../adapters/openFoodFacts'
 import { useToday } from '../../hooks'
 import { normalizeBarcode } from '../../lib/barcode'
-import { fmt1, fmt2, fmtInt } from '../../lib/format'
+import { count, fmt1, fmt2, fmtInt } from '../../lib/format'
 import { checkEnergy } from '../../lib/macros'
 import { mealForNow } from '../../store/diary'
+import { chooseProduct } from '../../store/receipts'
 import { findByBarcode, saveFood, type NewFood } from '../../store/foods'
 import { IconBolt, IconCamera, IconKeyboard, IconWarn, IconX } from '../../ui/icons'
 import { Button, cx, Sheet, Spinner, TextInput } from '../../ui/kit'
 import { useToast } from '../../ui/toast'
 import { PortionSheet } from './PortionSheet'
+import { AddToPantrySheet } from './pantry/PantrySheets'
 
 type Phase =
   | { kind: 'starting' }
@@ -36,6 +40,10 @@ export default function Scanner() {
   const meal = (params.get('meal') as Meal | null) ?? mealForNow()
   const date = params.get('d') ?? today
   const diary = `/food${date !== today ? `?d=${date}` : ''}`
+  const to = params.get('to') as 'pantry' | 'receipt' | null
+  const receiptId = params.get('id')
+  const receiptLine = Number(params.get('line') ?? -1)
+  const [added, setAdded] = useState<string[]>([])
 
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -190,10 +198,19 @@ export default function Scanner() {
     setPhase({ kind: 'portion', food: saved })
   }
 
+  /** Where the food form goes after saving: the diary, the pantry or the receipt line. */
+  const target: Record<string, string> = to === 'pantry' ? { to } : to === 'receipt' && receiptId ? { to, id: receiptId, line: String(receiptLine) } : { meal, ...(date !== today ? { d: date } : {}) }
+
   const labelForm = (code: string, name?: string, brand?: string) => {
-    const q = new URLSearchParams({ meal, barcode: code, ...(date !== today ? { d: date } : {}), ...(name ? { name } : {}), ...(brand ? { brand } : {}) })
+    const q = new URLSearchParams({ ...target, barcode: code, ...(name ? { name } : {}), ...(brand ? { brand } : {}) })
     navigate(`/food/new?${q}`, { replace: true })
   }
+
+  // a receipt line takes the product and goes straight back to the receipt
+  useEffect(() => {
+    if (to !== 'receipt' || !receiptId || phase.kind !== 'portion') return
+    void chooseProduct(receiptId, receiptLine, phase.food, 'barcode').then(() => navigate(`/food/receipt/${receiptId}`, { replace: true }))
+  }, [to, receiptId, receiptLine, phase, navigate])
 
   const product = phase.kind === 'product' ? phase.food : null
   const energy = product ? checkEnergy(product.per100) : null
@@ -227,7 +244,7 @@ export default function Scanner() {
       <div className="absolute inset-x-0 bottom-0 px-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
         <p className="mb-4 min-h-6 text-center text-[15px] font-medium text-white/90">
           {phase.kind === 'starting' && 'Kamera startet …'}
-          {phase.kind === 'scanning' && 'Barcode in den Rahmen halten'}
+          {phase.kind === 'scanning' && (to === 'pantry' && added.length ? `${count(added.length, 'Produkt', 'Produkte')} im Vorrat · nächstes scannen` : 'Barcode in den Rahmen halten')}
           {phase.kind === 'lookup' && (
             <span className="inline-flex items-center gap-2">
               <Spinner className="size-4" /> {phase.code ? `Suche ${phase.code} …` : 'Lese das Foto …'}
@@ -270,7 +287,7 @@ export default function Scanner() {
         footer={
           product && (
             <div className="flex gap-2">
-              <Button variant="secondary" onClick={() => navigate(`/food/new?meal=${meal}${date !== today ? `&d=${date}` : ''}`, { state: { draft: product }, replace: true })}>
+              <Button variant="secondary" onClick={() => navigate(`/food/new?${new URLSearchParams(target)}`, { state: { draft: product }, replace: true })}>
                 Erst bearbeiten
               </Button>
               <Button className="flex-1" size="lg" onClick={() => void confirmProduct(product)}>
@@ -353,8 +370,28 @@ export default function Scanner() {
         </div>
       </Sheet>
 
+      {to === 'pantry' && (
+        <div className="absolute inset-x-0 top-0 flex justify-center pt-[calc(env(safe-area-inset-top)+0.75rem)]">
+          <button type="button" onClick={() => navigate('/food/pantry', { replace: true })} className="press min-h-12 rounded-full bg-white px-5 font-semibold text-black">
+            Fertig{added.length ? ` · ${added.length}` : ''}
+          </button>
+        </div>
+      )}
+
+      {to === 'pantry' && (
+        <AddToPantrySheet
+          food={phase.kind === 'portion' ? phase.food : null}
+          onClose={restart}
+          onAdded={(name) => {
+            setAdded((cur) => [...cur, name])
+            toast({ message: `${name} im Vorrat` })
+            restart()
+          }}
+        />
+      )}
+
       <PortionSheet
-        open={phase.kind === 'portion'}
+        open={phase.kind === 'portion' && !to}
         food={phase.kind === 'portion' ? phase.food : null}
         date={date}
         meal={meal}

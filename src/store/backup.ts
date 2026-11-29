@@ -1,5 +1,6 @@
 import type { Table } from 'dexie'
 import { db, SCHEMA_VERSION, STORE_NAMES, type Photo, type StoreName } from '../db'
+import { kitchen, KITCHEN_STORES, type KitchenStoreName } from '../kitchen/db'
 import {
   backupFileName,
   decodeBackup,
@@ -10,6 +11,7 @@ import {
   type BackupContent,
   type BackupRow,
   type DecodeResult,
+  type KitchenSnapshot,
   type RestoreMode,
   type Snapshot,
   type StorePlan,
@@ -57,8 +59,41 @@ export async function collectSnapshot(includePhotos: boolean): Promise<{ data: S
 export async function exportBackup(includePhotos: boolean): Promise<File> {
   const { data, files } = await collectSnapshot(includePhotos)
   const now = new Date()
-  const bytes = encodeBackup(data, files, { exportedAt: now.toISOString(), schemaVersion: SCHEMA_VERSION, appVersion: __APP_VERSION__ })
+  const bytes = encodeBackup(data, files, { exportedAt: now.toISOString(), schemaVersion: SCHEMA_VERSION, appVersion: __APP_VERSION__, kitchen: await collectKitchen() })
   return new File([bytes as BlobPart], backupFileName(localDay(now)), { type: 'application/zip' })
+}
+
+const KITCHEN_NAMES = Object.keys(KITCHEN_STORES) as KitchenStoreName[]
+const kitchenTable = (store: KitchenStoreName) => kitchen.table(store) as Table<BackupRow, string>
+
+async function collectKitchen(): Promise<KitchenSnapshot> {
+  const out: KitchenSnapshot = {}
+  await kitchen.transaction('r', kitchen.tables, async () => {
+    for (const store of KITCHEN_NAMES) out[store] = await kitchenTable(store).toArray()
+  })
+  return out
+}
+
+/** Pantry data from a backup: Replace swaps it, Merge keeps the newer row. Older backups without it leave it alone. */
+async function restoreKitchen(data: KitchenSnapshot | undefined, mode: RestoreMode): Promise<void> {
+  if (!data) return
+  await kitchen.transaction('rw', kitchen.tables, async () => {
+    for (const store of KITCHEN_NAMES) {
+      const rows = data[store] ?? []
+      const t = kitchenTable(store)
+      if (mode === 'replace') {
+        await t.clear()
+        await t.bulkPut(rows)
+      } else {
+        const existing = await t.bulkGet(rows.map((r) => String(r.id)))
+        const map = new Map<string, BackupRow>()
+        existing.forEach((r) => {
+          if (r) map.set(String(r.id), r)
+        })
+        await t.bulkPut(rowsToMerge(rows, map, 'id'))
+      }
+    }
+  })
 }
 
 export async function markBackedUp(): Promise<void> {
@@ -113,6 +148,7 @@ export async function applyRestore(content: BackupContent, mode: RestoreMode): P
       }
     }
   })
+  await restoreKitchen(content.kitchen, mode)
 }
 
 /** Diary, sets, cardio and metrics as CSV files that open in Numbers or Excel. */

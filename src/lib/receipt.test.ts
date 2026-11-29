@@ -64,5 +64,8 @@ describe('receipts', () => {
     expect(matchScore(line, { name: 'Buttertoast', brand: 'Golden Toast', packageAmount: 500 })).toBe(0.75)
     expect(matchScore(line, { name: 'Vollkorntoast', brand: 'ja!', packageAmount: 750 })).toBeLessThan(0.5)
     expect(classifyLine('LEERGUT', 'food', -0.75)).toBe('deposit')
+    expect(classifyLine('AKTION MILCH 1L', 'food', 1.29)).toBe('food')
+    expect(classifyLine('AKTIONSRABATT', 'food', -0.5)).toBe('discount')
+    expect(classifyLine('SIE SPAREN', null, null)).toBe('discount')
   })
 })

@@ -3,6 +3,7 @@
 // snapshots they had when it was saved.
 
 import { db, newRow, type DiaryEntry, type Food, type Meal, type MealTemplate, type Recipe } from '../db'
+import { consumeEntries, quietly } from './pantry'
 import { recipeAsFood } from '../lib/recipes'
 
 export interface RecipeDraft {
@@ -117,5 +118,6 @@ export async function logMealTemplate(t: MealTemplate, meal: Meal, date: string)
     }),
   )
   await db.diaryEntries.bulkAdd(rows)
+  await quietly(() => consumeEntries(rows))
   return rows
 }

@@ -56,7 +56,9 @@ const DISCOUNT = /\b(rabatt|coupon|nachlass|aktion|preisvorteil|sie sparen|gutsc
 /** The kind of a line: the model's answer, corrected by obvious words and negative prices. */
 export function classifyLine(raw: string, kind: string | null | undefined, price: number | null | undefined): LineKind {
   if (DEPOSIT.test(raw)) return 'deposit'
-  if ((price != null && price < 0) || DISCOUNT.test(raw)) return 'discount'
+  if (price != null && price < 0) return 'discount'
+  // "AKTION" also marks ordinary items on offer; with a positive price it is a product
+  if (DISCOUNT.test(raw) && (price == null || price === 0)) return 'discount'
   if (NONFOOD.test(raw)) return 'nonfood'
   if (kind === 'nonfood' || kind === 'deposit' || kind === 'discount') return kind
   return 'food'
@@ -150,3 +152,31 @@ export function matchScore(
 
 /** A match this good is taken without asking; below it the line is marked "prüfen". */
 export const SURE_MATCH = 0.8
+
+/** Below this a found product is not even suggested; the line waits for the person. */
+export const MAYBE_MATCH = 0.5
+
+/**
+ * How sure a match is, 0–1. Like matchScore, but measured against what the line can
+ * tell: "BANANEN" names no brand or size, so a generic banana is a full match. A
+ * branded product for a line without a brand stays "prüfen", since the receipt
+ * does not say which brand it was.
+ */
+export function matchConfidence(
+  line: { name: string; brand?: string | null; size?: string | null },
+  product: { name: string; brand?: string | null; packageAmount?: number | null },
+): number {
+  const score = matchScore(line, product)
+  const sizeKnown = !!parseQuantity(line.size) && !!product.packageAmount
+  const max = 0.5 + (line.brand ? 0.25 : 0.125) + (sizeKnown ? 0.25 : 0.125)
+  let c = score / max
+  if (!line.brand && product.brand) c = Math.min(c, 0.7)
+  return Math.round(Math.min(1, c) * 100) / 100
+}
+
+/** Search text for a line: the model's reading when there is one, else the printed text. */
+export function lineQuery(line: Pick<ReceiptLine, 'raw' | 'guess'>): string {
+  const g = line.guess
+  if (g?.name) return [g.brand, g.name].filter(Boolean).join(' ')
+  return normalizeLine(line.raw).replace(/\b\d+([.,]\d+)?\s*(g|kg|ml|l)\b/gi, '').trim()
+}

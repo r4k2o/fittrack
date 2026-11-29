@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { createHashRouter, Navigate, NavLink, Outlet, RouterProvider, useLocation } from 'react-router-dom'
-import { useBackupDue, useSetting } from './hooks'
+import { useBackupDue, useRestockCount, useSetting } from './hooks'
 import Onboarding from './screens/onboarding/Onboarding'
 import Today from './screens/Today'
 import AddFood from './screens/food/AddFood'
@@ -41,6 +41,9 @@ const Photos = lazy(() => import('./screens/progress/photos/Photos'))
 const Cardio = lazy(() => import('./screens/train/Cardio'))
 const CardioForm = lazy(() => import('./screens/train/CardioForm'))
 const PlanEditor = lazy(() => import('./screens/train/plan/PlanEditor'))
+const Pantry = lazy(() => import('./screens/food/pantry/Pantry'))
+const Receipt = lazy(() => import('./screens/food/pantry/Receipt'))
+const Shopping = lazy(() => import('./screens/food/pantry/Shopping'))
 
 const TABS = [
   { to: '/today', label: 'Heute', Icon: IconToday },
@@ -51,10 +54,11 @@ const TABS = [
 ] as const
 
 /** Full-screen flows hide the tab bar. */
-const NO_TABS = [/^\/welcome/, /^\/food\/scan/, /^\/train\/session\//, /^\/train\/plan\/new/, /^\/food\/recipe\//, /^\/train\/cardio\/./, /^\/progress\/photos\/new/, /^\/food\/photo/]
+const NO_TABS = [/^\/welcome/, /^\/food\/scan/, /^\/train\/session\//, /^\/train\/plan\/new/, /^\/food\/recipe\//, /^\/train\/cardio\/./, /^\/progress\/photos\/new/, /^\/food\/photo/, /^\/food\/receipt/]
 
 function TabBar() {
   const backupDue = useBackupDue()
+  const restock = useRestockCount()
   return (
     <nav aria-label="Hauptmenü" className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-4 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
       <div className="glass shadow-float pointer-events-auto mx-auto flex max-w-md items-stretch gap-1 rounded-[30px] p-1.5">
@@ -62,7 +66,7 @@ function TabBar() {
           <NavLink
             key={to}
             to={to}
-            aria-label={to === '/more' && backupDue ? 'Mehr, Backup fällig' : undefined}
+            aria-label={to === '/more' && backupDue ? 'Mehr, Backup fällig' : to === '/food' && restock ? `Essen, ${restock} bald leer` : undefined}
             onClick={() => haptic()}
             className={({ isActive }) =>
               cx(
@@ -76,6 +80,7 @@ function TabBar() {
                 <span className="relative">
                   <Icon size={23} strokeWidth={isActive ? 2.4 : 2} className={isActive ? 'animate-tab text-ink' : undefined} />
                   {to === '/more' && backupDue && <span aria-hidden className="absolute -right-1 -top-0.5 size-2.5 rounded-full border-2 border-[var(--glass)] bg-danger" />}
+                  {to === '/food' && restock > 0 && <span aria-hidden className="absolute -right-1 -top-0.5 size-2.5 rounded-full border-2 border-[var(--glass)] bg-warn" />}
                 </span>
                 {label}
               </>
@@ -149,6 +154,10 @@ const router = createHashRouter([
       { path: 'food/photo', element: <PhotoLog /> },
       { path: 'food/recipe/new', element: <RecipeEditor /> },
       { path: 'food/recipe/:id', element: <RecipeEditor /> },
+      { path: 'food/pantry', element: <Pantry /> },
+      { path: 'food/receipt', element: <Receipt /> },
+      { path: 'food/receipt/:id', element: <Receipt /> },
+      { path: 'food/shopping', element: <Shopping /> },
       { path: 'train', element: <Train /> },
       { path: 'train/session/:id', element: <Session /> },
       { path: 'train/summary/:id', element: <Summary /> },

@@ -51,10 +51,16 @@ export interface ReceiptLine {
   packageAmount?: number | null
   unit?: Unit
   include: boolean
+  /** Matching has run for this line, so a resumed search skips it. */
+  matchTried?: boolean
 }
 
 export interface Receipt extends Row {
+  /** A supermarket receipt, or a photo of shelves and fridge for the first inventory. */
+  kind?: 'receipt' | 'shelf'
   takenAt: string
+  /** Purchase day from the receipt, when it was readable. */
+  date?: string | null
   store?: string | null
   total?: number | null
   lines: ReceiptLine[]
@@ -98,7 +104,7 @@ export const KITCHEN_STORES = {
   receipts: 'id, takenAt, status',
   memory: 'id, foodId',
   consumption: 'id, pantryItemId, diaryEntryId',
-  shopping: 'id, checked, foodId',
+  shopping: 'id, foodId',
 } as const
 
 export type KitchenStoreName = keyof typeof KITCHEN_STORES

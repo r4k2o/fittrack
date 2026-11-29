@@ -1,6 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { db } from './db'
+import { kitchen } from './kitchen/db'
+import { needsRestock } from './lib/pantry'
 import { localDay } from './lib/dates'
 import { SETTING_DEFAULTS, type SettingsMap } from './store/settings'
 import { targetFor } from './store/profile'
@@ -135,4 +137,23 @@ export function useObjectUrl(blob: Blob | null | undefined): string | null {
     return () => URL.revokeObjectURL(u)
   }, [blob])
   return url
+}
+
+/**
+ * Pantry items that need buying, per the warning setting (0 when warnings are off).
+ * Drives the dot on the Food tab and, where the phone allows, the app icon badge.
+ */
+export function useRestockCount(): number {
+  const mode = useSetting('pantryWarn')
+  const n = useLiveQuery(async () => {
+    if (!mode || mode === 'off') return 0
+    const items = await kitchen.pantry.toArray()
+    return items.filter((i) => needsRestock(i, mode)).length
+  }, [mode])
+  useEffect(() => {
+    if (n == null) return
+    const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> }
+    void (n > 0 ? nav.setAppBadge?.(n) : nav.clearAppBadge?.())?.catch(() => undefined)
+  }, [n])
+  return n ?? 0
 }
