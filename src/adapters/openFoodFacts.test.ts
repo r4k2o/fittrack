@@ -34,8 +34,10 @@ describe('Open Food Facts mapping', () => {
       per100: { kcal: 539, protein: 6.3, carbs: 57.5, fat: 30.9, sugar: 56.3, satFat: 10.6, salt: 0.11 },
       servings: [
         { name: '15 g', grams: 15 },
-        { name: 'Whole pack (400 g)', grams: 400 },
+        { name: 'Ganze Packung (400 g)', grams: 400 },
       ],
+      packageAmount: 400,
+      packageUnit: 'g',
     })
   })
 
@@ -46,7 +48,7 @@ describe('Open Food Facts mapping', () => {
     )
     expect(food?.name).toBe('Crispbread')
     expect(food?.per100).toMatchObject({ kcal: 369, protein: 9.5, salt: 0.5 })
-    expect(food?.servings).toEqual([{ name: '1 serving', grams: 10 }])
+    expect(food?.servings).toEqual([{ name: '1 Portion', grams: 10 }])
   })
 
   it('reports a product without macros as incomplete, keeping its name for the label form', () => {
