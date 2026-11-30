@@ -11,7 +11,15 @@ export const KITCHEN_SCHEMA_VERSION = 1
 
 export type Unit = 'g' | 'ml'
 
+/** A separate pantry, e.g. the own flat or the family's kitchen. */
+export interface Household {
+  id: string
+  name: string
+}
+
 export interface PantryItem extends Row {
+  /** Missing on rows from before households: they belong to "home". */
+  householdId?: string
   /** The food in the main database: name, brand, barcode and nutrition per 100 g. */
   foodId: string
   name: string
@@ -56,6 +64,7 @@ export interface ReceiptLine {
 }
 
 export interface Receipt extends Row {
+  householdId?: string
   /** A supermarket receipt, or a photo of shelves and fridge for the first inventory. */
   kind?: 'receipt' | 'shelf'
   takenAt: string
@@ -83,6 +92,7 @@ export interface Consumption extends Row {
 }
 
 export interface ShoppingItem extends Row {
+  householdId?: string
   name: string
   foodId?: string | null
   amount?: number | null

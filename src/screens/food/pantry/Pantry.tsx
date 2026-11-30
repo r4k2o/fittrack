@@ -5,18 +5,19 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { Food } from '../../../db'
-import { useSetting } from '../../../hooks'
-import { kitchen, type PantryItem } from '../../../kitchen/db'
+import { useActiveHousehold, useSetting } from '../../../hooks'
+import type { PantryItem } from '../../../kitchen/db'
 import { formatDayMonth } from '../../../lib/dates'
 import { count } from '../../../lib/format'
 import { fillOf, remainingText, stockStatus, type WarnMode } from '../../../lib/pantry'
-import { pantryItems } from '../../../store/pantry'
+import { pantryItems, shoppingList } from '../../../store/pantry'
 import { openReceipts } from '../../../store/receipts'
 import { setSetting } from '../../../store/settings'
-import { IconAlert, IconBarcode, IconBox, IconCamera, IconCart, IconChevronRight, IconDots, IconReceipt, IconSearch } from '../../../ui/icons'
-import { cx, EmptyState, Field, IconButton, Screen, SectionTitle, Segmented, Sheet } from '../../../ui/kit'
+import { IconAlert, IconBarcode, IconBox, IconCamera, IconCart, IconChevronRight, IconDots, IconHome, IconReceipt, IconSearch } from '../../../ui/icons'
+import { cx, EmptyState, Field, Group, IconButton, ListRow, Screen, SectionTitle, Segmented, Sheet } from '../../../ui/kit'
 import { haptic } from '../../../ui/motion'
 import { FoodTabs } from '../FoodTabs'
+import { HouseholdSheet } from './Households'
 import { AddToPantrySheet, PantryItemSheet } from './PantrySheets'
 import { ProductPickerSheet } from './ProductPickerSheet'
 
@@ -58,12 +59,14 @@ export default function Pantry() {
   const navigate = useNavigate()
   const items = useLiveQuery(() => pantryItems(), [])
   const receipts = useLiveQuery(() => openReceipts(), [])
-  const shopping = useLiveQuery(async () => (await kitchen.shopping.toArray()).filter((s) => !s.checked).length, [])
+  const shopping = useLiveQuery(async () => (await shoppingList()).filter((s) => !s.checked).length, [])
   const warn = useSetting('pantryWarn')
   const [editing, setEditing] = useState<PantryItem | null>(null)
   const [picking, setPicking] = useState(false)
   const [adding, setAdding] = useState<Food | null>(null)
   const [menu, setMenu] = useState(false)
+  const [households, setHouseholds] = useState(false)
+  const { current } = useActiveHousehold()
 
   const low = (items ?? []).filter((i) => stockStatus(i) !== 'ok')
   const rest = (items ?? []).filter((i) => stockStatus(i) === 'ok')
@@ -181,8 +184,23 @@ export default function Pantry() {
       />
       <AddToPantrySheet food={adding} onClose={() => setAdding(null)} />
 
+      <HouseholdSheet open={households} onClose={() => setHouseholds(false)} />
+
       <Sheet open={menu} onClose={() => setMenu(false)} title="Vorrat">
         <div className="space-y-4 pb-1">
+          <Group className="!shadow-none">
+            <ListRow
+              icon={<IconHome size={18} />}
+              iconTone="brand"
+              title="Haushalte"
+              subtitle="Getrennter Vorrat, z. B. bei der Familie"
+              detail={current.name}
+              onClick={() => {
+                setMenu(false)
+                setHouseholds(true)
+              }}
+            />
+          </Group>
           <Field label="Auf die Einkaufsliste, wenn etwas …" hint="Bei „Fast leer“ ab einem Fünftel der Packung; pro Produkt änderbar." group>
             <Segmented value={warn ?? 'low'} onChange={(v) => void setSetting('pantryWarn', v)} options={WARN_OPTIONS} />
           </Field>

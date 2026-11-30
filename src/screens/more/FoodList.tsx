@@ -1,6 +1,7 @@
-// The built-in food list comes from a food table you download once (BLS 4.0, or
-// USDA FoodData Central) and import here as CSV or JSON. Columns are guessed and
-// shown for checking before anything is written.
+// The built-in food database ships with the app (common foods, typical values, Austrian
+// names). Anyone who wants a bigger table can import one instead (BLS 4.0, or USDA
+// FoodData Central, as CSV or JSON); columns are guessed and shown for checking first.
+// Packaged products come from the online search at Open Food Facts.
 
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState } from 'react'
@@ -9,7 +10,9 @@ import { useSetting } from '../../hooks'
 import { formatDate, localDay } from '../../lib/dates'
 import { fmt1, fmtInt } from '../../lib/format'
 import { detectColumns, FIELD_LABEL, FIELDS, mapFoodRows, missingRequired, readFoodTable, type ColumnMap, type FieldKey, type FoodTable } from '../../lib/foodImport'
-import { importFoodList, myFoods, removeFoodList } from '../../store/foods'
+import { importFoodList, myFoods, removeFoodList, seedBaseFoods } from '../../store/foods'
+import { BASE_LIST_NAME } from '../../lib/baseFoods'
+import { setSetting } from '../../store/settings'
 import { IconUpload } from '../../ui/icons'
 import { Button, Card, EmptyState, Field, Group, ListRow, Notice, Screen, SectionTitle, Sheet, Spinner, TextInput } from '../../ui/kit'
 import { useToast } from '../../ui/toast'
@@ -65,19 +68,35 @@ export default function FoodList() {
           <>
             <p className="text-xl font-bold">{meta.name}</p>
             <p className="text-[15px] text-ink-2">
-              {fmtInt(meta.count)} Lebensmittel · importiert am {formatDate(localDay(new Date(meta.importedAt)))}
+              {fmtInt(meta.count)} Lebensmittel · {meta.name === BASE_LIST_NAME ? 'eingebaut' : `importiert am ${formatDate(localDay(new Date(meta.importedAt)))}`}
             </p>
+            {meta.name === BASE_LIST_NAME && (
+              <p className="mt-2 text-[15px] text-ink-2">
+                Typische Durchschnittswerte pro 100 g mit österreichischen Namen und üblichen Portionen. Markenprodukte findest du in der Suche unter „Online suchen“ oder per Barcode.
+              </p>
+            )}
           </>
         ) : (
           <>
-            <p className="text-xl font-bold">Noch keine Lebensmittelliste</p>
-            <p className="mt-1 text-[15px] text-ink-2">Die Suche findet, was du gescannt oder angelegt hast. Mit einer importierten Nährwerttabelle findest du auch allgemeine Lebensmittel.</p>
+            <p className="text-xl font-bold">Keine Lebensmittelliste</p>
+            <p className="mt-1 text-[15px] text-ink-2">Die Suche findet nur, was du gescannt oder angelegt hast, und online Markenprodukte.</p>
+            <Button
+              block
+              className="mt-3"
+              onClick={async () => {
+                await setSetting('baseFoodsVersion', 0)
+                await seedBaseFoods()
+                toast({ message: 'Standarddatenbank geladen' })
+              }}
+            >
+              Standarddatenbank laden
+            </Button>
           </>
         )}
       </Card>
 
       <Button block size="lg" className="mt-3" onClick={() => fileRef.current?.click()}>
-        <IconUpload /> {meta ? 'Neue Version importieren' : 'Lebensmittelliste importieren'}
+        <IconUpload /> {meta ? 'Eigene Liste importieren' : 'Lebensmittelliste importieren'}
       </Button>
       <input ref={fileRef} type="file" accept=".csv,.tsv,.txt,.json,text/csv,application/json" className="hidden" onChange={(e) => void pick(e.target.files?.[0])} />
       {error && (

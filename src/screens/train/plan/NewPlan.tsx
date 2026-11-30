@@ -32,7 +32,7 @@ export default function NewPlan() {
     <Screen
       back={step === 'preview' ? undefined : '/train'}
       title={step === 'questions' ? 'Neuer Plan' : 'Dein Plan'}
-      subtitle={step === 'questions' ? 'Acht kurze Fragen' : undefined}
+      subtitle={step === 'questions' ? 'Neun kurze Fragen' : undefined}
       large={false}
       actions={
         step === 'preview' ? (

@@ -18,18 +18,20 @@ import { buildFoodIndex, searchFoods } from '../lib/foodSearch'
 import { lineAmount } from '../lib/pantry'
 import { lineQuery, MAYBE_MATCH, matchConfidence, memoryKey, SURE_MATCH, type ReadReceipt } from '../lib/receipt'
 import { saveFood, type NewFood } from './foods'
+import { activeHouseholdId, householdOf } from './households'
 import { addToPantry } from './pantry'
 
 export async function createReceipt(read: ReadReceipt, kind: Receipt['kind'] = 'receipt'): Promise<Receipt> {
-  const row = newRow<Receipt>({ kind, takenAt: new Date().toISOString(), date: read.date, store: read.store, total: read.total, lines: read.lines, status: 'matching' })
+  const row = newRow<Receipt>({ householdId: await activeHouseholdId(), kind, takenAt: new Date().toISOString(), date: read.date, store: read.store, total: read.total, lines: read.lines, status: 'matching' })
   await kitchen.receipts.add(row)
   return row
 }
 
 /** Receipts that were read but not yet put into the pantry, newest first. */
 export async function openReceipts(): Promise<Receipt[]> {
+  const hid = await activeHouseholdId()
   const rows = await kitchen.receipts.toArray()
-  return rows.filter((r) => r.status !== 'done').sort((a, b) => b.takenAt.localeCompare(a.takenAt))
+  return rows.filter((r) => r.status !== 'done' && householdOf(r) === hid).sort((a, b) => b.takenAt.localeCompare(a.takenAt))
 }
 
 export async function deleteReceipt(id: string): Promise<void> {
@@ -261,7 +263,7 @@ export async function applyReceipt(id: string): Promise<ApplyResult> {
       skipped++
       continue
     }
-    await addToPantry(food, amt.amount, { packageAmount, unit: amt.unit, boughtAt })
+    await addToPantry(food, amt.amount, { household: householdOf(r), packageAmount, unit: amt.unit, boughtAt })
     if (packageAmount && !food.packageAmount) await db.foods.update(food.id, { packageAmount, packageUnit: amt.unit })
     if (r.kind !== 'shelf') await learn(r.store, line.raw, food.id, packageAmount, amt.unit)
     added++

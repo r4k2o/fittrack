@@ -76,7 +76,7 @@ export default function PlanEditor() {
     return (
       <Screen back="/train" title="Plan">
         <EmptyState icon={<IconTrain size={28} />} title="Noch kein Plan">
-          Acht kurze Fragen, dann steht deine Trainingswoche.
+          Neun kurze Fragen, dann steht deine Trainingswoche.
           <Button className="mt-4" onClick={() => navigate('/train/plan/new')}>
             Plan erstellen
           </Button>

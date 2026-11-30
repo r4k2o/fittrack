@@ -57,6 +57,8 @@ export interface PlanAnswers {
   exclude?: Region[]
   /** One weekday per training day, 0 = Monday. The default spreads the days 48 hours apart. */
   weekdays?: number[]
+  /** Never pair exercises as supersets: a day that does not fit the time gets fewer sets or lifts instead. */
+  noSupersets?: boolean
 }
 
 export type PlannerExercise = Pick<
@@ -118,7 +120,7 @@ export const EXPERIENCE_OPTIONS: readonly { value: Experience; label: string }[]
 
 export const EQUIPMENT_CHOICES: Record<EquipmentChoice, { label: string; hint: string; allowed: readonly Equipment[] }> = {
   full: {
-    label: 'Fitnessstudio',
+    label: 'Gym',
     hint: 'Langhanteln, Kurzhanteln, Kabelzug, Maschinen',
     allowed: ['barbell', 'ezbar', 'trapbar', 'dumbbell', 'kettlebell', 'cable', 'machine', 'smith', 'bodyweight', 'band', 'other'],
   },
@@ -565,6 +567,7 @@ export function normalizeAnswers(a: PlanAnswers): PlanAnswers {
     priority,
     ...(exclude.length ? { exclude } : {}),
     ...(weekdays ? { weekdays } : {}),
+    ...(a.noSupersets ? { noSupersets: true } : {}),
   }
 }
 
@@ -701,6 +704,7 @@ export function generatePlan(input: PlanAnswers, library: readonly PlannerExerci
     b.pairWith = a.key
   }
   const canPair = (a: WorkItem, b: WorkItem) => {
+    if (answers.noSupersets) return false
     if (a === b || a.pairWith || b.pairWith || isStrengthMain(a) || isStrengthMain(b)) return false
     const ga = primaryGroups(a.ex)
     const gb = primaryGroups(b.ex)

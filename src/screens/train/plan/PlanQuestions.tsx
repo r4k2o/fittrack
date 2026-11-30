@@ -171,6 +171,17 @@ export function PlanQuestions({ value, onChange }: { value: PlanAnswers; onChang
           })}
         </div>
       </Question>
+
+      <Question n={9} title="Supersätze" hint="Zwei Übungen abwechselnd ohne Pause. Sparen Zeit, sind aber anstrengender.">
+        <Choices<'yes' | 'no'>
+          value={value.noSupersets ? 'no' : 'yes'}
+          options={[
+            { value: 'yes', label: 'Wenn nötig', hint: 'Nur wenn die Einheit sonst zu lang würde' },
+            { value: 'no', label: 'Keine Supersätze', hint: 'Passt es zeitlich nicht, gibt es weniger Sätze oder Übungen' },
+          ]}
+          onChange={(v) => onChange({ ...value, noSupersets: v === 'no' ? true : undefined })}
+        />
+      </Question>
     </div>
   )
 }

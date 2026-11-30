@@ -8,11 +8,11 @@ import { useNavigate } from 'react-router-dom'
 import { aiConfig } from '../../../adapters/vision'
 import type { Meal } from '../../../db'
 import { useDayLeft, useNow, useSetting, useToday } from '../../../hooks'
-import { kitchen } from '../../../kitchen/db'
 import { count, fmtInt } from '../../../lib/format'
 import { personalMinutes, type CheckedRecipe, type KitchenProfile } from '../../../lib/kitchen'
 import { finishCooking, recipeIdeas, rejectRecipe } from '../../../store/cooking'
 import { MEALS, mealForNow } from '../../../store/diary'
+import { pantryItems } from '../../../store/pantry'
 import { SETTING_DEFAULTS, setSetting } from '../../../store/settings'
 import { IconCalendar, IconCheck, IconChevronRight, IconPot, IconSparkle, IconTimer, IconX } from '../../../ui/icons'
 import { Button, Card, cx, Notice, Screen, Segmented, Sheet, Spinner, TextInput } from '../../../ui/kit'
@@ -137,7 +137,7 @@ export default function Cook() {
   const toast = useToast()
   const today = useToday()
   const cfg = useLiveQuery(async () => (await aiConfig()) ?? null, [])
-  const pantryCount = useLiveQuery(() => kitchen.pantry.filter((i) => i.remaining >= 1).count(), [])
+  const pantryCount = useLiveQuery(async () => (await pantryItems()).filter((i) => i.remaining >= 1).length, [])
   const profile = useSetting('kitchenProfile') ?? SETTING_DEFAULTS.kitchenProfile
   const ratios = useSetting('cookRatios') ?? []
   const cooking = useSetting('cooking')

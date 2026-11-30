@@ -102,7 +102,7 @@ export function TrainingCard({ today }: { today: string }) {
     const { planWasHome } = await setHomeFor(today, home)
     if (!home && planWasHome)
       toast({
-        message: 'Ganzer Plan wieder im Studio',
+        message: 'Ganzer Plan wieder im Gym',
         action: { label: 'Rückgängig', onClick: () => void db.settings.put({ key: 'homeMode', value: true, updatedAt: new Date().toISOString() }) },
       })
   }
@@ -147,7 +147,7 @@ export function TrainingCard({ today }: { today: string }) {
           value={data.home ? 'home' : 'gym'}
           onChange={(v) => void switchHome(v === 'home')}
           options={[
-            { value: 'gym', label: 'Studio' },
+            { value: 'gym', label: 'Gym' },
             {
               value: 'home',
               label: (

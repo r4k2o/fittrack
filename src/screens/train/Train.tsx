@@ -356,7 +356,7 @@ function DaySheet({
               setHome(v === 'home')
             }}
             options={[
-              { value: 'gym', label: 'Studio' },
+              { value: 'gym', label: 'Gym' },
               {
                 value: 'home',
                 label: (

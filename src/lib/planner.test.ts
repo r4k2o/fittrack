@@ -199,6 +199,21 @@ describe('plan generator (gate 2)', () => {
     for (const d of plan.days) expect(d.minutes).toBeLessThanOrEqual(30)
   })
 
+  it('never pairs supersets when they are switched off, and cuts sets or lifts to fit the time instead', () => {
+    const base = answers({ daysPerWeek: 2, minutes: 30, experience: 'advanced' })
+    const withSupersets = generatePlan(base, EXERCISES)
+    const without = generatePlan({ ...base, noSupersets: true }, EXERCISES)
+    expect(withSupersets.days.some((d) => d.exercises.some((x) => x.pairWith))).toBe(true)
+    expect(without.days.every((d) => d.exercises.every((x) => !x.pairWith))).toBe(true)
+    expect(without.notes.some((n) => n.kind === 'superset')).toBe(false)
+    for (const d of without.days) expect(d.minutes).toBeLessThanOrEqual(30)
+    const sets = (pl: GeneratedPlan) => pl.days.reduce((n, d) => n + d.exercises.reduce((m, x) => m + x.sets, 0), 0)
+    expect(sets(without)).toBeLessThan(sets(withSupersets))
+    expect(without.notes.some((n) => n.kind === 'shortfall')).toBe(true)
+    expect(normalizeAnswers({ ...base, noSupersets: true }).noSupersets).toBe(true)
+    expect(normalizeAnswers(base).noSupersets).toBeUndefined()
+  })
+
   it('leaves out exercises for a flagged knee and reports the quads', () => {
     const plan = generatePlan(answers({ injuries: ['knee'] }), EXERCISES)
     const all = plan.days.flatMap((d) => d.exercises.map((x) => BY_ID.get(x.exerciseId)!))

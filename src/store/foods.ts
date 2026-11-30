@@ -1,7 +1,9 @@
 import { db, newRow, type Food, type Nutrients, type Serving } from '../db'
 import { addDays, localDay } from '../lib/dates'
 import { checkEnergy } from '../lib/macros'
-import { setSetting } from './settings'
+import { BASE_FOODS_VERSION } from '../data/baseFoods'
+import { BASE_LIST_NAME, parseBaseFoods } from '../lib/baseFoods'
+import { getSetting, setSetting } from './settings'
 
 export async function findByBarcode(code: string): Promise<Food | undefined> {
   return db.foods.where('barcode').equals(code).first()
@@ -93,6 +95,8 @@ export interface ListFood {
   per100: Nutrients
   synonyms?: string[]
   servings?: Serving[]
+  /** Curated values: no energy warning, whatever the macros add up to (alcohol, for one). */
+  trusted?: boolean
 }
 
 /**
@@ -108,7 +112,7 @@ export async function importFoodList(rows: readonly ListFood[], listName: string
     per100: r.per100,
     servings: r.servings ?? [],
     ...(r.synonyms?.length ? { synonyms: r.synonyms } : {}),
-    flagged: !checkEnergy(r.per100).ok,
+    flagged: r.trusted ? false : !checkEnergy(r.per100).ok,
     createdAt: now,
     updatedAt: now,
   }))
@@ -127,6 +131,22 @@ export async function importFoodList(rows: readonly ListFood[], listName: string
     await setSetting('foodList', { name: listName, count: foods.length, importedAt: now })
   })
   return foods.length
+}
+
+/**
+ * Puts the built-in database in on first start (and when a newer version ships). A food
+ * list the person imported themselves is never replaced.
+ */
+export async function seedBaseFoods(): Promise<void> {
+  const have = await getSetting('baseFoodsVersion')
+  if (have >= BASE_FOODS_VERSION) return
+  const meta = await getSetting('foodList')
+  if (meta && meta.name !== BASE_LIST_NAME) {
+    await setSetting('baseFoodsVersion', BASE_FOODS_VERSION)
+    return
+  }
+  await importFoodList(parseBaseFoods(), BASE_LIST_NAME)
+  await setSetting('baseFoodsVersion', BASE_FOODS_VERSION)
 }
 
 export async function removeFoodList(): Promise<void> {

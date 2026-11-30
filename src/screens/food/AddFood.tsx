@@ -3,15 +3,17 @@
 // screen for anything other than the usual amount.
 
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { db, type Food, type Meal, type MealTemplate } from '../../db'
+import { searchProducts } from '../../adapters/openFoodFacts'
 import { useSetting, useToday } from '../../hooks'
+import { fmtAmount } from '../../lib/pantry'
 import { addDays, daysBetween, relativeDay } from '../../lib/dates'
 import { count, fmt1, fmtInt } from '../../lib/format'
 import { buildFoodIndex, searchFoods, type Usage } from '../../lib/foodSearch'
 import { copyEntries, deleteEntries, logFood, MEAL_LABEL, MEALS, mealForNow, recentMeals, type PortionChoice } from '../../store/diary'
-import { frequentFoods, myFoods, recentFoods } from '../../store/foods'
+import { frequentFoods, myFoods, recentFoods, saveFood, type NewFood } from '../../store/foods'
 import { deleteMealTemplate, listMealTemplates, logMealTemplate, recipeFoods, restoreMealTemplate } from '../../store/recipes'
 import { recipeIdOf } from '../../lib/recipes'
 import { IconBarcode, IconCamera, IconDots, IconEdit, IconFood, IconList, IconMic, IconPlus, IconRepeat, IconSearch, IconStar, IconX } from '../../ui/icons'
@@ -107,6 +109,29 @@ export default function AddFood() {
       .filter((f): f is Food => !!f)
   }, [index, query, usage, byId])
 
+  // Open Food Facts: millions of packaged products by name or brand. It runs on its own when
+  // fewer than three local foods match, otherwise on request (the service allows only a few searches a minute).
+  const [online, setOnline] = useState<{ query: string; busy: boolean; rows: NewFood[] } | null>(null)
+  const q = query.trim()
+  const runOnline = async (text: string) => {
+    if (text.length < 3) return
+    setOnline({ query: text, busy: true, rows: [] })
+    const rowsFound = await searchProducts(text)
+    setOnline((cur) => (cur?.query === text ? { query: text, busy: false, rows: rowsFound } : cur))
+  }
+  const fewLocal = !!results && results.length < 3
+  useEffect(() => {
+    if (!fewLocal || q.length < 3) return
+    const t = window.setTimeout(() => {
+      if (online?.query !== q) void runOnline(q)
+    }, 1200)
+    return () => window.clearTimeout(t)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fewLocal, q])
+  const onlineHere = online && online.query === q ? online : null
+
+  const keepOnline = async (p: NewFood): Promise<Food> => saveFood(p)
+
   const quickAdd = async (f: Food) => {
     const p = usualPortion(f)
     const e = await logFood(f, p, meal, date, query ? 'search' : 'recent')
@@ -190,9 +215,54 @@ export default function AddFood() {
 
       {results ? (
         <div className="mt-4">
-          {results.length > 0 ? (
-            rows(results)
-          ) : (
+          {results.length > 0 && rows(results)}
+          {q.length >= 3 && (
+            <div className={results.length > 0 ? 'mt-5' : ''}>
+              {onlineHere && !onlineHere.busy && onlineHere.rows.length > 0 && (
+                <>
+                  <p className="mb-1.5 px-1 text-[15px] font-semibold text-ink-2">Aus Open Food Facts</p>
+                  <div className="card divide-y divide-line overflow-hidden">
+                    {onlineHere.rows.map((p) => {
+                      const size = p.packageAmount ? fmtAmount(p.packageAmount, p.packageUnit ?? 'g') : ''
+                      return (
+                        <div key={p.barcode ?? p.name} className="flex items-center">
+                          <button type="button" onClick={async () => setPicked(await keepOnline(p))} className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-4 text-left active:bg-fill">
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-[16px] font-medium">{p.name}</span>
+                              <span className="block truncate text-[15px] text-ink-2">{[p.brand, size].filter(Boolean).join(' · ') || 'pro 100 g'}</span>
+                            </span>
+                            <span className="shrink-0 text-right">
+                              <span className="block text-[15px] font-semibold">{fmtInt(p.per100.kcal)}</span>
+                              <span className="block text-[13px] text-ink-3">kcal/100 {p.packageUnit ?? 'g'}</span>
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`${p.name} hinzufügen`}
+                            onClick={async () => void quickAdd(await keepOnline(p))}
+                            className="press mx-3 flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-ink"
+                          >
+                            <IconPlus size={18} strokeWidth={2.8} />
+                          </button>
+                        </div>
+                      )
+                    })}
+                  </div>
+                  <p className="mt-2 px-1 text-[13px] text-ink-3">Produktdaten von Open Food Facts (Open Database License). Werte stammen von Nutzern: bei Bedarf mit der Packung vergleichen.</p>
+                </>
+              )}
+              {onlineHere?.busy ? (
+                <p className="flex items-center justify-center gap-2 py-4 text-[15px] text-ink-2">
+                  <Spinner className="size-4" /> Suche bei Open Food Facts …
+                </p>
+              ) : (
+                <Button block variant="secondary" className="mt-3" onClick={() => void runOnline(q)}>
+                  <IconSearch size={18} /> {onlineHere ? 'Nochmal online suchen' : 'Online suchen (Markenprodukte)'}
+                </Button>
+              )}
+            </div>
+          )}
+          {results.length === 0 && (!onlineHere || (!onlineHere.busy && onlineHere.rows.length === 0)) && (
             <EmptyState icon={<IconSearch size={28} />} title={`Nichts gefunden für „${query}“`}>
               {foodList ? 'Anderes Wort probieren, die Packung scannen oder vom Etikett eintragen.' : 'Noch keine Lebensmittelliste: unter Mehr → Lebensmittelliste importieren, die Packung scannen oder vom Etikett eintragen.'}
               <div className="mt-4 flex justify-center gap-2">

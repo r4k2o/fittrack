@@ -11,16 +11,20 @@ import { kitchen, type Consumption, type PantryItem, type ShoppingItem, type Uni
 import { localDay } from '../lib/dates'
 import { nameFit } from '../lib/kitchen'
 import { needsRestock, recipeUse } from '../lib/pantry'
+import { activeHouseholdId, householdOf } from './households'
 import { getSetting } from './settings'
 
 const round1 = (n: number) => Math.round(n * 10) / 10
 
-export async function pantryItems(): Promise<PantryItem[]> {
-  return (await kitchen.pantry.toArray()).sort((a, b) => a.name.localeCompare(b.name, 'de'))
+/** What is at home in the active household (or the one given). */
+export async function pantryItems(household?: string): Promise<PantryItem[]> {
+  const hid = household ?? (await activeHouseholdId())
+  return (await kitchen.pantry.toArray()).filter((i) => householdOf(i) === hid).sort((a, b) => a.name.localeCompare(b.name, 'de'))
 }
 
-export async function itemForFood(foodId: string): Promise<PantryItem | undefined> {
-  return kitchen.pantry.where('foodId').equals(foodId).first()
+export async function itemForFood(foodId: string, household?: string): Promise<PantryItem | undefined> {
+  const hid = household ?? (await activeHouseholdId())
+  return (await kitchen.pantry.where('foodId').equals(foodId).toArray()).find((i) => householdOf(i) === hid)
 }
 
 /** The weight of one piece (a slice, an egg, a bar) from the food's servings, when it has one. */
@@ -30,6 +34,8 @@ function pieceOf(food: Pick<Food, 'servings'>): number | null {
 }
 
 export interface AddOptions {
+  /** Default: the active household. A receipt adds to the household it was scanned in. */
+  household?: string
   packageAmount?: number | null
   unit?: Unit
   boughtAt?: string | null
@@ -42,8 +48,9 @@ export interface AddOptions {
  */
 export async function addToPantry(food: Pick<Food, 'id' | 'name' | 'brand' | 'packageAmount' | 'packageUnit' | 'servings'>, amount: number, opts: AddOptions = {}): Promise<PantryItem> {
   const now = new Date().toISOString()
+  const hid = opts.household ?? (await activeHouseholdId())
   return kitchen.transaction('rw', kitchen.pantry, kitchen.shopping, async () => {
-    const existing = await kitchen.pantry.where('foodId').equals(food.id).first()
+    const existing = (await kitchen.pantry.where('foodId').equals(food.id).toArray()).find((i) => householdOf(i) === hid)
     const packageAmount = opts.packageAmount ?? existing?.packageAmount ?? food.packageAmount ?? null
     const row: PantryItem = existing
       ? {
@@ -56,6 +63,7 @@ export async function addToPantry(food: Pick<Food, 'id' | 'name' | 'brand' | 'pa
           updatedAt: now,
         }
       : newRow<PantryItem>({
+          householdId: hid,
           foodId: food.id,
           name: food.name,
           ...(food.brand ? { brand: food.brand } : {}),
@@ -68,7 +76,7 @@ export async function addToPantry(food: Pick<Food, 'id' | 'name' | 'brand' | 'pa
         })
     await kitchen.pantry.put(row)
     // bought: entries for this food, and entries by name only ("Kokosmilch" from a plan)
-    const open = (await kitchen.shopping.toArray()).filter((s) => !s.checked && (s.foodId === food.id || (!s.foodId && nameFit(s.name, `${food.name} ${food.brand ?? ''}`) === 1)))
+    const open = (await kitchen.shopping.toArray()).filter((s) => householdOf(s) === hid && !s.checked && (s.foodId === food.id || (!s.foodId && nameFit(s.name, `${food.name} ${food.brand ?? ''}`) === 1)))
     for (const s of open) await kitchen.shopping.put({ ...s, checked: true, updatedAt: now })
     return row
   })
@@ -113,6 +121,7 @@ export async function restoreItem(item: PantryItem): Promise<void> {
 export async function consumeEntries(entries: readonly DiaryEntry[], today = localDay()): Promise<void> {
   const due = entries.filter((e) => e.date <= today && (e.grams ?? 0) > 0 && (e.foodId || e.recipeId))
   if (!due.length || !(await kitchen.pantry.count())) return
+  const hid = await activeHouseholdId()
   const recipeIds = [...new Set(due.map((e) => e.recipeId).filter((id): id is string => !!id))]
   const recipes = new Map((await db.recipes.bulkGet(recipeIds)).filter((r): r is Recipe => !!r).map((r) => [r.id, r]))
   const now = new Date().toISOString()
@@ -122,7 +131,7 @@ export async function consumeEntries(entries: readonly DiaryEntry[], today = loc
       const recipe = e.recipeId ? recipes.get(e.recipeId) : undefined
       const uses = e.foodId ? [{ foodId: e.foodId, amount: e.grams ?? 0 }] : recipe ? recipeUse(recipe, e.grams ?? 0) : []
       for (const u of uses) {
-        const item = await kitchen.pantry.where('foodId').equals(u.foodId).first()
+        const item = (await kitchen.pantry.where('foodId').equals(u.foodId).toArray()).find((i) => householdOf(i) === hid)
         if (!item || item.remaining <= 0 || u.amount <= 0) continue
         const used = round1(Math.min(item.remaining, u.amount))
         const next = { ...item, remaining: round1(item.remaining - used), updatedAt: now }
@@ -199,33 +208,32 @@ export async function syncShopping(items: readonly PantryItem[]): Promise<void> 
   const mode = await getSetting('pantryWarn')
   await kitchen.transaction('rw', kitchen.shopping, async () => {
     for (const item of items) {
-      const open = await kitchen.shopping
-        .where('foodId')
-        .equals(item.foodId)
-        .filter((s) => !s.checked)
-        .first()
+      const hid = householdOf(item)
+      const open = (await kitchen.shopping.where('foodId').equals(item.foodId).toArray()).find((s) => !s.checked && householdOf(s) === hid)
       if (needsRestock(item, mode)) {
-        if (!open) await kitchen.shopping.add(newRow<ShoppingItem>({ name: item.name, foodId: item.foodId, checked: false, source: 'low' }))
+        if (!open) await kitchen.shopping.add(newRow<ShoppingItem>({ householdId: hid, name: item.name, foodId: item.foodId, checked: false, source: 'low' }))
       } else if (open?.source === 'low') await kitchen.shopping.delete(open.id)
     }
   })
 }
 
 /** Open entries first (oldest first), then the ticked ones. */
-export async function shoppingList(): Promise<ShoppingItem[]> {
-  const rows = await kitchen.shopping.toArray()
+export async function shoppingList(household?: string): Promise<ShoppingItem[]> {
+  const hid = household ?? (await activeHouseholdId())
+  const rows = (await kitchen.shopping.toArray()).filter((s) => householdOf(s) === hid)
   return rows.sort((a, b) => Number(a.checked) - Number(b.checked) || a.createdAt.localeCompare(b.createdAt))
 }
 
 export async function addShopping(name: string, foodId: string | null = null, source: ShoppingItem['source'] = 'manual', amount: number | null = null, unit: Unit | null = null): Promise<ShoppingItem | null> {
   const clean = name.trim()
   if (!clean) return null
-  const dupe = (await kitchen.shopping.toArray()).find((s) => !s.checked && (foodId ? s.foodId === foodId : s.name.toLowerCase() === clean.toLowerCase()))
+  const hid = await activeHouseholdId()
+  const dupe = (await kitchen.shopping.toArray()).find((s) => householdOf(s) === hid && !s.checked && (foodId ? s.foodId === foodId : s.name.toLowerCase() === clean.toLowerCase()))
   if (dupe) {
     if (amount && (dupe.amount ?? 0) < amount) await kitchen.shopping.put({ ...dupe, amount, unit: unit ?? dupe.unit ?? 'g', updatedAt: new Date().toISOString() })
     return dupe
   }
-  const row = newRow<ShoppingItem>({ name: clean, foodId, checked: false, source, ...(amount ? { amount, unit: unit ?? 'g' } : {}) })
+  const row = newRow<ShoppingItem>({ householdId: hid, name: clean, foodId, checked: false, source, ...(amount ? { amount, unit: unit ?? 'g' } : {}) })
   await kitchen.shopping.add(row)
   return row
 }

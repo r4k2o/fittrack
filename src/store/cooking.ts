@@ -5,18 +5,18 @@
 
 import { AiError, askText, type AiConfig } from '../adapters/vision'
 import { db, type DiaryEntry, type Food, type Meal } from '../db'
-import { kitchen, type PantryItem } from '../kitchen/db'
+import type { PantryItem } from '../kitchen/db'
 import { matchItems, parseItems, type MatchedItem } from '../lib/ai'
 import { checkRecipe, findPantryItem, ideaPrompt, parsePlan, parseRecipes, planPrompt, shoppingNeeds, speechPrompt, type CheckedRecipe, type IdeaRequest, type PlanDay, type PlanRequest } from '../lib/kitchen'
 import { recipeAsFood } from '../lib/recipes'
 import { logFood } from './diary'
 import { recentFoods } from './foods'
-import { addShopping } from './pantry'
+import { addShopping, pantryItems } from './pantry'
 import { saveRecipe } from './recipes'
 import { getSetting, setSetting } from './settings'
 
 async function pantryWithFoods(): Promise<{ items: PantryItem[]; foods: Map<string, Food> }> {
-  const items = await kitchen.pantry.toArray()
+  const items = await pantryItems()
   const foods = (await db.foods.bulkGet([...new Set(items.map((i) => i.foodId))])).filter((f): f is Food => !!f)
   return { items, foods: new Map(foods.map((f) => [f.id, f])) }
 }

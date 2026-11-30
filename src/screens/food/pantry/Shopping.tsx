@@ -4,19 +4,25 @@
 
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
-import { kitchen, type ShoppingItem } from '../../../kitchen/db'
+import type { ShoppingItem } from '../../../kitchen/db'
 import { count } from '../../../lib/format'
 import { fmtAmount, remainingText } from '../../../lib/pantry'
-import { addShopping, removeShopping, restoreShopping, shoppingList, toggleShopping } from '../../../store/pantry'
+import { addShopping, pantryItems, removeShopping, restoreShopping, shoppingList, toggleShopping } from '../../../store/pantry'
 import { IconCart, IconCheck, IconPlus, IconShareUp, IconTrash } from '../../../ui/icons'
 import { Button, cx, EmptyState, IconButton, Screen, SectionTitle, SwipeRow } from '../../../ui/kit'
 import { haptic } from '../../../ui/motion'
+import { useActiveHousehold } from '../../../hooks'
 import { useToast } from '../../../ui/toast'
+
+function HouseholdLine() {
+  const { households, current } = useActiveHousehold()
+  return households.length > 1 ? <p className="mb-2 px-1 text-[15px] text-ink-2">Einkaufsliste für {current.name}</p> : null
+}
 
 export default function Shopping() {
   const toast = useToast()
   const list = useLiveQuery(() => shoppingList(), [])
-  const pantry = useLiveQuery(async () => new Map((await kitchen.pantry.toArray()).map((p) => [p.foodId, p])), [])
+  const pantry = useLiveQuery(async () => new Map((await pantryItems()).map((p) => [p.foodId, p])), [])
   const [text, setText] = useState('')
   const openItems = (list ?? []).filter((s) => !s.checked)
   const done = (list ?? []).filter((s) => s.checked)
@@ -87,6 +93,7 @@ export default function Shopping() {
         )
       }
     >
+      <HouseholdLine />
       <form
         className="mt-1 flex gap-2"
         onSubmit={(e) => {
