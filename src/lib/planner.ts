@@ -128,13 +128,13 @@ export const EXPERIENCE_OPTIONS: readonly { value: Experience; label: string }[]
 export const EQUIPMENT_CHOICES: Record<EquipmentChoice, { label: string; hint: string; allowed: readonly Equipment[] }> = {
   full: {
     label: 'Gym',
-    hint: 'Langhanteln, Kurzhanteln, Kabelzug, Maschinen',
+    hint: 'Alles da: Hanteln, Kabelzug und Maschinen',
     allowed: ['barbell', 'ezbar', 'trapbar', 'dumbbell', 'kettlebell', 'cable', 'machine', 'smith', 'bodyweight', 'band', 'other'],
   },
-  barbell: { label: 'Langhantel und Rack', hint: 'Dazu Bank, Klimmzugstange, Bänder', allowed: ['barbell', 'ezbar', 'bodyweight', 'band'] },
-  dumbbell: { label: 'Kurzhanteln und Bank', hint: 'Dazu Kettlebells, Körpergewicht, Bänder', allowed: ['dumbbell', 'kettlebell', 'bodyweight', 'band'] },
-  machines: { label: 'Nur Maschinen', hint: 'Maschinen, Kabelzug, Multipresse', allowed: ['machine', 'cable', 'smith'] },
-  bodyweight: { label: 'Körpergewicht und Bänder', hint: 'Zuhause oder unterwegs', allowed: ['bodyweight', 'band'] },
+  barbell: { label: 'Home-Gym mit Langhantel', hint: 'Langhantel, Rack und Bank', allowed: ['barbell', 'ezbar', 'bodyweight', 'band'] },
+  dumbbell: { label: 'Zuhause mit Kurzhanteln', hint: 'Kurzhanteln und Bank, gern auch Kettlebells', allowed: ['dumbbell', 'kettlebell', 'bodyweight', 'band'] },
+  machines: { label: 'Nur Maschinen', hint: 'Zum Beispiel ein Studio ohne freie Gewichte', allowed: ['machine', 'cable', 'smith'] },
+  bodyweight: { label: 'Ohne Geräte', hint: 'Nur Körpergewicht, gern mit Bändern', allowed: ['bodyweight', 'band'] },
 }
 
 export const PLAN_GOALS: Record<PlanGoal, { label: string; hint: string }> = {
@@ -1028,3 +1028,32 @@ export function generatePlan(input: PlanAnswers, library: readonly PlannerExerci
     notes,
   }
 }
+
+export interface PlanFix {
+  /** What changes, as the user would say it: "75 statt 60 Minuten pro Einheit". */
+  text: string
+  answers: PlanAnswers
+}
+
+/**
+ * The smallest change to the answers that brings every muscle up to its weekly target:
+ * 15 more minutes, then one more day, then 30 more minutes, then two more days.
+ * Null when the plan already meets its targets or none of these would.
+ */
+export function suggestFix(plan: GeneratedPlan, library: readonly PlannerExercise[], options: GenerateOptions = {}): PlanFix | null {
+  if (!plan.notes.some((n) => n.kind === 'shortfall')) return null
+  const a = plan.answers
+  const minutes = (n: number): PlanFix | null => {
+    const m = a.minutes + 15 * n
+    return (MINUTES_OPTIONS as readonly number[]).includes(m) ? { text: `${m} statt ${a.minutes} Minuten pro Einheit`, answers: { ...a, minutes: m } } : null
+  }
+  const days = (n: number): PlanFix | null => {
+    const d = a.daysPerWeek + n
+    return (DAYS_OPTIONS as readonly number[]).includes(d) ? { text: `${d} statt ${a.daysPerWeek} Tage pro Woche`, answers: { ...a, daysPerWeek: d, weekdays: undefined } } : null
+  }
+  for (const fix of [minutes(1), days(1), minutes(2), days(2)]) {
+    if (fix && !generatePlan(fix.answers, library, options).notes.some((n) => n.kind === 'shortfall')) return fix
+  }
+  return null
+}
+

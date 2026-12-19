@@ -6,7 +6,7 @@ import { fmt1, fmtInt } from '../../lib/format'
 import { GOALS } from '../../lib/nutrition'
 import { latestMetric } from '../../store/metrics'
 import { getActiveGoal } from '../../store/profile'
-import { IconCamera, IconChevronRight, IconFood, IconHeart, IconImage, IconInfo, IconList, IconPhone, IconShield, IconTarget, IconTimer, IconTrain, IconUser } from '../../ui/icons'
+import { IconCalendar, IconCamera, IconChevronRight, IconFood, IconHeart, IconImage, IconInfo, IconList, IconPhone, IconShield, IconTarget, IconTimer, IconTrain, IconUser } from '../../ui/icons'
 import { activePlan } from '../../store/plans'
 import { Group, ListRow, Screen, SectionTitle } from '../../ui/kit'
 
@@ -21,6 +21,7 @@ export default function More() {
   const deviceCheck = useSetting('deviceCheck')
   const aiKey = useSetting('aiApiKey')
   const kitchenSet = useSetting('kitchenProfile')?.set
+  const calendar = useSetting('calendarShortcut')
   const plan = useLiveQuery(async () => (await activePlan()) ?? null, [])
   const go = (to: string) => navigate(to)
 
@@ -68,6 +69,11 @@ export default function More() {
       </button>
 
       <SectionTitle>Ziele und Plan</SectionTitle>
+      {import.meta.env.VITE_DEMO === '1' && (
+        <Group>
+          <ListRow icon={<IconInfo size={18} />} title="Onboarding ansehen" onClick={() => go('/welcome')} />
+        </Group>
+      )}
       <Group>
         <ListRow icon={<IconTarget size={18} />} iconTone="brand" title="Kalorien und Makros" onClick={() => go('/more/targets')} />
         <ListRow icon={<IconUser size={18} />} iconTone="indigo" title="Profil und Ziel" onClick={() => go('/more/profile')} />
@@ -84,6 +90,7 @@ export default function More() {
       <Group>
         <ListRow icon={<IconHeart size={18} />} iconTone="pink" title="Apple Health" onClick={() => go('/more/health')} />
         <ListRow icon={<IconCamera size={18} />} iconTone="food" title="KI-Funktionen" detail={aiKey ? undefined : 'Aus'} onClick={() => go('/more/ai')} />
+        <ListRow icon={<IconCalendar size={18} />} iconTone="danger" title="Kalender" detail={calendar?.on ? undefined : 'Aus'} onClick={() => go('/more/calendar')} />
         <ListRow icon={<IconList size={18} />} iconTone="amber" title="Rezepte und Mahlzeiten" onClick={() => go('/food/add?tab=recipes')} />
         <ListRow icon={<IconFood size={18} />} iconTone="food" title="Küche und Ernährung" detail={kitchenSet ? undefined : 'Einrichten'} onClick={() => go('/more/kitchen')} />
         <ListRow icon={<IconTimer size={18} />} iconTone="protein" title="Cardio" onClick={() => go('/train/cardio')} />

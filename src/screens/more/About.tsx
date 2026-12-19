@@ -15,7 +15,7 @@ export default function About() {
   return (
     <Screen back title="Info">
       <Card>
-        <p className="text-lg font-bold">Fittrack {__APP_VERSION__}</p>
+        <p className="text-lg font-bold">Balance {__APP_VERSION__}</p>
         <p className="mt-1 text-[15px] text-ink-2">Ein privates Logbuch für Essen, Training und Gewicht. Kein Konto, kein Server: Alle Daten bleiben in dieser App auf diesem iPhone.</p>
       </Card>
 

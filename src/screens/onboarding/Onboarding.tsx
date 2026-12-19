@@ -16,7 +16,7 @@ import { ageOn, localDay } from '../../lib/dates'
 import { ACTIVITY_LEVELS, GOALS, type TargetInputs } from '../../lib/nutrition'
 import { validateAbout, type AboutDraft } from '../../lib/validate'
 import { buildInputs, completeOnboarding, saveProfileAndTargets, type AboutYou } from '../../store/profile'
-import { IconCamera, IconCheck, IconChevronDown, IconChevronLeft, IconHeart, IconLock, IconPhone, IconPlus, IconRepeat, IconShare, IconShield, IconTrendDown, IconTrendFlat, IconTrendUp, IconWifiOff, IconZap } from '../../ui/icons'
+import { IconCamera, IconCart, IconCheck, IconChevronDown, IconChevronLeft, IconFood, IconHeart, IconPhone, IconPlus, IconRepeat, IconScale, IconShare, IconShield, IconTrain, IconTrendDown, IconTrendFlat, IconTrendUp } from '../../ui/icons'
 import { Button, cx, Dots, Field, Group, IconButton, IconTile, ListRow, Notice, NumberInput, Segmented, Spinner, TextInput } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { TargetsEditor } from '../shared/TargetsEditor'
@@ -41,12 +41,12 @@ function InstallCard() {
         </>
       ),
     },
-    { icon: <IconPhone size={18} />, text: <>Fittrack über das neue Symbol öffnen und dort starten.</> },
+    { icon: <IconPhone size={18} />, text: <>Balance über das neue Symbol öffnen und dort starten.</> },
   ]
   return (
     <div className="relative flex min-h-dvh flex-col justify-center px-5 pb-10 pt-[env(safe-area-inset-top)]">
       <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" className="mx-auto size-20 rounded-[22px] shadow-float" />
-      <h1 className="mt-6 text-center text-title">Fittrack installieren</h1>
+      <h1 className="mt-6 text-center text-title">Balance installieren</h1>
       <p className="mt-2 text-center text-[16px] text-ink-2">Sie läuft vom Home-Bildschirm wie jede andere App.</p>
       <div className="card mx-auto mt-8 w-full max-w-sm space-y-4 p-5">
         {steps.map((s, i) => (
@@ -64,9 +64,10 @@ function InstallCard() {
 }
 
 const FEATURES = [
-  { icon: <IconLock size={18} />, tone: 'brand' as const, title: 'Privat', text: 'Kein Konto. Alles bleibt auf diesem iPhone.' },
-  { icon: <IconWifiOff size={18} />, tone: 'protein' as const, title: 'Offline', text: 'Funktioniert im Gym und im Supermarkt ohne Netz.' },
-  { icon: <IconZap size={18} />, tone: 'amber' as const, title: 'Schnell', text: 'Mahlzeiten mit einem Tipp wiederholen, Sätze starten mit den Werten vom letzten Mal.' },
+  { icon: <IconFood size={18} />, tone: 'food' as const, title: 'Essen und Kalorien festhalten' },
+  { icon: <IconTrain size={18} />, tone: 'brand' as const, title: 'Training planen und Sätze loggen' },
+  { icon: <IconScale size={18} />, tone: 'protein' as const, title: 'Gewicht und Fortschritt verfolgen' },
+  { icon: <IconCart size={18} />, tone: 'amber' as const, title: 'Vorrat, Kochen und Einkauf planen' },
 ]
 
 const GOAL_ICON: Record<GoalType, { icon: typeof IconTrendUp; tone: 'brand' | 'protein' | 'food' }> = {
@@ -210,8 +211,8 @@ export default function Onboarding() {
   return (
     <div className="relative mx-auto min-h-dvh max-w-xl px-4 pb-32 pt-[env(safe-area-inset-top)]">
       <div className="flex min-h-14 items-center">
-        {step > 0 ? (
-          <IconButton label="Zurück" onClick={() => setStep(step - 1)}>
+        {step > 0 || import.meta.env.VITE_DEMO === '1' ? (
+          <IconButton label="Zurück" onClick={() => (step > 0 ? setStep(step - 1) : navigate('/more'))}>
             <IconChevronLeft />
           </IconButton>
         ) : (
@@ -225,29 +226,22 @@ export default function Onboarding() {
 
       {step === 0 && (
         <section className="pt-4">
-          <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" className="animate-pop size-[72px] rounded-[20px] shadow-float" />
-          <h1 className="mt-6 text-[40px] font-bold leading-none tracking-[-0.035em]">Fittrack</h1>
-          <p className="mt-3 text-[19px] leading-snug text-ink-2">Dein privates Logbuch für Essen, Training und Gewicht.</p>
+          <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" className="animate-pop mx-auto size-[72px] rounded-[20px] shadow-float" />
+          <h1 style={{ fontFamily: "'Unbounded', var(--font-sans)" }} className="mt-6 text-center text-[38px] font-semibold uppercase leading-none tracking-[0.06em]">Balance</h1>
+          <p className="mt-3 text-center text-[19px] leading-snug text-ink-2">Consistency is not based on your willpower, it is based on your system. This app gives you exactly that system.</p>
 
-          <div className="mt-8 space-y-4">
+          <div className="mx-auto mt-8 w-fit space-y-3.5">
             {FEATURES.map((f, i) => (
-              <div key={f.title} className="animate-rise flex items-start gap-3.5" style={{ '--i': i + 1 } as CSSProperties}>
+              <div key={f.title} className="animate-rise flex items-center gap-3.5" style={{ '--i': i + 1 } as CSSProperties}>
                 <IconTile tone={f.tone} size={38}>
                   {f.icon}
                 </IconTile>
-                <div>
-                  <p className="text-[16px] font-semibold">{f.title}</p>
-                  <p className="text-[15px] text-ink-2">{f.text}</p>
-                </div>
+                <p className="text-[16px] font-semibold">{f.title}</p>
               </div>
             ))}
           </div>
 
-          {!isStandalone() && (
-            <Notice className="mt-7">Auf dem Home-Bildschirm installiert sind deine Daten vor dem Aufräumen des Browsers geschützt. Auf dem iPhone: in Safari öffnen, dann Teilen → Zum Home-Bildschirm.</Notice>
-          )}
-
-          <div className="card mt-4 p-4">
+          <div className="card mt-8 p-4">
             <button type="button" className="flex w-full items-center justify-between text-left" onClick={() => setNoticeOpen(!noticeOpen)} aria-expanded={noticeOpen}>
               <span className="text-[15px] font-semibold">Gesundheitshinweis</span>
               <IconChevronDown size={18} className={cx('text-ink-2 transition-transform duration-300', noticeOpen && 'rotate-180')} />
@@ -275,10 +269,10 @@ export default function Onboarding() {
         <section className="space-y-5 pt-2">
           <div>
             <h1 className="text-title">Über dich</h1>
-            <p className="mt-1.5 text-[16px] text-ink-2">Daraus berechnet die App deinen Energiebedarf.</p>
+            <p className="mt-1.5 text-[16px] text-ink-2">Daraus berechnet die App deinen Kalorienbedarf.</p>
           </div>
           <div className="card space-y-5 p-4">
-            <Field group label="Geschlecht" hint="Die Formel unterscheidet sich für Männer und Frauen." error={showErrors && check.errors.sex}>
+            <Field group label="Geschlecht" error={showErrors && check.errors.sex}>
               <Segmented
                 value={about.sex ?? ('' as Sex)}
                 options={[
@@ -299,7 +293,7 @@ export default function Onboarding() {
                 <NumberInput value={about.weightKg} unit="kg" ariaLabel="Gewicht" onChange={(weightKg) => setAbout({ ...about, weightKg })} />
               </Field>
             </div>
-            <Field label="Körperfett (optional)" hint="Ermöglicht die Formel mit fettfreier Masse." error={showErrors && check.errors.bodyFatPct}>
+            <Field label="Körperfett (optional)" error={showErrors && check.errors.bodyFatPct}>
               <NumberInput value={about.bodyFatPct} unit="%" ariaLabel="Körperfett" onChange={(bodyFatPct) => setAbout({ ...about, bodyFatPct })} />
             </Field>
           </div>
@@ -382,7 +376,7 @@ export default function Onboarding() {
         <section className="space-y-4 pt-2">
           <div>
             <h1 className="text-title">Deine Ziele</h1>
-            <p className="mt-1.5 text-[16px] text-ink-2">Jede Zahl lässt sich ändern, jetzt oder später.</p>
+            <p className="mt-1.5 text-[16px] text-ink-2">Jederzeit änderbar.</p>
           </div>
           <TargetsEditor
             inputs={inputs}
@@ -416,7 +410,7 @@ export default function Onboarding() {
             <h1 className="text-title">Deine erste Woche</h1>
             <p className="mt-1.5 text-[16px] text-ink-2">So übernehmen, neu mischen für andere Übungen oder später unter Training anpassen.</p>
           </div>
-          {draft.plan ? <PlanPreview plan={draft.plan} exercises={draft.exercises} /> : <Spinner />}
+          {draft.plan ? <PlanPreview plan={draft.plan} exercises={draft.exercises} fix={draft.fix} onFix={(f) => draft.setAnswers(f.answers)} /> : <Spinner />}
         </section>
       )}
 

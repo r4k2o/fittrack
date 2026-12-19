@@ -69,7 +69,7 @@ export default function Backup() {
     setBusy('csv')
     try {
       const files = await exportCsv()
-      await shareFiles(files, 'Fittrack CSV-Export')
+      await shareFiles(files, 'Balance CSV-Export')
     } finally {
       setBusy(null)
     }

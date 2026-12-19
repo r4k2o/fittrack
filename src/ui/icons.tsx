@@ -275,3 +275,6 @@ export const IconShareUp = make(<path d="M12 3v12M8 7l4-4 4 4M5 13v6a2 2 0 0 0 2
 export const IconMic = make(<path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />)
 export const IconPot = make(<path d="M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-6zM2 10h2M20 10h2M9 6.5c0-1 1-1.5 1-2.5M13 6.5c0-1 1-1.5 1-2.5" />)
 export const IconHeartFill = make(<path d="M12 20s-7-4.4-9.2-9A5 5 0 0 1 12 6.2 5 5 0 0 1 21.2 11C19 15.6 12 20 12 20z" fill="currentColor" />)
+export const IconSpeaker = make(<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4v-5zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />)
+export const IconSpeakerOff = make(<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4v-5zM16 9.5l5 5M21 9.5l-5 5" />)
+export const IconSend = make(<path d="M12 19V5M6 11l6-6 6 6" />)

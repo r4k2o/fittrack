@@ -110,14 +110,11 @@ function ReviewHero() {
 
   return (
     <section className="card animate-rise mb-4 !p-4">
-      <div className="flex items-start gap-3">
+      <div className="flex items-center gap-3">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] text-white [background:var(--coral-base)]">
           <IconCalendar size={22} />
         </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[17px] font-semibold">Wochenrückblick am {REVIEW_DAY_NAME}</p>
-          <p className="text-[15px] text-ink-2">{plannedText ? `Nächste Woche geplant: ${plannedText}` : 'Dann trägst du die Woche ein und planst die nächste.'}</p>
-        </div>
+        <p className="min-w-0 flex-1 text-[17px] font-semibold">Weekly Summary – {REVIEW_DAY_NAME}</p>
       </div>
       <div className="mt-3 flex gap-2">
         <Button size="sm" variant="secondary" className="flex-1" onClick={() => navigate('/train/week')}>
