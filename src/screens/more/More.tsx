@@ -68,6 +68,11 @@ export default function More() {
       </button>
 
       <SectionTitle>Ziele und Plan</SectionTitle>
+      {import.meta.env.VITE_DEMO === '1' && (
+        <Group>
+          <ListRow icon={<IconInfo size={18} />} title="Onboarding ansehen" onClick={() => go('/welcome')} />
+        </Group>
+      )}
       <Group>
         <ListRow icon={<IconTarget size={18} />} iconTone="brand" title="Kalorien und Makros" onClick={() => go('/more/targets')} />
         <ListRow icon={<IconUser size={18} />} iconTone="indigo" title="Profil und Ziel" onClick={() => go('/more/profile')} />

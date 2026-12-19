@@ -211,8 +211,8 @@ export default function Onboarding() {
   return (
     <div className="relative mx-auto min-h-dvh max-w-xl px-4 pb-32 pt-[env(safe-area-inset-top)]">
       <div className="flex min-h-14 items-center">
-        {step > 0 ? (
-          <IconButton label="Zurück" onClick={() => setStep(step - 1)}>
+        {step > 0 || import.meta.env.VITE_DEMO === '1' ? (
+          <IconButton label="Zurück" onClick={() => (step > 0 ? setStep(step - 1) : navigate('/more'))}>
             <IconChevronLeft />
           </IconButton>
         ) : (

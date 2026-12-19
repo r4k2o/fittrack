@@ -137,7 +137,8 @@ function Root() {
   if (onboardingDone === undefined) return <Splash />
   const onWelcome = pathname.startsWith('/welcome')
   if (!onboardingDone && !onWelcome) return <Navigate to="/welcome" replace />
-  if (onboardingDone && onWelcome) return <Navigate to="/today" replace />
+  // The preview build keeps the welcome screens reachable (More → Onboarding ansehen).
+  if (onboardingDone && onWelcome && import.meta.env.VITE_DEMO !== '1') return <Navigate to="/today" replace />
   const showTabs = onboardingDone && !NO_TABS.some((r) => r.test(pathname))
   return (
     <>

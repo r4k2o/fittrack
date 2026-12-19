@@ -10,8 +10,13 @@ registerSW({ immediate: true })
 // WebKit grants it by heuristics, one of which is being opened from the Home Screen.
 void navigator.storage?.persist?.()
 
-createRoot(document.getElementById('root') as HTMLElement).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+const render = () =>
+  createRoot(document.getElementById('root') as HTMLElement).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+
+// The preview build fills the app with sample history first; the real build has no such module.
+if (import.meta.env.VITE_DEMO === '1') void import('./demo/seedDemo').then((m) => m.seedDemo()).finally(render)
+else render()
