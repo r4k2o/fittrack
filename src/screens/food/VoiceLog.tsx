@@ -17,24 +17,9 @@ import { deleteEntries, logFood, MEAL_LABEL, MEALS, mealForNow } from '../../sto
 import { IconMic, IconTrash } from '../../ui/icons'
 import { Button, cx, IconButton, Notice, NumberInput, Screen, Segmented, Spinner, StickyFooter } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
+import { speechApi, type Recognition } from '../../ui/speech'
 import { useToast } from '../../ui/toast'
 import { FoodSearchSheet } from './FoodSearchSheet'
-
-type Recognition = {
-  lang: string
-  interimResults: boolean
-  continuous: boolean
-  start: () => void
-  stop: () => void
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null
-  onend: (() => void) | null
-  onerror: ((e: { error: string }) => void) | null
-}
-
-function speechApi(): (new () => Recognition) | null {
-  const w = window as unknown as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition }
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null
-}
 
 interface Row {
   key: number

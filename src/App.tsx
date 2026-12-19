@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { createHashRouter, Navigate, NavLink, Outlet, RouterProvider, useLocation } from 'react-router-dom'
+import { createHashRouter, Navigate, NavLink, Outlet, RouterProvider, useLocation, useNavigate } from 'react-router-dom'
 import { useBackupDue, useRestockCount, useSetting, useToday } from './hooks'
 import Onboarding from './screens/onboarding/Onboarding'
 import Today from './screens/Today'
@@ -22,6 +22,7 @@ import { getSetting, setSetting } from './store/settings'
 import { IconFood, IconMore, IconProgress, IconToday, IconTrain } from './ui/icons'
 import { cx, Spinner } from './ui/kit'
 import { haptic } from './ui/motion'
+import { Orb } from './ui/Orb'
 import { ToastProvider } from './ui/toast'
 
 // Heavier screens load on first use: the barcode decoder, charts and zip handling.
@@ -52,6 +53,8 @@ const KitchenSettings = lazy(() => import('./screens/food/cook/KitchenProfileFor
 const VoiceLog = lazy(() => import('./screens/food/VoiceLog'))
 const WeekReview = lazy(() => import('./screens/progress/WeekReview'))
 const TrainWeekPlan = lazy(() => import('./screens/train/WeekPlan'))
+const Assistant = lazy(() => import('./screens/Assistant'))
+const CalendarSettings = lazy(() => import('./screens/more/CalendarSettings'))
 
 const TABS = [
   { to: '/today', label: 'Heute', Icon: IconToday },
@@ -61,8 +64,10 @@ const TABS = [
   { to: '/more', label: 'Mehr', Icon: IconMore },
 ] as const
 
+const TAB_ROOTS: string[] = TABS.map((t) => t.to)
+
 /** Full-screen flows hide the tab bar. */
-const NO_TABS = [/^\/welcome/, /^\/food\/scan/, /^\/train\/session\//, /^\/train\/plan\/new/, /^\/food\/recipe\//, /^\/train\/cardio\/./, /^\/progress\/photos\/new/, /^\/food\/photo/, /^\/food\/receipt/, /^\/food\/voice/, /^\/progress\/review/]
+const NO_TABS = [/^\/welcome/, /^\/food\/scan/, /^\/train\/session\//, /^\/train\/plan\/new/, /^\/food\/recipe\//, /^\/train\/cardio\/./, /^\/progress\/photos\/new/, /^\/food\/photo/, /^\/food\/receipt/, /^\/food\/voice/, /^\/progress\/review/, /^\/assistant/]
 
 function TabBar() {
   const backupDue = useBackupDue()
@@ -97,6 +102,24 @@ function TabBar() {
         ))}
       </div>
     </nav>
+  )
+}
+
+/** The assistant's glowing dot, floating above the tab bar on the five main screens. */
+function AssistantButton() {
+  const navigate = useNavigate()
+  return (
+    <button
+      type="button"
+      aria-label="Assistent"
+      onClick={() => {
+        haptic()
+        navigate('/assistant')
+      }}
+      className="press orb-halo animate-pop fixed right-5 z-30 rounded-full bottom-[calc(max(env(safe-area-inset-bottom),0.75rem)+5rem)]"
+    >
+      <Orb size={56} />
+    </button>
   )
 }
 
@@ -149,6 +172,7 @@ function Root() {
         </div>
       </Suspense>
       {showTabs && <TabBar />}
+      {showTabs && TAB_ROOTS.includes(pathname) && <AssistantButton />}
     </>
   )
 }
@@ -204,6 +228,8 @@ const router = createHashRouter([
       { path: 'more/health', element: <HealthImport /> },
       { path: 'more/ai', element: <AiSettings /> },
       { path: 'more/kitchen', element: <KitchenSettings /> },
+      { path: 'more/calendar', element: <CalendarSettings /> },
+      { path: 'assistant', element: <Assistant /> },
       { path: '*', element: <Navigate to="/today" replace /> },
     ],
   },

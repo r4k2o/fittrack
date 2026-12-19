@@ -52,7 +52,7 @@ export default function AiSettings() {
         </div>
         <p className="mt-3 text-[15px] text-ink-2">
           Das Modell liest Essensfotos und Kassenbons, versteht gesprochene Mahlzeiten und schlägt Rezepte aus deinem Vorrat vor. Kalorien und Nährwerte rechnet immer die App aus deinen
-          Lebensmitteln, und nichts wird ohne deine Bestätigung eingetragen. Beim Gewicht auf Fotos lagen Modelle in einer Studie von 2025 um 40 % und mehr daneben: wiege, was wichtig ist.
+          Lebensmitteln. Der Assistent trägt direkt ein und zeigt jede Änderung mit „Rückgängig“. Beim Gewicht auf Fotos lagen Modelle in einer Studie von 2025 um 40 % und mehr daneben: wiege, was wichtig ist.
         </p>
       </Card>
 

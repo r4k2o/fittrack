@@ -88,6 +88,10 @@ export interface SettingsMap {
   scheduledPlan: { planId: string; from: string } | null
   /** Weekly reviews the user filled in, by the Monday of the week reviewed. */
   weekCheckins: Record<string, WeekCheckin>
+  /** Planned start time of a workout, by date: "18:00". */
+  workoutTimes: Record<string, string>
+  /** The Shortcut that writes workouts into the iPhone calendar; null until set up. */
+  calendarShortcut: { name: string; on: boolean } | null
 }
 
 export const SETTING_DEFAULTS: SettingsMap = {
@@ -127,6 +131,8 @@ export const SETTING_DEFAULTS: SettingsMap = {
   cooking: null,
   scheduledPlan: null,
   weekCheckins: {},
+  workoutTimes: {},
+  calendarShortcut: null,
 }
 
 /** Keys that never go into a backup file (secrets and per-device state). */
