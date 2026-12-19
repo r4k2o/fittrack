@@ -23,6 +23,7 @@ import { IconFood, IconMore, IconProgress, IconToday, IconTrain } from './ui/ico
 import { cx, Spinner } from './ui/kit'
 import { haptic } from './ui/motion'
 import { Orb } from './ui/Orb'
+import { unlockSpeech } from './ui/speech'
 import { ToastProvider } from './ui/toast'
 
 // Heavier screens load on first use: the barcode decoder, charts and zip handling.
@@ -114,6 +115,8 @@ function AssistantButton() {
       aria-label="Assistent"
       onClick={() => {
         haptic()
+        // iOS lets the page speak later only if speaking began inside a tap: this one.
+        unlockSpeech()
         navigate('/assistant')
       }}
       className="press orb-halo animate-pop fixed right-5 z-30 rounded-full bottom-[calc(max(env(safe-area-inset-bottom),0.75rem)+5rem)]"

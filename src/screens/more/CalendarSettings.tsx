@@ -10,7 +10,7 @@ import { DEFAULT_SHORTCUT_NAME, shortcutUrl } from '../../lib/assistant'
 import { testOps, upcomingCalendar } from '../../store/assistant'
 import { setSetting } from '../../store/settings'
 import { IconCalendar } from '../../ui/icons'
-import { Button, Card, Field, IconTile, Notice, Screen, SectionTitle, TextInput, Toggle } from '../../ui/kit'
+import { Button, Card, Field, IconTile, Notice, Screen, SectionTitle, Segmented, TextInput, Toggle } from '../../ui/kit'
 
 function Step({ n, children }: { n: number; children: ReactNode }) {
   return (
@@ -28,6 +28,7 @@ export default function CalendarSettings() {
   const [draft, setName] = useState<string | null>(null)
   const name = draft ?? saved?.name ?? DEFAULT_SHORTCUT_NAME
   const on = saved?.on ?? false
+  const buffer = useSetting('calendarBufferMin') ?? 30
   // Times set before the calendar was on never reached it: they can be sent now.
   const waiting = useLiveQuery(() => upcomingCalendar(), [saved])
   const shortcutName = name.trim() || DEFAULT_SHORTCUT_NAME
@@ -61,9 +62,15 @@ export default function CalendarSettings() {
       </Card>
       {on && waiting && waiting.length > 0 && (
         <Button block className="mt-3" onClick={() => (window.location.href = shortcutUrl(shortcutName, waiting))}>
-          {waiting.length === 1 ? 'Geplantes Training eintragen' : `${waiting.length} geplante Trainings eintragen`}
+          {waiting.length === 1 ? 'Geplantes Training neu eintragen' : `${waiting.length} geplante Trainings neu eintragen`}
         </Button>
       )}
+
+      <div className="mt-3">
+        <Field label="Puffer nach dem Training" hint={`Für Hin- und Rückweg und Duschen: ein 45-Minuten-Training steht ${45 + buffer} Minuten im Kalender.`}>
+          <Segmented value={buffer} onChange={(v) => void setSetting('calendarBufferMin', v)} options={[0, 15, 30, 45, 60].map((m) => ({ value: m, label: m ? `${m} Min` : 'Keiner' }))} />
+        </Field>
+      </div>
 
       <div className="mt-3">
         <Field label="Name des Kurzbefehls" hint="Genau so, wie er in der Kurzbefehle-App heißt">
@@ -101,11 +108,21 @@ export default function CalendarSettings() {
             <B>Wörterbuchwert abrufen</B>: Wert für <B>action</B> im Wiederholungsobjekt. Dann <B>Wenn</B> der Wert <B>ist upsert</B>:
           </Step>
           <Step n={6}>
-            Darin je ein <B>Wörterbuchwert abrufen</B> für <B>title</B>, <B>start</B> und <B>end</B>, dann <B>Neues Ereignis hinzufügen</B>: Titel, Beginn und Ende aus diesen Werten, deinen Kalender
-            wählen und bei <B>Notizen</B> den Wert von <B>id</B> eintragen.
+            Darin je ein <B>Wörterbuchwert abrufen</B> für <B>title</B>, <B>start</B> und <B>end</B>, dann <B>Neues Ereignis hinzufügen</B>: Titel, Beginn und Ende aus diesen Werten, bei{' '}
+            <B>Kalender</B> deinen Trainings-Kalender wählen (siehe Farbe unten) und bei <B>Notizen</B> den Wert von <B>id</B> eintragen.
           </Step>
           <Step n={7}>Fertig. Tippe oben auf „Test anlegen“. Beim ersten Mal fragt das iPhone, ob der Kurzbefehl den Kalender nutzen darf: Immer erlauben.</Step>
         </ol>
+      </Card>
+      <SectionTitle>Farbe</SectionTitle>
+      <Card>
+        <p className="text-[15px] leading-snug text-ink-2">
+          Auf dem iPhone kommt die Farbe eines Termins von seinem Kalender. Damit deine Trainings grün sind, wähle im Kurzbefehl bei <B>Neues Ereignis hinzufügen</B> → <B>Kalender</B> deinen grünen
+          Trainings-Kalender.
+        </p>
+        <p className="mt-2 text-[15px] leading-snug text-ink-2">
+          Noch keinen? In der App <B>Kalender</B> unten auf <B>Kalender</B> tippen, <B>Kalender hinzufügen</B>, Name <B>Training</B>, Farbe <B>Grün</B>. Danach oben „Geplante Trainings neu eintragen“.
+        </p>
       </Card>
       <Notice className="mt-3">
         Jeder Termin hat eine Kennung wie <span className="font-mono text-[13px]">balance-2026-12-21</span> in den Notizen. Daran findet der Kurzbefehl ihn beim Verschieben wieder: diese Zeile im Termin

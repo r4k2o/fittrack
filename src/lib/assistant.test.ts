@@ -73,6 +73,7 @@ describe('calendar', () => {
   it('builds the event from start time and minutes, across midnight too', () => {
     expect(workoutEvent('2026-12-21', '18:00', 75, 'Oberkörper A')).toEqual({ id: 'balance-2026-12-21', action: 'upsert', title: 'Training: Oberkörper A', start: '2026-12-21 18:00', end: '2026-12-21 19:15' })
     expect(workoutEvent('2026-12-21', '23:30', 60, 'Spät').end).toBe('2026-12-22 00:30')
+    expect(workoutEvent('2026-12-21', '18:00', 45, 'Arme', 30).end).toBe('2026-12-21 19:15')
   })
 
   it('passes the changes to the named Shortcut as JSON text', () => {

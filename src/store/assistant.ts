@@ -123,11 +123,12 @@ async function findWorkout(date: string, today: string) {
 /** What the calendar should hold for these dates now: the workout at its time, or nothing. */
 export async function calendarOps(dates: readonly string[], today = localDay()): Promise<CalendarOp[]> {
   const times = await getSetting('workoutTimes')
+  const buffer = await getSetting('calendarBufferMin')
   const ops: CalendarOp[] = []
   for (const date of [...new Set(dates)].sort()) {
     const w = await findWorkout(date, today)
     const time = times[date]
-    ops.push(w && time ? workoutEvent(date, time, w.minutes, w.day.name) : { id: eventId(date), action: 'delete' })
+    ops.push(w && time ? workoutEvent(date, time, w.minutes, w.day.name, buffer) : { id: eventId(date), action: 'delete' })
   }
   return ops
 }
@@ -435,4 +436,24 @@ export async function syncCalendar(ops: readonly CalendarOp[]): Promise<boolean>
 /** A test event tomorrow at 18:00, to check the Shortcut end to end. */
 export function testOps(today = localDay()): CalendarOp[] {
   return [{ ...workoutEvent(addDays(today, 1), '18:00', 15, 'Balance-Test'), id: 'balance-test' }]
+}
+
+/**
+ * After a plan day is removed elsewhere (the plan editor): its coming times are dropped
+ * and their events deleted. `restore` puts both back for the editor's undo.
+ */
+export async function forgetDayTimes(weekday: number, today = localDay()): Promise<{ ops: CalendarOp[]; restore: () => Promise<CalendarOp[]> }> {
+  const monday = weekStart(today)
+  const before = await getSetting('workoutTimes')
+  const dates = [addDays(monday, weekday), addDays(monday, weekday + 7)].filter((d) => d >= today && before[d])
+  if (!dates.length) return { ops: [], restore: async () => [] }
+  await setSetting('workoutTimes', without({ ...before }, ...dates))
+  return {
+    ops: await calendarOps(dates, today),
+    restore: async () => {
+      const now = await getSetting('workoutTimes')
+      await setSetting('workoutTimes', { ...now, ...Object.fromEntries(dates.map((d) => [d, before[d]])) })
+      return calendarOps(dates, today)
+    },
+  }
 }

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import library from '../data/exercises.json'
 import { db } from '../db'
 import { generatePlan, type PlannerExercise } from '../lib/planner'
-import { assistantContext, runAction, upcomingCalendar } from './assistant'
+import { assistantContext, forgetDayTimes, runAction, upcomingCalendar } from './assistant'
 import { activePlan, saveGeneratedPlan, type PlanBundle } from './plans'
 import { getSetting, setSetting } from './settings'
 import { seedExercises } from './seed'
@@ -34,6 +34,23 @@ describe('workout times', () => {
     expect((await getSetting('workoutTimes'))[MON]).toBe('18:30')
     expect(await r.undo!()).toEqual([{ id: 'balance-2026-12-21', action: 'delete' }])
     expect(await getSetting('workoutTimes')).toEqual({})
+  })
+
+  it('adds the buffer after the workout to the event', async () => {
+    const r = await runAction({ type: 'set_workout_time', date: MON, time: '18:00' }, TODAY)
+    expect(r.ops[0]).toMatchObject({ start: '2026-12-21 18:00', end: '2026-12-21 19:30' })
+    await setSetting('calendarBufferMin', 0)
+    expect((await runAction({ type: 'set_workout_time', date: MON, time: '18:00' }, TODAY)).ops[0]).toMatchObject({ end: '2026-12-21 19:00' })
+  })
+
+  it('drops the coming times of a day removed in the editor, and brings them back', async () => {
+    await runAction({ type: 'set_workout_time', date: MON, time: '18:00' }, TODAY)
+    await runAction({ type: 'set_workout_time', date: '2026-12-22', time: '07:00' }, TODAY)
+    const f = await forgetDayTimes(0, TODAY)
+    expect(f.ops).toEqual([{ id: 'balance-2026-12-21', action: 'delete' }])
+    expect(await getSetting('workoutTimes')).toEqual({ '2026-12-22': '07:00' })
+    expect((await f.restore())[0]).toMatchObject({ action: 'upsert', start: '2026-12-21 18:00' })
+    expect((await getSetting('workoutTimes'))[MON]).toBe('18:00')
   })
 
   it('sends a time again even when it is already saved', async () => {
@@ -98,7 +115,7 @@ describe('building the plan', () => {
     expect(day.name).toBe('Arme')
     expect(day.exercises.length).toBeGreaterThan(2)
     expect((await plan()).plan.answers).toMatchObject({ weekdays: [0, 1, 3, 4, 5], dayMinutes: [60, 60, 60, 60, 45] })
-    expect(r.ops).toEqual([expect.objectContaining({ id: 'balance-2026-12-26', title: 'Training: Arme', start: '2026-12-26 10:00', end: '2026-12-26 10:45' })])
+    expect(r.ops).toEqual([expect.objectContaining({ id: 'balance-2026-12-26', title: 'Training: Arme', start: '2026-12-26 10:00', end: '2026-12-26 11:15' })])
     await r.undo!()
     expect(await weekdays()).toEqual([0, 1, 3, 4])
     expect(await getSetting('workoutTimes')).toEqual({})

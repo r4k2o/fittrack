@@ -10,6 +10,9 @@ export type Recognition = {
   stop: () => void
   abort?: () => void
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null
+  onstart?: (() => void) | null
+  /** The microphone delivers audio (not in every browser). */
+  onaudiostart?: (() => void) | null
   onend: (() => void) | null
   onerror: ((e: { error: string }) => void) | null
 }
@@ -59,6 +62,17 @@ export function speak(text: string, onEnd?: () => void) {
   }
   u.onend = end
   u.onerror = end
+  // A voice that never starts (iOS before the first tap) would leave the caller waiting.
+  let started = false
+  u.onstart = () => {
+    started = true
+  }
+  setTimeout(() => {
+    if (!started) {
+      s.cancel()
+      end()
+    }
+  }, 2500)
   s.speak(u)
 }
 

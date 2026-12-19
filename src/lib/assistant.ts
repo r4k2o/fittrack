@@ -142,10 +142,13 @@ export interface CalendarOp {
 
 export const eventId = (date: string): string => `balance-${date}`
 
-/** The event for a workout on a date: from its start time for its planned minutes. */
-export function workoutEvent(date: string, time: string, minutes: number, name: string): CalendarOp {
+/**
+ * The event for a workout on a date: from its start time for its planned minutes, plus a
+ * buffer for the way there, back and the shower, so the calendar shows when you are free again.
+ */
+export function workoutEvent(date: string, time: string, minutes: number, name: string, bufferMin = 0): CalendarOp {
   const [h, m] = time.split(':').map(Number)
-  const endMin = h * 60 + m + minutes
+  const endMin = h * 60 + m + minutes + bufferMin
   const endDate = endMin >= 24 * 60 ? addDays(date, 1) : date
   const e = endMin % (24 * 60)
   const pad = (x: number) => String(x).padStart(2, '0')

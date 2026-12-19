@@ -15,7 +15,6 @@ import { IconAlert, IconCheck, IconKeyboard, IconMic, IconSend, IconSpeaker, Ico
 import { cx, IconButton, Notice, Screen, Spinner } from '../ui/kit'
 import { haptic } from '../ui/motion'
 import { Orb, type OrbState } from '../ui/Orb'
-import { chime, unlockChime } from '../ui/chime'
 import { canSpeak, speak, speechApi, stopSpeaking, unlockSpeech, type Recognition } from '../ui/speech'
 
 interface Result {
@@ -79,6 +78,8 @@ export default function Assistant() {
   const [voice, setVoice] = useState(() => localStorage.getItem(VOICE_KEY) !== 'off' && canSpeak())
   const [error, setError] = useState<string | null>(null)
   const [hint, setHint] = useState<string | null>(null)
+  /** The microphone really delivers audio: only then the screen turns green. */
+  const [recording, setRecording] = useState(false)
   /** The microphone opens again once the spoken answer ends. */
   const [followUp, setFollowUp] = useState<'listen' | 'calendar' | null>(null)
   const rec = useRef<Recognition | null>(null)
@@ -165,7 +166,11 @@ export default function Assistant() {
     const after = () => {
       if (!alive.current || turn.current !== my) return
       setPhase('idle')
-      if (!flushCalendar() && spoken && voice) listen()
+      if (flushCalendar() || !spoken || !voice) return
+      // iOS needs a moment to hand the audio from the speaker back to the microphone.
+      setTimeout(() => {
+        if (alive.current && turn.current === my) listen(true)
+      }, 600)
     }
     if (voice && say) {
       setFollowUp(ops.length ? 'calendar' : spoken ? 'listen' : null)
@@ -183,7 +188,7 @@ export default function Assistant() {
     return true
   }
 
-  const listen = () => {
+  const listen = (auto = false) => {
     if (!Api) {
       // No speech recognition here: the keyboard's microphone dictates into the field.
       setTyping(true)
@@ -195,21 +200,41 @@ export default function Assistant() {
     r.lang = 'de-AT'
     r.interimResults = true
     r.continuous = false
+    let gotAudio = false
+    let timer = 0
+    const watch = (ms: number, then: () => void) => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => rec.current === r && then(), ms)
+    }
+    const live = () => {
+      if (rec.current !== r || gotAudio) return
+      gotAudio = true
+      setRecording(true)
+      haptic()
+      // Silence after the microphone opened: stop instead of waiting forever.
+      watch(8000, () => r.stop())
+    }
+    // Without an audiostart event, the start event is the best sign there is.
+    if ('onaudiostart' in r) r.onaudiostart = live
+    else r.onstart = live
     r.onresult = (e) => {
       heardRef.current = Array.from(e.results, (res) => res[0]?.transcript ?? '').join(' ')
       setHeard(heardRef.current)
+      live()
+      watch(4000, () => r.stop())
     }
     r.onend = () => {
+      window.clearTimeout(timer)
       if (rec.current !== r) return
       rec.current = null
+      setRecording(false)
       if (!alive.current) return
-      chime('close')
       const said = heardRef.current
       heardRef.current = ''
       setHeard('')
       if (said.trim()) void send(said, true)
       else {
-        setHint('Nichts gehört. Tippe auf den Punkt und sprich los.')
+        setHint(gotAudio ? 'Nichts verstanden. Tippe auf den Punkt und sprich los.' : auto ? 'Tippe auf den Punkt, um weiterzusprechen.' : 'Das Mikrofon ist nicht angesprungen. Tippe nochmal auf den Punkt.')
         setPhase((p) => (p === 'listening' ? 'idle' : p))
       }
     }
@@ -221,19 +246,18 @@ export default function Assistant() {
     setHeard('')
     setError(null)
     setHint(null)
+    setRecording(false)
     setPhase('listening')
-    haptic()
-    chime('open')
-    // Start after the tone, so it is not heard as the first word.
-    setTimeout(() => {
-      if (rec.current !== r) return
-      try {
-        r.start()
-      } catch {
-        rec.current = null
-        setPhase('idle')
-      }
-    }, 220)
+    // Started right inside the tap: iOS refuses the microphone a moment later.
+    try {
+      r.start()
+    } catch {
+      rec.current = null
+      setPhase('idle')
+      return
+    }
+    // No audio within three seconds: the microphone never really started.
+    watch(3000, () => (r.abort ?? r.stop).call(r))
   }
 
   const tapOrb = () => {
@@ -249,8 +273,6 @@ export default function Assistant() {
       setPhase('idle')
       if (flushCalendar()) return
     }
-    if (voice) unlockSpeech()
-    unlockChime()
     listen()
   }
 
@@ -274,10 +296,11 @@ export default function Assistant() {
     undos.current.clear()
     setMessages([])
     setPhase('idle')
+    setRecording(false)
     setError(null)
   }
 
-  const talk = TALK[phase]
+  const talk = phase === 'listening' && !recording ? 'Mikrofon startet …' : TALK[phase]
 
   return (
     <Screen
@@ -317,7 +340,10 @@ export default function Assistant() {
           <p className="mt-1.5 max-w-xs text-[16px] text-ink-2">Essen und Gewicht eintragen, Trainings anlegen, verschieben oder den Plan umbauen, Übungen tauschen und Uhrzeiten in deinen Kalender legen.</p>
           <div className="mt-6 flex w-full flex-col gap-2">
             {EXAMPLES.map((ex) => (
-              <button key={ex} type="button" disabled={!cfg} onClick={() => void send(ex, false)} className="press rounded-full bg-fill px-4 py-2.5 text-[15px] text-ink-2 disabled:opacity-50">
+              <button key={ex} type="button" disabled={!cfg} onClick={() => {
+                  if (voice) unlockSpeech()
+                  void send(ex, false)
+                }} className="press rounded-full bg-fill px-4 py-2.5 text-[15px] text-ink-2 disabled:opacity-50">
                 „{ex}“
               </button>
             ))}
@@ -361,6 +387,8 @@ export default function Assistant() {
         <div ref={end} />
       </div>
 
+      {/* While the microphone records, the screen's edge glows green; it goes as soon as it stops. */}
+      <div aria-hidden className={cx('talk-glow pointer-events-none fixed inset-0 z-10 transition-opacity duration-300', recording ? 'opacity-100' : 'opacity-0')} />
       <div className="fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(env(safe-area-inset-bottom),1rem)] pt-8" style={{ background: 'linear-gradient(to top, var(--page) 62%, transparent)' }}>
         <div className="mx-auto max-w-xl">
           {typing ? (
@@ -368,6 +396,7 @@ export default function Assistant() {
               className="flex items-center gap-2"
               onSubmit={(e) => {
                 e.preventDefault()
+                if (voice) unlockSpeech()
                 void send(draft, false)
               }}
             >
@@ -397,15 +426,15 @@ export default function Assistant() {
                 aria-live="polite"
                 className={cx(
                   'mb-4 flex items-center gap-2 rounded-full px-4 py-2 text-[15px] font-semibold transition-colors duration-300',
-                  phase === 'listening' ? 'bg-[var(--carbs-track)] text-[var(--carbs)]' : 'bg-fill text-ink-2',
+                  recording ? 'bg-[var(--carbs)] text-white shadow-[0_8px_24px_-8px_var(--carbs)]' : 'bg-surface text-ink-2 shadow-[var(--shadow-card)]',
                 )}
               >
-                {phase === 'listening' ? (
+                {recording ? (
                   <span className="relative flex size-2.5">
-                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-[var(--carbs)] opacity-75" />
-                    <span className="relative inline-flex size-2.5 rounded-full bg-[var(--carbs)]" />
+                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-white opacity-75" />
+                    <span className="relative inline-flex size-2.5 rounded-full bg-white" />
                   </span>
-                ) : phase === 'busy' ? (
+                ) : phase === 'busy' || phase === 'listening' ? (
                   <Spinner className="size-4" />
                 ) : phase === 'speaking' ? (
                   <IconSpeaker size={18} />
@@ -419,7 +448,7 @@ export default function Assistant() {
                   <IconKeyboard size={20} />
                 </IconButton>
                 <div className="relative flex items-center justify-center">
-                  {phase === 'listening' && (
+                  {recording && (
                     <>
                       <span aria-hidden className="talk-ring absolute size-[84px] rounded-full" />
                       <span aria-hidden className="talk-ring absolute size-[84px] rounded-full [animation-delay:700ms]" />
@@ -431,14 +460,14 @@ export default function Assistant() {
                     disabled={!cfg || phase === 'busy'}
                     aria-pressed={phase === 'listening'}
                     aria-label={phase === 'listening' ? 'Fertig gesprochen' : phase === 'speaking' ? 'Unterbrechen' : 'Sprechen'}
-                    className={cx('press relative rounded-full transition-transform duration-300 disabled:opacity-60', phase === 'listening' && 'scale-110')}
+                    className={cx('press relative rounded-full transition-transform duration-300 disabled:opacity-60', recording && 'scale-110')}
                   >
                     <Orb size={84} state={phase} className="orb-halo rounded-full" />
                   </button>
                 </div>
                 <span className="size-11" />
               </div>
-              <p className="mt-2 h-4 text-[13px] text-ink-3">{phase === 'listening' ? 'Tippen, wenn du fertig bist' : phase === 'speaking' && followUp === 'listen' ? 'Danach höre ich wieder zu' : phase === 'speaking' && followUp === 'calendar' ? 'Danach öffne ich den Kalender' : ''}</p>
+              <p className="mt-2 h-4 text-[13px] text-ink-3">{recording ? 'Tippen, wenn du fertig bist' : phase === 'speaking' && followUp === 'listen' ? 'Danach höre ich wieder zu' : phase === 'speaking' && followUp === 'calendar' ? 'Danach öffne ich den Kalender' : ''}</p>
             </div>
           )}
         </div>
