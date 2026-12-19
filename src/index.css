@@ -117,12 +117,12 @@
   --indigo: #6366f1;
   --slate: #8e8e93;
 
-  --protein: #2a78d6;
-  --protein-track: #dce9fa;
-  --carbs: #eda100;
-  --carbs-track: #fcefcf;
-  --fat: #d55181;
-  --fat-track: #f9dce7;
+  --protein: #4c6ef5;
+  --protein-track: #e4e9fe;
+  --carbs: #f5a524;
+  --carbs-track: #fdf0d9;
+  --fat: #f0607e;
+  --fat-track: #fde3e8;
 
   --good: #0ca30c;
   --warn: #fab219;
@@ -213,12 +213,12 @@
     --train: #a78bfa;
     --body: #22d3ee;
 
-    --protein: #3987e5;
-    --protein-track: rgba(57, 135, 229, 0.22);
-    --carbs: #c98500;
-    --carbs-track: rgba(201, 133, 0, 0.26);
-    --fat: #d55181;
-    --fat-track: rgba(213, 81, 129, 0.26);
+    --protein: #6b8bff;
+    --protein-track: rgba(107, 139, 255, 0.18);
+    --carbs: #f7b538;
+    --carbs-track: rgba(247, 181, 56, 0.18);
+    --fat: #ff7a93;
+    --fat-track: rgba(255, 122, 147, 0.18);
 
     --warn-ink: #fcd34d;
     --warn-soft: rgba(250, 178, 25, 0.14);

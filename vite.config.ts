@@ -15,8 +15,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'Fittrack',
-        short_name: 'Fittrack',
+        name: 'Balance',
+        short_name: 'Balance',
         description: 'Ein privates Logbuch für Essen, Training und Gewicht. Deine Daten bleiben auf diesem iPhone.',
         lang: 'de',
         display: 'standalone', // standalone keeps the Home Screen exemption from Safari's 7-day data removal

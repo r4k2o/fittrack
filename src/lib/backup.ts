@@ -67,12 +67,12 @@ export function decodeBackup(bytes: Uint8Array, currentSchema: number): DecodeRe
     return { ok: false, errors: ['Das ist keine Zip-Datei. Wähle eine fittrack-backup-….zip.'] }
   }
   const rawManifest = entries['manifest.json']
-  if (!rawManifest) return { ok: false, errors: ['Kein manifest.json im Archiv, also kein Fittrack-Backup.'] }
+  if (!rawManifest) return { ok: false, errors: ['Kein manifest.json im Archiv, also kein Balance-Backup.'] }
 
   let manifest: BackupManifest
   try {
     const parsed = manifestSchema.safeParse(JSON.parse(strFromU8(rawManifest)))
-    if (!parsed.success) return { ok: false, errors: ['Das Manifest gehört zu keinem Fittrack-Backup.'] }
+    if (!parsed.success) return { ok: false, errors: ['Das Manifest gehört zu keinem Balance-Backup.'] }
     manifest = parsed.data
   } catch {
     return { ok: false, errors: ['Das Manifest ist kein gültiges JSON.'] }

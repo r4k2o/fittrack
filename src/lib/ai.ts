@@ -137,7 +137,7 @@ export function buildRequest(i: AiInput): AiRequest {
     url: base,
     init: {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${i.key}`, ...(i.provider === 'openrouter' ? { 'X-Title': 'Fittrack' } : {}) },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${i.key}`, ...(i.provider === 'openrouter' ? { 'X-Title': 'Balance' } : {}) },
       body: JSON.stringify({
         model: i.model,
         temperature: 0.2,
