@@ -725,6 +725,12 @@ input[type='range'] {
     transform: scale(1.35);
   }
 }
+/* rings in the logo's colours spreading from the dot while the microphone is open */
+.talk-ring {
+  background: conic-gradient(from 0deg, #1f6bff, #14c25a, #ff3348, #1f6bff);
+  filter: blur(6px);
+  animation: mic-ring 1.4s var(--ease-out) infinite;
+}
 /* the coloured halo around a floating orb */
 .orb-halo {
   box-shadow:
@@ -736,6 +742,7 @@ input[type='range'] {
 @media (prefers-reduced-motion: reduce) {
   /* endless motion would flicker at the shortened duration: hold it still instead */
   .mic-ring,
+  .talk-ring,
   .level-bar,
   .orb .orb-spin,
   .orb .orb-core {

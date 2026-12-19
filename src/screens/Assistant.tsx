@@ -8,12 +8,14 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { aiConfig } from '../adapters/vision'
+import { useSetting } from '../hooks'
 import type { CalendarOp, ChatTurn } from '../lib/assistant'
 import { askAssistant, runAction, syncCalendar } from '../store/assistant'
-import { IconAlert, IconCheck, IconKeyboard, IconSend, IconSpeaker, IconSpeakerOff } from '../ui/icons'
+import { IconAlert, IconCheck, IconKeyboard, IconMic, IconSend, IconSpeaker, IconSpeakerOff } from '../ui/icons'
 import { cx, IconButton, Notice, Screen, Spinner } from '../ui/kit'
 import { haptic } from '../ui/motion'
 import { Orb, type OrbState } from '../ui/Orb'
+import { chime, unlockChime } from '../ui/chime'
 import { canSpeak, speak, speechApi, stopSpeaking, unlockSpeech, type Recognition } from '../ui/speech'
 
 interface Result {
@@ -31,7 +33,15 @@ interface Message {
   results?: Result[]
 }
 
-const EXAMPLES = ['Zum Frühstück zwei Eier und ein Vollkornbrot', 'Ich trainiere morgen um 18 Uhr', 'Verschieb das nächste Training um einen Tag', 'Ich wiege heute 82,4 kg']
+const EXAMPLES = ['Zum Frühstück zwei Eier und ein Vollkornbrot', 'Ich trainiere morgen um 18 Uhr', 'Mach mir Samstag ein Armtraining, 45 Minuten', 'Ab nächster Woche nur noch Montag, Mittwoch und Freitag', 'Tausch die Kniebeugen gegen etwas Knieschonendes']
+
+/** What the user may do now, in one line above the dot. */
+const TALK: Record<OrbState, string> = {
+  idle: 'Tippe auf den Punkt, um zu sprechen',
+  listening: 'Ich höre zu, sprich jetzt',
+  busy: 'Ich denke nach …',
+  speaking: 'Ich antworte, tippen zum Unterbrechen',
+}
 
 // The chat survives a trip to the Shortcuts app and back, but not a closed app.
 const CHAT_KEY = 'balance-assistant-chat'
@@ -60,6 +70,7 @@ const newId = () => String(nextId++)
 export default function Assistant() {
   const navigate = useNavigate()
   const cfg = useLiveQuery(async () => (await aiConfig()) ?? null, [])
+  const calendarOn = !!useSetting('calendarShortcut')?.on
   const [messages, setMessages] = useState<Message[]>(loadChat)
   const [phase, setPhase] = useState<OrbState>('idle')
   const [heard, setHeard] = useState('')
@@ -67,6 +78,9 @@ export default function Assistant() {
   const [draft, setDraft] = useState('')
   const [voice, setVoice] = useState(() => localStorage.getItem(VOICE_KEY) !== 'off' && canSpeak())
   const [error, setError] = useState<string | null>(null)
+  const [hint, setHint] = useState<string | null>(null)
+  /** The microphone opens again once the spoken answer ends. */
+  const [followUp, setFollowUp] = useState<'listen' | 'calendar' | null>(null)
   const rec = useRef<Recognition | null>(null)
   const heardRef = useRef('')
   const undos = useRef(new Map<string, () => Promise<CalendarOp[]>>())
@@ -144,6 +158,8 @@ export default function Assistant() {
       return
     }
     if (!alive.current) return
+    // Without the calendar on, the changes only live in the app.
+    if (!calendarOn) ops = []
     pendingOps.current = ops
     const my = ++turn.current
     const after = () => {
@@ -152,6 +168,7 @@ export default function Assistant() {
       if (!flushCalendar() && spoken && voice) listen()
     }
     if (voice && say) {
+      setFollowUp(ops.length ? 'calendar' : spoken ? 'listen' : null)
       setPhase('speaking')
       speak(say, after)
     } else after()
@@ -183,12 +200,18 @@ export default function Assistant() {
       setHeard(heardRef.current)
     }
     r.onend = () => {
+      if (rec.current !== r) return
       rec.current = null
+      if (!alive.current) return
+      chime('close')
       const said = heardRef.current
       heardRef.current = ''
       setHeard('')
       if (said.trim()) void send(said, true)
-      else setPhase((p) => (p === 'listening' ? 'idle' : p))
+      else {
+        setHint('Nichts gehört. Tippe auf den Punkt und sprich los.')
+        setPhase((p) => (p === 'listening' ? 'idle' : p))
+      }
     }
     r.onerror = (e) => {
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') setError('Mikrofon nicht erlaubt. Erlaube es in den Einstellungen oder tippe stattdessen.')
@@ -197,13 +220,20 @@ export default function Assistant() {
     heardRef.current = ''
     setHeard('')
     setError(null)
+    setHint(null)
     setPhase('listening')
     haptic()
-    try {
-      r.start()
-    } catch {
-      setPhase('idle')
-    }
+    chime('open')
+    // Start after the tone, so it is not heard as the first word.
+    setTimeout(() => {
+      if (rec.current !== r) return
+      try {
+        r.start()
+      } catch {
+        rec.current = null
+        setPhase('idle')
+      }
+    }, 220)
   }
 
   const tapOrb = () => {
@@ -220,6 +250,7 @@ export default function Assistant() {
       if (flushCalendar()) return
     }
     if (voice) unlockSpeech()
+    unlockChime()
     listen()
   }
 
@@ -234,7 +265,9 @@ export default function Assistant() {
   }
 
   const clear = () => {
-    rec.current?.abort?.()
+    const r = rec.current
+    rec.current = null
+    r?.abort?.()
     turn.current++
     flushCalendar()
     stopSpeaking()
@@ -244,8 +277,7 @@ export default function Assistant() {
     setError(null)
   }
 
-  const status =
-    phase === 'listening' ? 'Ich höre zu …' : phase === 'busy' ? 'Einen Moment …' : phase === 'speaking' ? 'Tippen, um zu unterbrechen' : Api ? 'Tippen und sprechen' : 'Tippen und diktieren'
+  const talk = TALK[phase]
 
   return (
     <Screen
@@ -253,7 +285,7 @@ export default function Assistant() {
       title="Assistent"
       large={false}
       bottomPad={false}
-      className="pb-[calc(env(safe-area-inset-bottom)+12rem)]"
+      className="pb-[calc(env(safe-area-inset-bottom)+15rem)]"
       actions={
         <>
           {messages.length > 0 && (
@@ -282,7 +314,7 @@ export default function Assistant() {
         <section className="flex flex-col items-center pt-10 text-center">
           <Orb size={112} state={phase} className="orb-halo rounded-full" />
           <h1 className="mt-6 text-[26px] font-semibold leading-tight">Was soll ich tun?</h1>
-          <p className="mt-1.5 max-w-xs text-[16px] text-ink-2">Essen und Gewicht eintragen, Trainings verschieben und Uhrzeiten in deinen Kalender legen.</p>
+          <p className="mt-1.5 max-w-xs text-[16px] text-ink-2">Essen und Gewicht eintragen, Trainings anlegen, verschieben oder den Plan umbauen, Übungen tauschen und Uhrzeiten in deinen Kalender legen.</p>
           <div className="mt-6 flex w-full flex-col gap-2">
             {EXAMPLES.map((ex) => (
               <button key={ex} type="button" disabled={!cfg} onClick={() => void send(ex, false)} className="press rounded-full bg-fill px-4 py-2.5 text-[15px] text-ink-2 disabled:opacity-50">
@@ -361,25 +393,52 @@ export default function Assistant() {
             </form>
           ) : (
             <div className="flex flex-col items-center">
-              <p className="mb-3 text-[15px] font-medium text-ink-2" aria-live="polite">
-                {status}
+              <p
+                aria-live="polite"
+                className={cx(
+                  'mb-4 flex items-center gap-2 rounded-full px-4 py-2 text-[15px] font-semibold transition-colors duration-300',
+                  phase === 'listening' ? 'bg-[var(--carbs-track)] text-[var(--carbs)]' : 'bg-fill text-ink-2',
+                )}
+              >
+                {phase === 'listening' ? (
+                  <span className="relative flex size-2.5">
+                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-[var(--carbs)] opacity-75" />
+                    <span className="relative inline-flex size-2.5 rounded-full bg-[var(--carbs)]" />
+                  </span>
+                ) : phase === 'busy' ? (
+                  <Spinner className="size-4" />
+                ) : phase === 'speaking' ? (
+                  <IconSpeaker size={18} />
+                ) : (
+                  <IconMic size={18} />
+                )}
+                {phase === 'idle' && hint ? hint : Api || phase !== 'idle' ? talk : 'Tippe auf den Punkt und diktiere'}
               </p>
               <div className="flex w-full items-center justify-between px-6">
                 <IconButton label="Tippen" variant="fill" onClick={() => setTyping(true)}>
                   <IconKeyboard size={20} />
                 </IconButton>
-                <button
-                  type="button"
-                  onClick={tapOrb}
-                  disabled={!cfg}
-                  aria-pressed={phase === 'listening'}
-                  aria-label={phase === 'listening' ? 'Zuhören beenden' : 'Sprechen'}
-                  className={cx('press rounded-full transition-transform duration-300 disabled:opacity-50', phase === 'listening' && 'scale-110')}
-                >
-                  <Orb size={84} state={phase} className="orb-halo rounded-full" />
-                </button>
+                <div className="relative flex items-center justify-center">
+                  {phase === 'listening' && (
+                    <>
+                      <span aria-hidden className="talk-ring absolute size-[84px] rounded-full" />
+                      <span aria-hidden className="talk-ring absolute size-[84px] rounded-full [animation-delay:700ms]" />
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={tapOrb}
+                    disabled={!cfg || phase === 'busy'}
+                    aria-pressed={phase === 'listening'}
+                    aria-label={phase === 'listening' ? 'Fertig gesprochen' : phase === 'speaking' ? 'Unterbrechen' : 'Sprechen'}
+                    className={cx('press relative rounded-full transition-transform duration-300 disabled:opacity-60', phase === 'listening' && 'scale-110')}
+                  >
+                    <Orb size={84} state={phase} className="orb-halo rounded-full" />
+                  </button>
+                </div>
                 <span className="size-11" />
               </div>
+              <p className="mt-2 h-4 text-[13px] text-ink-3">{phase === 'listening' ? 'Tippen, wenn du fertig bist' : phase === 'speaking' && followUp === 'listen' ? 'Danach höre ich wieder zu' : phase === 'speaking' && followUp === 'calendar' ? 'Danach öffne ich den Kalender' : ''}</p>
             </div>
           )}
         </div>

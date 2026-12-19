@@ -6,7 +6,7 @@ import Dexie from 'dexie'
 import { db, newId, newRow, type Exercise, type Plan, type PlanDay, type PlanExercise, type Session, type SetLog } from '../db'
 import { addDays, localDay, weekStart } from '../lib/dates'
 import { homeVersion } from '../lib/home'
-import { prescriptionFor, type GeneratedPlan, type PlanAnswers } from '../lib/planner'
+import { prescriptionFor, type GeneratedPlan, type PlanAnswers, type PlannedDay } from '../lib/planner'
 import { performanceScore } from '../lib/training'
 import { countsAsCompound, sessionMinutes } from '../lib/volume'
 import { getSetting, setSetting } from './settings'
@@ -203,6 +203,31 @@ export async function addPlanDay(planId: string, name: string, weekday: number |
     const day = newRow<PlanDay>({ planId, name, order: count, weekday })
     await db.planDays.add(day)
     await db.plans.update(planId, { daysPerWeek: count + 1, updatedAt: now() })
+    return day
+  })
+}
+
+/** Adds a generated day (its exercises, sets and supersets) to an existing plan. */
+export async function addGeneratedDay(planId: string, d: PlannedDay, name = d.name): Promise<PlanDay> {
+  return db.transaction('rw', db.planDays, db.planExercises, db.plans, async () => {
+    const day = await addPlanDay(planId, name, d.weekday)
+    const ids = new Map(d.exercises.map((x) => [x.key, newId()]))
+    await db.planExercises.bulkAdd(
+      d.exercises.map((x, i) =>
+        newRow<PlanExercise>({
+          id: ids.get(x.key),
+          planDayId: day.id,
+          exerciseId: x.exerciseId,
+          order: i,
+          sets: x.sets,
+          repMin: x.repMin,
+          repMax: x.repMax,
+          targetRir: x.targetRir,
+          restSec: x.restSec,
+          supersetWith: x.pairWith ? (ids.get(x.pairWith) ?? null) : null,
+        }),
+      ),
+    )
     return day
   })
 }

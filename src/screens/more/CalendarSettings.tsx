@@ -3,10 +3,11 @@
 // changes as JSON; the Shortcut deletes each event by its id in the notes and adds the new
 // one. This screen turns it on, names the Shortcut, tests it and explains how to build it.
 
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type ReactNode } from 'react'
 import { useSetting } from '../../hooks'
 import { DEFAULT_SHORTCUT_NAME, shortcutUrl } from '../../lib/assistant'
-import { testOps } from '../../store/assistant'
+import { testOps, upcomingCalendar } from '../../store/assistant'
 import { setSetting } from '../../store/settings'
 import { IconCalendar } from '../../ui/icons'
 import { Button, Card, Field, IconTile, Notice, Screen, SectionTitle, TextInput, Toggle } from '../../ui/kit'
@@ -27,6 +28,8 @@ export default function CalendarSettings() {
   const [draft, setName] = useState<string | null>(null)
   const name = draft ?? saved?.name ?? DEFAULT_SHORTCUT_NAME
   const on = saved?.on ?? false
+  // Times set before the calendar was on never reached it: they can be sent now.
+  const waiting = useLiveQuery(() => upcomingCalendar(), [saved])
   const shortcutName = name.trim() || DEFAULT_SHORTCUT_NAME
 
   const save = (next: { name?: string; on?: boolean }) => void setSetting('calendarShortcut', { name: (next.name ?? name).trim() || DEFAULT_SHORTCUT_NAME, on: next.on ?? on })
@@ -56,6 +59,11 @@ export default function CalendarSettings() {
       <Card className="mt-3 !p-0">
         <Toggle checked={on} onChange={(v) => save({ on: v })} label="Kalender aktualisieren" hint="Nach jeder Änderung an einer Trainingszeit" />
       </Card>
+      {on && waiting && waiting.length > 0 && (
+        <Button block className="mt-3" onClick={() => (window.location.href = shortcutUrl(shortcutName, waiting))}>
+          {waiting.length === 1 ? 'Geplantes Training eintragen' : `${waiting.length} geplante Trainings eintragen`}
+        </Button>
+      )}
 
       <div className="mt-3">
         <Field label="Name des Kurzbefehls" hint="Genau so, wie er in der Kurzbefehle-App heißt">
