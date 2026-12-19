@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { createHashRouter, Navigate, NavLink, Outlet, RouterProvider, useLocation } from 'react-router-dom'
-import { useBackupDue, useRestockCount, useSetting } from './hooks'
+import { useBackupDue, useRestockCount, useSetting, useToday } from './hooks'
 import Onboarding from './screens/onboarding/Onboarding'
 import Today from './screens/Today'
 import AddFood from './screens/food/AddFood'
@@ -16,6 +16,7 @@ import Session from './screens/train/Session'
 import Summary from './screens/train/Summary'
 import Train from './screens/train/Train'
 import { seedBaseFoods } from './store/foods'
+import { applyScheduledPlan } from './store/plans'
 import { migrateNames, seedExercises } from './store/seed'
 import { getSetting, setSetting } from './store/settings'
 import { IconFood, IconMore, IconProgress, IconToday, IconTrain } from './ui/icons'
@@ -49,6 +50,8 @@ const Cook = lazy(() => import('./screens/food/cook/Cook'))
 const WeekPlan = lazy(() => import('./screens/food/cook/WeekPlan'))
 const KitchenSettings = lazy(() => import('./screens/food/cook/KitchenProfileForm'))
 const VoiceLog = lazy(() => import('./screens/food/VoiceLog'))
+const WeekReview = lazy(() => import('./screens/progress/WeekReview'))
+const TrainWeekPlan = lazy(() => import('./screens/train/WeekPlan'))
 
 const TABS = [
   { to: '/today', label: 'Heute', Icon: IconToday },
@@ -59,7 +62,7 @@ const TABS = [
 ] as const
 
 /** Full-screen flows hide the tab bar. */
-const NO_TABS = [/^\/welcome/, /^\/food\/scan/, /^\/train\/session\//, /^\/train\/plan\/new/, /^\/food\/recipe\//, /^\/train\/cardio\/./, /^\/progress\/photos\/new/, /^\/food\/photo/, /^\/food\/receipt/, /^\/food\/voice/]
+const NO_TABS = [/^\/welcome/, /^\/food\/scan/, /^\/train\/session\//, /^\/train\/plan\/new/, /^\/food\/recipe\//, /^\/train\/cardio\/./, /^\/progress\/photos\/new/, /^\/food\/photo/, /^\/food\/receipt/, /^\/food\/voice/, /^\/progress\/review/]
 
 function TabBar() {
   const backupDue = useBackupDue()
@@ -118,6 +121,12 @@ function Root() {
     })()
   }, [])
 
+  // A week's plan built ahead takes over once its Monday has come.
+  const today = useToday()
+  useEffect(() => {
+    void applyScheduledPlan(today)
+  }, [today])
+
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [pathname])
@@ -173,10 +182,12 @@ const router = createHashRouter([
       { path: 'train/exercises', element: <ExerciseLibrary /> },
       { path: 'train/plan', element: <PlanEditor /> },
       { path: 'train/plan/new', element: <NewPlan /> },
+      { path: 'train/week', element: <TrainWeekPlan /> },
       { path: 'train/cardio', element: <Cardio /> },
       { path: 'train/cardio/new', element: <CardioForm /> },
       { path: 'train/cardio/:id', element: <CardioForm /> },
       { path: 'progress', element: <Progress /> },
+      { path: 'progress/review', element: <WeekReview /> },
       { path: 'progress/compare', element: <Compare /> },
       { path: 'progress/photos', element: <Photos /> },
       { path: 'progress/photos/new', element: <PhotoCapture /> },

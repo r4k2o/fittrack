@@ -1,14 +1,18 @@
-// Progress: segments for training, body, food and sleep, one chart per metric
-// with its unit and averaging window in the title. The weekly review and the compare
-// view open from the header. No chart presents a single noisy day as progress.
+// Progress: the weekly review card on top, then segments for training, body, food and
+// sleep, one chart per metric with its unit and averaging window in the title. Past
+// reviews and the compare view open from the header. No chart presents a single noisy day as progress.
 
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useToday } from '../../hooks'
 import { addDays, formatDayShort, weekStart } from '../../lib/dates'
-import { dismissReview, mondayReview, reviewForWeek } from '../../store/progress'
-import { IconChevronLeft, IconChevronRight, IconPlus, IconX } from '../../ui/icons'
+import { reviewForWeek } from '../../store/progress'
+import { planAnswers, upcomingPlan } from '../../store/plans'
+import { getCheckin } from '../../store/weekplan'
+import { WEEKDAY_LONG, WEEKDAY_SHORT } from '../../lib/volume'
+import { REVIEW_WEEKDAY, reviewWeekFor, slotsFromPlan, weekdayOf } from '../../lib/weekplan'
+import { IconArrowRight, IconCalendar, IconCheckCircle, IconChevronLeft, IconChevronRight, IconEdit, IconPlus, IconProgress } from '../../ui/icons'
 import { Button, IconButton, Screen, Segmented, Sheet, Spinner } from '../../ui/kit'
 import { WeeklyReviewCard } from '../shared/WeeklyReviewCard'
 import { WeightSheet } from '../shared/WeightSheet'
@@ -31,23 +35,99 @@ function lastTab(): Tab {
   }
 }
 
-/** Each Monday a short banner offers last week's review until it is closed. */
-function MondayReview({ onOpen }: { onOpen: () => void }) {
+const REVIEW_DAY_NAME = WEEKDAY_LONG[REVIEW_WEEKDAY]
+
+/**
+ * The weekly review, always in view: due (Sunday and Monday) it is a bright card with
+ * one button; done it shows the week that was planned; on other days it waits quietly
+ * and the coming week can still be planned.
+ */
+function ReviewHero() {
+  const navigate = useNavigate()
   const today = useToday()
-  const review = useLiveQuery(() => mondayReview(today), [today])
-  if (!review) return null
+  const week = reviewWeekFor(today)
+  const data = useLiveQuery(async () => ({ checkin: await getCheckin(week), upcoming: await upcomingPlan(today) }), [week, today])
+  if (!data) return <div className="grad-card grad-coral mb-4 h-40 opacity-50" />
+  const dow = weekdayOf(today)
+  const due = dow === REVIEW_WEEKDAY || dow === 0
+  const range = `${formatDayShort(week)} bis ${formatDayShort(addDays(week, 6))}`
+  const open = (step?: number) => navigate(`/progress/review${step != null ? `?step=${step}` : ''}`)
+  const planned = data.checkin?.slots ?? (data.upcoming ? slotsFromPlan(data.upcoming.days, planAnswers(data.upcoming.plan)) : null)
+  const plannedText = planned?.length ? `${planned.map((p) => `${WEEKDAY_SHORT[p.weekday]} ${p.minutes}`).join(' · ')} Min` : null
+
+  if (data.checkin)
+    return (
+      <section className="grad-card grad-green animate-rise mb-4 p-5">
+        <p className="flex items-center gap-1.5 text-[15px] font-semibold text-white/85">
+          <IconCheckCircle size={17} /> Wochenrückblick erledigt
+        </p>
+        <p className="mt-1 text-title2">{range}</p>
+        {plannedText && (
+          <p className="mt-2 flex items-center gap-2 text-[15px] text-white/90">
+            <IconCalendar size={16} /> Geplant: {plannedText}
+          </p>
+        )}
+        <div className="mt-4 flex gap-2">
+          <button type="button" onClick={() => open(0)} className="btn-on-color press min-h-11 flex-1 rounded-full text-[16px] font-semibold">
+            Ansehen
+          </button>
+          <button type="button" onClick={() => open(2)} className="glass-on-color press min-h-11 flex-1 rounded-full text-[16px] font-semibold text-white">
+            Woche ändern
+          </button>
+        </div>
+      </section>
+    )
+
+  if (due)
+    return (
+      <section className="grad-card grad-coral animate-rise mb-4 p-5">
+        <p className="flex items-center gap-1.5 text-[15px] font-semibold text-white/85">
+          <span className="relative mr-0.5 flex size-2.5">
+            <span className="absolute inset-0 animate-ping rounded-full bg-white opacity-70" />
+            <span className="relative size-2.5 rounded-full bg-white" />
+          </span>
+          {dow === REVIEW_WEEKDAY ? 'Heute ist Rückblickstag' : 'Rückblick noch offen'}
+        </p>
+        <p className="mt-1 text-title1">Dein Wochenrückblick</p>
+        <p className="mt-1 text-[15px] text-white/90">{range}</p>
+        <ol className="mt-4 space-y-2 text-[15px]">
+          {[
+            [<IconProgress key="i" size={16} />, 'Woche ansehen: Gewicht, Essen, Training'],
+            [<IconEdit key="i" size={16} />, 'Eintragen: Gewicht, Gefühl, Energie'],
+            [<IconCalendar key="i" size={16} />, 'Nächste Woche planen: Tage und Zeit'],
+          ].map(([icon, text], i) => (
+            <li key={i} className="flex items-center gap-2.5">
+              <span className="glass-on-color flex size-7 shrink-0 items-center justify-center rounded-full">{icon}</span>
+              {text}
+            </li>
+          ))}
+        </ol>
+        <button type="button" onClick={() => open()} className="btn-on-color press mt-5 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full text-[17px] font-semibold shadow-[0_10px_24px_-12px_rgba(0,0,0,0.35)]">
+          Rückblick starten <IconArrowRight size={18} />
+        </button>
+      </section>
+    )
+
   return (
-    <div className="grad-card grad-green animate-rise mb-4 flex items-center gap-2 py-1 pl-5 pr-2">
-      <button type="button" onClick={onOpen} className="press min-w-0 flex-1 py-3 text-left">
-        <span className="block text-[17px] font-semibold">Dein Wochenrückblick</span>
-        <span className="block text-[15px] text-white/85">
-          {formatDayShort(review.week)} bis {formatDayShort(addDays(review.week, 6))}
+    <section className="card animate-rise mb-4 !p-4">
+      <div className="flex items-start gap-3">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] text-white [background:var(--coral-base)]">
+          <IconCalendar size={22} />
         </span>
-      </button>
-      <IconButton label="Rückblick ausblenden" className="size-10 text-white/85" onClick={() => void dismissReview(today)}>
-        <IconX size={18} />
-      </IconButton>
-    </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-[17px] font-semibold">Wochenrückblick am {REVIEW_DAY_NAME}</p>
+          <p className="text-[15px] text-ink-2">{plannedText ? `Nächste Woche geplant: ${plannedText}` : 'Dann trägst du die Woche ein und planst die nächste.'}</p>
+        </div>
+      </div>
+      <div className="mt-3 flex gap-2">
+        <Button size="sm" variant="secondary" className="flex-1" onClick={() => navigate('/train/week')}>
+          Woche planen
+        </Button>
+        <Button size="sm" variant="secondary" className="flex-1" onClick={() => open()}>
+          Jetzt Rückblick
+        </Button>
+      </div>
+    </section>
   )
 }
 
@@ -70,7 +150,7 @@ export default function Progress() {
       actions={
         <>
           <Button size="sm" variant="glass" onClick={() => setReviewWeek(lastMonday)}>
-            Rückblick
+            Verlauf
           </Button>
           <Button size="sm" variant="glass" onClick={() => navigate('/progress/compare')}>
             Vergleich
@@ -83,7 +163,7 @@ export default function Progress() {
         </>
       }
     >
-      <MondayReview onOpen={() => setReviewWeek(lastMonday)} />
+      <ReviewHero />
       <Segmented
         tone="strong"
         className="mb-4"

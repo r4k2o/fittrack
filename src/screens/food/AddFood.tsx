@@ -16,7 +16,7 @@ import { copyEntries, deleteEntries, logFood, MEAL_LABEL, MEALS, mealForNow, rec
 import { frequentFoods, myFoods, recentFoods, saveFood, type NewFood } from '../../store/foods'
 import { deleteMealTemplate, listMealTemplates, logMealTemplate, recipeFoods, restoreMealTemplate } from '../../store/recipes'
 import { recipeIdOf } from '../../lib/recipes'
-import { IconBarcode, IconCamera, IconDots, IconEdit, IconFood, IconList, IconMic, IconPlus, IconRepeat, IconSearch, IconStar, IconX } from '../../ui/icons'
+import { IconBarcode, IconBolt, IconCamera, IconDots, IconEdit, IconFood, IconList, IconMic, IconPlus, IconRepeat, IconSearch, IconStar, IconX } from '../../ui/icons'
 import { Button, EmptyState, Group, IconButton, ListRow, Screen, Segmented, Sheet, Spinner } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
@@ -278,17 +278,50 @@ export default function AddFood() {
         </div>
       ) : (
         <>
-          <div className="mt-4 grid grid-cols-5 gap-1.5">
+          <div className="mt-4 grid grid-cols-3 gap-2.5">
             {[
-              { label: 'Scannen', icon: <IconBarcode size={20} />, to: `/food/scan?${qs}` },
-              { label: 'Foto', icon: <IconCamera size={20} />, to: `/food/photo?${qs}` },
-              { label: 'Sprechen', icon: <IconMic size={20} />, to: `/food/voice?${qs}` },
-              { label: 'Schnell', icon: <IconFood size={20} />, to: `/food/quick?${qs}` },
-              { label: 'Neu', icon: <IconEdit size={20} />, to: `/food/new?${qs}` },
+              { label: 'Scannen', hint: 'Barcode', icon: <IconBarcode size={26} />, tone: 'tile-blue', to: `/food/scan?${qs}` },
+              { label: 'Foto', hint: 'KI schätzt', icon: <IconCamera size={26} />, tone: 'tile-violet', to: `/food/photo?${qs}` },
+              { label: 'Sprechen', hint: 'Einfach sagen', icon: <IconMic size={26} />, tone: 'tile-red', to: `/food/voice?${qs}` },
             ].map((a, i) => (
-              <button key={a.label} type="button" onClick={() => go(a.to)} style={{ '--i': i } as CSSProperties} className="card press animate-rise flex flex-col items-center gap-1.5 !rounded-[18px] px-1 py-3 text-center">
-                {a.icon}
-                <span className="text-[14px] font-semibold leading-tight">{a.label}</span>
+              <button
+                key={a.label}
+                type="button"
+                onClick={() => {
+                  haptic()
+                  go(a.to)
+                }}
+                style={{ '--i': i } as CSSProperties}
+                className="card press animate-rise flex flex-col items-center gap-2 !rounded-[22px] px-1 pb-3 pt-4 text-center"
+              >
+                <span className={`tile-icon ${a.tone} size-[54px]`}>{a.icon}</span>
+                <span>
+                  <span className="block text-[16px] font-semibold leading-tight">{a.label}</span>
+                  <span className="block text-[13px] leading-tight text-ink-2">{a.hint}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+            {[
+              { label: 'Schnell', hint: 'Nur Kalorien', icon: <IconBolt size={20} />, tone: 'tile-amber', to: `/food/quick?${qs}` },
+              { label: 'Neu', hint: 'Vom Etikett', icon: <IconEdit size={20} />, tone: 'tile-green', to: `/food/new?${qs}` },
+            ].map((a, i) => (
+              <button
+                key={a.label}
+                type="button"
+                onClick={() => {
+                  haptic()
+                  go(a.to)
+                }}
+                style={{ '--i': i + 3 } as CSSProperties}
+                className="card press animate-rise flex items-center gap-3 !rounded-[20px] p-3 text-left"
+              >
+                <span className={`tile-icon ${a.tone} size-10 !rounded-[13px]`}>{a.icon}</span>
+                <span className="min-w-0">
+                  <span className="block text-[16px] font-semibold leading-tight">{a.label}</span>
+                  <span className="block truncate text-[13px] leading-tight text-ink-2">{a.hint}</span>
+                </span>
               </button>
             ))}
           </div>

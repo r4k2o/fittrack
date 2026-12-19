@@ -15,8 +15,8 @@ import { count, fmtInt } from '../../lib/format'
 import { deleteEntries, logFood, MEAL_LABEL, MEALS, mealForNow } from '../../store/diary'
 import { recipeFoods } from '../../store/recipes'
 import { getSetting, setSetting } from '../../store/settings'
-import { IconAlert, IconCamera, IconMinus, IconPlus, IconTrash } from '../../ui/icons'
-import { Button, Card, cx, EmptyState, IconButton, Notice, NumberInput, Screen, Segmented, Spinner, StickyFooter } from '../../ui/kit'
+import { IconAlert, IconCamera, IconCheckCircle, IconImage, IconMinus, IconPlus, IconSun, IconTrash } from '../../ui/icons'
+import { Button, cx, EmptyState, IconButton, Notice, NumberInput, Screen, Segmented, Spinner, StickyFooter } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
 import { FoodSearchSheet } from './FoodSearchSheet'
@@ -110,30 +110,55 @@ export default function PhotoLog() {
       <Segmented size="sm" className="mt-1" value={meal} options={MEALS.map((m) => ({ value: m, label: MEAL_LABEL[m] }))} onChange={setMeal} />
 
       {!rows && !busy && (
-        <Card className="mt-3 !p-5">
-          {photoUrl && <img src={photoUrl} alt="" className="mb-3 max-h-56 w-full rounded-[18px] object-cover" />}
-          <p className="text-[16px] font-semibold">Den ganzen Teller von oben fotografieren</p>
-          <p className="mt-1 text-[15px] text-ink-2">Gutes Licht und alles im Bild geben die beste Schätzung. Du prüfst jede Zutat und ihre Gramm, bevor etwas eingetragen wird.</p>
+        <section className="card animate-rise mt-3 flex flex-col items-center !rounded-[30px] !p-5 text-center">
+          {photoUrl ? (
+            <img src={photoUrl} alt="" className="mb-4 max-h-56 w-full rounded-[20px] object-cover" />
+          ) : (
+            <span className="tile-icon tile-violet mb-4 mt-2 size-24 !rounded-[30px]">
+              <IconCamera size={46} strokeWidth={2} />
+            </span>
+          )}
+          <p className="text-title3">Den ganzen Teller von oben</p>
+          <ul className="mt-3 w-full space-y-2 text-left text-[15px] text-ink-2">
+            {[
+              [<IconSun key="i" size={17} />, 'Gutes Licht, kein Blitz'],
+              [<IconImage key="i" size={17} />, 'Alles im Bild, nichts verdeckt'],
+              [<IconCheckCircle key="i" size={17} />, 'Du prüfst jede Zutat und ihre Gramm vor dem Eintragen'],
+            ].map(([icon, text], i) => (
+              <li key={i} className="flex items-center gap-2.5 rounded-[14px] bg-fill px-3 py-2">
+                <span className="shrink-0 text-train">{icon}</span>
+                {text}
+              </li>
+            ))}
+          </ul>
           {spent ? (
-            <Notice tone="warn" className="mt-3">
+            <Notice tone="warn" className="mt-4 w-full text-left">
               Die {cfg.limit} Anfragen für heute sind aufgebraucht. Trag die Mahlzeit über die Suche ein; um Mitternacht geht es wieder.
             </Notice>
           ) : (
-            <Button block size="lg" className="mt-4" onClick={() => file.current?.click()}>
-              <IconCamera size={20} /> Foto machen oder wählen
-            </Button>
+            <button
+              type="button"
+              onClick={() => file.current?.click()}
+              className="press mt-5 flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full text-[17px] font-semibold text-white shadow-[0_14px_30px_-12px_var(--violet-shadow)] [background:var(--violet-base)]"
+            >
+              <IconCamera size={21} /> Foto machen oder wählen
+            </button>
           )}
-          <p className="mt-2 text-center text-[13px] text-ink-3">
+          <p className="mt-2 text-[13px] text-ink-3">
             {used ?? 0} von {cfg.limit} Anfragen heute genutzt
           </p>
-        </Card>
+        </section>
       )}
       <input ref={file} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => void analyze(e.target.files?.[0]).finally(() => (e.target.value = ''))} />
 
       {busy && (
-        <div className="mt-10 flex flex-col items-center gap-3 text-ink-2">
-          <Spinner />
-          <p className="text-[15px]">Schaue mir das Foto an …</p>
+        <div className="mt-10 flex flex-col items-center gap-4 text-ink-2">
+          <span className="tile-icon tile-violet relative size-20 !rounded-[26px]">
+            <span aria-hidden className="mic-ring absolute inset-0 rounded-[26px] [background:var(--violet-base)]" />
+            <Spinner className="relative size-8 text-white" />
+          </span>
+          <p className="text-[17px] font-semibold text-ink">Schaue mir das Foto an …</p>
+          <p className="-mt-3 text-[15px]">Das dauert ein paar Sekunden.</p>
         </div>
       )}
       {error && (

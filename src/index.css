@@ -161,6 +161,14 @@
   --green-shadow: rgba(13, 154, 110, 0.4);
   --green-ink: #08805b;
 
+  /* the microphone and other "record" actions: a clear red */
+  --red-base: linear-gradient(140deg, #ff7a6e 0%, #f23a48 52%, #d01f3c 100%);
+  --red-shadow: rgba(214, 31, 58, 0.5);
+  --red-ink: #c81e3a;
+  --red-soft: #ffe6e8;
+  --amber-base: linear-gradient(140deg, #ffcf5c 0%, #f8a91c 52%, #e7830b 100%);
+  --amber-shadow: rgba(231, 131, 11, 0.42);
+
   /* training calendar: one green, light to dark (validated: monotone L, 2.18:1 light end) */
   --heat-1: #5cc47e;
   --heat-2: #2a9d55;
@@ -240,6 +248,8 @@
     --heat-2: #5f9e2c;
     --heat-3: #8fd03c;
     --heat-4: #c2f56a;
+
+    --red-soft: rgba(242, 58, 72, 0.16);
 
     --grid: #25252b;
     --glass: rgba(28, 28, 32, 0.68);
@@ -432,6 +442,42 @@ input[type='range'] {
   --g-ink: var(--green-ink);
 }
 
+/* A coloured squircle with a white icon, as on the iOS home screen: the ways to add
+   food each have their own colour so they are told apart at a glance. */
+@utility tile-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  border-radius: 1.0625rem;
+  background: var(--t-bg);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    inset 0 0 0 1px rgb(255 255 255 / 0.12),
+    0 10px 20px -10px var(--t-shadow);
+}
+@utility tile-blue {
+  --t-bg: var(--blue-base);
+  --t-shadow: var(--blue-shadow);
+}
+@utility tile-violet {
+  --t-bg: var(--violet-base);
+  --t-shadow: var(--violet-shadow);
+}
+@utility tile-red {
+  --t-bg: var(--red-base);
+  --t-shadow: var(--red-shadow);
+}
+@utility tile-amber {
+  --t-bg: var(--amber-base);
+  --t-shadow: var(--amber-shadow);
+}
+@utility tile-green {
+  --t-bg: var(--green-base);
+  --t-shadow: var(--green-shadow);
+}
+
 /* Controls on a gradient card: frosted white glass, and a solid white primary button
    whose label takes the card's deep colour. */
 @utility glass-on-color {
@@ -613,7 +659,44 @@ input[type='range'] {
   animation: fade-in 220ms ease-out;
 }
 
+/* The listening microphone: rings that spread out, and level bars that bounce. */
+@keyframes mic-ring {
+  from {
+    transform: scale(1);
+    opacity: 0.5;
+  }
+  to {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+.mic-ring {
+  animation: mic-ring 1.8s var(--ease-out) infinite;
+}
+@keyframes level {
+  0%,
+  100% {
+    transform: scaleY(0.25);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.level-bar {
+  transform-origin: center;
+  animation: level 900ms ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  /* endless motion would flicker at the shortened duration: hold it still instead */
+  .mic-ring,
+  .level-bar {
+    animation: none !important;
+  }
+  .mic-ring {
+    opacity: 0.25;
+    transform: scale(1.35);
+  }
   *,
   ::before,
   ::after {

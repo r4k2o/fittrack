@@ -1,6 +1,23 @@
 import { db } from '../db'
 import type { Household } from '../kitchen/db'
 import type { KitchenProfile, PlanDay } from '../lib/kitchen'
+import type { WeekSlot } from '../lib/weekplan'
+
+/** What the user entered in a weekly review, filed under the Monday of the week reviewed. */
+export interface WeekCheckin {
+  week: string
+  /** How the week went, 1 (bad) to 5 (very good). */
+  feeling: number | null
+  /** Energy in training and day to day, 1 to 5. */
+  energy: number | null
+  /** Hunger on the current calories, 1 (none) to 5 (constant). */
+  hunger: number | null
+  note: string
+  /** The week planned at the end of the review, and its days. */
+  plannedWeek: string | null
+  slots: WeekSlot[] | null
+  savedAt: string
+}
 
 export interface DeviceCheckResult {
   ranAt: string
@@ -67,6 +84,10 @@ export interface SettingsMap {
   weekPlan: { createdAt: string; days: PlanDay[] } | null
   /** A dish being cooked: when it started and how long the recipe said. */
   cooking: { name: string; minutes: number; startedAt: string } | null
+  /** A week's training plan built ahead: it takes over on `from` (a Monday). */
+  scheduledPlan: { planId: string; from: string } | null
+  /** Weekly reviews the user filled in, by the Monday of the week reviewed. */
+  weekCheckins: Record<string, WeekCheckin>
 }
 
 export const SETTING_DEFAULTS: SettingsMap = {
@@ -104,6 +125,8 @@ export const SETTING_DEFAULTS: SettingsMap = {
   recipeRejects: [],
   weekPlan: null,
   cooking: null,
+  scheduledPlan: null,
+  weekCheckins: {},
 }
 
 /** Keys that never go into a backup file (secrets and per-device state). */

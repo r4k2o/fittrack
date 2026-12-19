@@ -32,8 +32,17 @@ export async function loadPlan(planId: string): Promise<PlanBundle | null> {
   return { plan, days: out }
 }
 
-/** The plan in use: the active generated plan, or null. */
-export async function activePlan(): Promise<PlanBundle | null> {
+/**
+ * The plan in use: a plan built ahead for a week that has begun, else the active
+ * generated plan, or null. Only reads, so it works inside live queries; the flags
+ * catch up in applyScheduledPlan.
+ */
+export async function activePlan(today = localDay()): Promise<PlanBundle | null> {
+  const scheduled = await getSetting('scheduledPlan')
+  if (scheduled && scheduled.from <= today) {
+    const bundle = await loadPlan(scheduled.planId)
+    if (bundle) return bundle
+  }
   const plan = await db.plans
     .where('active')
     .equals(1)
@@ -47,23 +56,48 @@ export function planAnswers(plan: Plan): PlanAnswers | null {
   return a && typeof a === 'object' && typeof a.daysPerWeek === 'number' ? a : null
 }
 
-/** Saves a generated plan and makes it the active one; returns the new plan's id. */
-export async function saveGeneratedPlan(gen: GeneratedPlan): Promise<string> {
-  return db.transaction('rw', db.plans, db.planDays, db.planExercises, async () => {
+/** The plan waiting for its week to begin, with the Monday it takes over. */
+export async function upcomingPlan(today = localDay()): Promise<(PlanBundle & { from: string }) | null> {
+  const scheduled = await getSetting('scheduledPlan')
+  if (!scheduled || scheduled.from <= today) return null
+  const bundle = await loadPlan(scheduled.planId)
+  return bundle ? { ...bundle, from: scheduled.from } : null
+}
+
+/** Once its week has begun, a plan built ahead becomes the active plan for good. */
+export async function applyScheduledPlan(today = localDay()): Promise<void> {
+  const scheduled = await getSetting('scheduledPlan')
+  if (!scheduled || scheduled.from > today) return
+  await db.transaction('rw', db.plans, db.settings, async () => {
+    if (await db.plans.get(scheduled.planId)) await activate(scheduled.planId)
+    await setSetting('scheduledPlan', null)
+  })
+}
+
+/**
+ * Saves a generated plan; returns the new plan's id. It becomes the active one, unless
+ * `inactive` is set (a plan built ahead for a later week).
+ */
+export async function saveGeneratedPlan(gen: GeneratedPlan, opts: { inactive?: boolean } = {}): Promise<string> {
+  return db.transaction('rw', db.plans, db.planDays, db.planExercises, db.settings, async () => {
     const t = now()
-    const current = await db.plans
-      .where('active')
-      .equals(1)
-      .filter((p) => p.kind === 'generated')
-      .toArray()
-    for (const p of current) await db.plans.update(p.id, { active: 0, updatedAt: t })
+    if (!opts.inactive) {
+      const current = await db.plans
+        .where('active')
+        .equals(1)
+        .filter((p) => p.kind === 'generated')
+        .toArray()
+      for (const p of current) await db.plans.update(p.id, { active: 0, updatedAt: t })
+      // A plan chosen now replaces whatever was waiting for next week.
+      await setSetting('scheduledPlan', null)
+    }
     const plan = newRow<Plan>({
       name: gen.name,
       split: gen.split,
       daysPerWeek: gen.daysPerWeek,
       answers: gen.answers,
       generatorVersion: gen.generatorVersion,
-      active: 1,
+      active: opts.inactive ? 0 : 1,
       kind: 'generated',
     })
     await db.plans.add(plan)
@@ -492,7 +526,7 @@ export async function detectStall(exerciseId: string, excludeSessionId?: string)
 export async function defaultAnswers(): Promise<PlanAnswers> {
   const active = await activePlan()
   const prev = active ? planAnswers(active.plan) : null
-  if (prev) return { ...prev, weekdays: undefined }
+  if (prev) return { ...prev, weekdays: undefined, dayMinutes: undefined }
   const profile = await db.profile.get('me')
   const goal = await db.goals.where('active').equals(1).first()
   return {
@@ -519,16 +553,18 @@ export async function adoptPlan(gen: GeneratedPlan): Promise<string> {
   return id
 }
 
+async function activate(planId: string): Promise<void> {
+  const t = now()
+  const active = await db.plans
+    .where('active')
+    .equals(1)
+    .filter((p) => p.kind === 'generated')
+    .toArray()
+  for (const p of active) if (p.id !== planId) await db.plans.update(p.id, { active: 0, updatedAt: t })
+  await db.plans.update(planId, { active: 1, updatedAt: t })
+}
+
 /** Makes an earlier plan the active one again (undo after adopting a new plan). */
 export async function reactivatePlan(planId: string): Promise<void> {
-  await db.transaction('rw', db.plans, async () => {
-    const t = now()
-    const active = await db.plans
-      .where('active')
-      .equals(1)
-      .filter((p) => p.kind === 'generated')
-      .toArray()
-    for (const p of active) if (p.id !== planId) await db.plans.update(p.id, { active: 0, updatedAt: t })
-    await db.plans.update(planId, { active: 1, updatedAt: t })
-  })
+  await db.transaction('rw', db.plans, async () => activate(planId))
 }

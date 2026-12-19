@@ -16,8 +16,10 @@ import {
   deloadOffer,
   endDeload,
   homeOn,
+  planAnswers,
   planWeek,
   snoozeDeloadOffer,
+  upcomingPlan,
   startDeload,
   startPlanDay,
   type PlanDayFull,
@@ -25,7 +27,8 @@ import {
 } from '../../store/plans'
 import { getSetting, setSetting } from '../../store/settings'
 import { activeSession, deleteRoutine, listRoutines, recentSessions, startSession } from '../../store/training'
-import { IconCheck, IconChevronRight, IconDots, IconHome, IconPlay, IconPlus } from '../../ui/icons'
+import { IconCalendar, IconCheck, IconChevronRight, IconDots, IconHome, IconPlay, IconPlus } from '../../ui/icons'
+import { slotsFromPlan } from '../../lib/weekplan'
 import { Button, Card, cx, Group, IconButton, ListRow, Notice, Screen, SectionTitle, Segmented, Sheet, Toggle } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
@@ -46,7 +49,8 @@ export default function Train() {
     return Promise.all(sessions.map(async (s) => ({ s, stats: sessionStats(await db.setLogs.where('sessionId').equals(s.id).toArray()) })))
   })
   const exerciseNames = useLiveQuery(async () => new Map((await db.exercises.toArray()).map((e) => [e.id, e.name])))
-  const plan = useLiveQuery(async () => (await activePlan()) ?? null, [])
+  const plan = useLiveQuery(async () => (await activePlan(today)) ?? null, [today])
+  const upcoming = useLiveQuery(async () => (await upcomingPlan(today)) ?? null, [today])
   const offer = useLiveQuery(async () => (plan ? deloadOffer(plan, today) : null), [plan, today])
   const deload = useLiveQuery(async () => ((await deloadActive(today)) ? await getSetting('deloadUntil') : null), [today])
   const homePlan = useSetting('homeMode')
@@ -133,6 +137,22 @@ export default function Train() {
               />
             ))}
           </div>
+          <button type="button" onClick={() => go('/train/week')} className="card press mt-3 flex w-full items-center gap-3 !p-4 text-left">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-[14px] text-white [background:var(--violet-base)]">
+              <IconCalendar size={22} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[17px] font-semibold">{upcoming ? `Ab ${formatDayShort(upcoming.from)} geplant` : 'Woche planen'}</span>
+              <span className="block truncate text-[15px] text-ink-2">
+                {upcoming
+                  ? slotsFromPlan(upcoming.days, planAnswers(upcoming.plan))
+                      .map((x) => `${WEEKDAY_SHORT[x.weekday]} ${x.minutes}`)
+                      .join(' · ') + ' Min'
+                  : 'Tage und Zeit wählen, der Plan passt sich an'}
+              </span>
+            </span>
+            <IconChevronRight size={18} className="shrink-0 text-ink-3" />
+          </button>
           <Group className="mt-3">
             <Toggle
               checked={!!homePlan}

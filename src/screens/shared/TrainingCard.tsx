@@ -10,7 +10,7 @@ import { addDays, weekStart } from '../../lib/dates'
 import { count, fmtDuration, fmtInt, fmtMinutes } from '../../lib/format'
 import { sessionStats } from '../../lib/training'
 import { WEEKDAY_LONG } from '../../lib/volume'
-import { activePlan, dayPreview, deloadActive, homeOn, planWeek, setHomeFor, startPlanDay, type PlanDayFull } from '../../store/plans'
+import { activePlan, dayPreview, deloadActive, homeOn, planWeek, setHomeFor, startPlanDay, upcomingPlan, type PlanDayFull } from '../../store/plans'
 import { activeSession, startSession } from '../../store/training'
 import { IconCheck, IconChevronRight, IconHome, IconMoon, IconPlay, IconTrain } from '../../ui/icons'
 import { cx, Segmented } from '../../ui/kit'
@@ -70,7 +70,7 @@ export function TrainingCard({ today }: { today: string }) {
   const active = useLiveQuery(async () => (await activeSession()) ?? null)
   const data = useLiveQuery(async () => {
     const monday = weekStart(today)
-    const [plan, sessions, home, deload] = await Promise.all([activePlan(), db.sessions.where('date').between(monday, addDays(monday, 6), true, true).toArray(), homeOn(today), deloadActive(today)])
+    const [plan, upcoming, sessions, home, deload] = await Promise.all([activePlan(today), upcomingPlan(today), db.sessions.where('date').between(monday, addDays(monday, 6), true, true).toArray(), homeOn(today), deloadActive(today)])
     const finished = sessions.filter((s) => !!s.endedAt)
     const week = plan ? planWeek(plan, finished, today) : null
     // Plan days without weekdays have no rest days: the next one is always due.
@@ -80,7 +80,8 @@ export function TrainingCard({ today }: { today: string }) {
     const doneToday = finished.filter((s) => s.date === today)
     const doneStats = doneToday.length ? sessionStats(await db.setLogs.where('sessionId').anyOf(doneToday.map((s) => s.id)).toArray()) : null
     const later = week?.find((w) => w.date && w.date > today && w.status !== 'done')?.day
-    const firstDay = plan?.days.filter((d) => d.weekday != null).sort((a, b) => (a.weekday ?? 0) - (b.weekday ?? 0))[0]
+    // After this week's last session, the next one comes from next week's plan when one is built.
+    const firstDay = (upcoming ?? plan)?.days.filter((d) => d.weekday != null).sort((a, b) => (a.weekday ?? 0) - (b.weekday ?? 0))[0]
     const missed = week?.find((w) => w.date && w.date < today && w.status !== 'done') ?? null
     return { plan, week, due, preview, home, deload, doneToday, doneStats, next: later ?? firstDay ?? null, missed }
   }, [today])
