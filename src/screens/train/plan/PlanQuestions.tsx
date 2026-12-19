@@ -1,4 +1,4 @@
-// The questions on one scrolling screen. Every answer can be changed later.
+// The questions on one scrolling screen, in four groups. Every answer can be changed later.
 
 import type { ReactNode } from 'react'
 import type { Joint } from '../../../db'
@@ -9,7 +9,6 @@ import {
   JOINT_LABEL,
   JOINTS,
   MINUTES_OPTIONS,
-  PLAN_GOALS,
   REGION_LABEL,
   REGIONS,
   splitFor,
@@ -20,19 +19,28 @@ import {
 } from '../../../lib/planner'
 import { GROUP_LABEL, GROUPS, WEEKDAY_SHORT } from '../../../lib/volume'
 import { IconCheck } from '../../../ui/icons'
-import { Chip, cx, Segmented } from '../../../ui/kit'
+import { Chip, cx, Segmented, Toggle } from '../../../ui/kit'
 
-function Question({ n, title, hint, children }: { n: number; title: string; hint?: ReactNode; children: ReactNode }) {
+/** A titled group of questions on one card, rows split by hairlines. */
+function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="card p-4" aria-labelledby={`q${n}`}>
-      <div className="mb-3">
-        <h2 id={`q${n}`} className="text-[17px] font-semibold tracking-[-0.01em]">
-          {title}
-        </h2>
-        {hint && <p className="mt-0.5 text-[15px] text-ink-2">{hint}</p>}
+    <section>
+      <h2 className="mb-2 px-1 text-[15px] font-semibold text-ink-2">{title}</h2>
+      <div className="card divide-y divide-line px-4">{children}</div>
+    </section>
+  )
+}
+
+/** One question inside a group: its label, an optional note on the right, the control. */
+function Row({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="py-4">
+      <div className="mb-2.5 flex items-baseline justify-between gap-3">
+        <h3 className="text-[16px] font-semibold">{title}</h3>
+        {aside && <span className="truncate text-[13px] font-semibold text-ink-3">{aside}</span>}
       </div>
       {children}
-    </section>
+    </div>
   )
 }
 
@@ -77,111 +85,109 @@ export function PlanQuestions({ value, onChange }: { value: PlanAnswers; onChang
   const split = splitFor(value)
   const out = excludedGroups(exclude)
   return (
-    <div className="space-y-3">
-      <Question n={1} title="Tage pro Woche" hint={`${split.label}: ${split.weekdays.map((d) => WEEKDAY_SHORT[d]).join(', ')}`}>
-        <Segmented
-          value={value.daysPerWeek}
-          options={DAYS_OPTIONS.map((d) => ({ value: d as number, label: String(d) }))}
-          onChange={(d) => onChange({ ...value, daysPerWeek: d, weekdays: undefined })}
-        />
-        {split.note && <p className="mt-2 text-[15px] text-ink-2">{split.note}</p>}
-      </Question>
+    <div className="space-y-6">
+      <Group title="Deine Woche">
+        <Row title="Tage pro Woche" aside={`${split.label}: ${split.weekdays.map((d) => WEEKDAY_SHORT[d]).join(', ')}`}>
+          <Segmented
+            value={value.daysPerWeek}
+            options={DAYS_OPTIONS.map((d) => ({ value: d as number, label: String(d) }))}
+            onChange={(d) => onChange({ ...value, daysPerWeek: d, weekdays: undefined })}
+          />
+        </Row>
+        <Row title="Minuten pro Einheit">
+          <Segmented value={value.minutes} options={MINUTES_OPTIONS.map((m) => ({ value: m as number, label: String(m) }))} onChange={(m) => set('minutes', m)} />
+        </Row>
+      </Group>
 
-      <Question n={2} title="Minuten pro Einheit" hint="Mit Aufwärmen und Pausen">
-        <Segmented value={value.minutes} options={MINUTES_OPTIONS.map((m) => ({ value: m as number, label: String(m) }))} onChange={(m) => set('minutes', m)} />
-      </Question>
+      <Group title="Über dich">
+        <Row title="Trainingserfahrung" aside="in Jahren">
+          <Segmented
+            value={value.experience}
+            options={[
+              { value: 'beginner', label: 'Unter 1' },
+              { value: 'intermediate', label: '1–3' },
+              { value: 'advanced', label: 'Über 3' },
+            ]}
+            onChange={(e) => set('experience', e)}
+          />
+        </Row>
+        <Row title="Ziel">
+          <Segmented
+            value={value.goal}
+            options={[
+              { value: 'muscle' as PlanGoal, label: 'Aufbau' },
+              { value: 'strength' as PlanGoal, label: 'Kraft' },
+              { value: 'cut' as PlanGoal, label: 'Diät' },
+            ]}
+            onChange={(g) => set('goal', g)}
+          />
+        </Row>
+      </Group>
 
-      <Question n={3} title="Trainingserfahrung" hint="Jahre mit regelmäßigem Training">
-        <Segmented
-          value={value.experience}
-          options={[
-            { value: 'beginner', label: 'Unter 1' },
-            { value: 'intermediate', label: '1–3' },
-            { value: 'advanced', label: 'Über 3' },
-          ]}
-          onChange={(e) => set('experience', e)}
-        />
-      </Question>
-
-      <Question n={4} title="Geräte">
-        <Choices<EquipmentChoice>
-          value={value.equipment}
-          options={(Object.keys(EQUIPMENT_CHOICES) as EquipmentChoice[]).map((k) => ({ value: k, label: EQUIPMENT_CHOICES[k].label, hint: EQUIPMENT_CHOICES[k].hint }))}
-          onChange={(e) => set('equipment', e)}
-        />
-      </Question>
-
-      <Question n={5} title="Was möchtest du nicht trainieren?" hint="Ohne Beine wird es zum Beispiel ein reiner Oberkörperplan.">
-        <div className="flex flex-wrap gap-2">
-          <Chip active={exclude.length === 0} onClick={() => onChange({ ...value, exclude: [], weekdays: undefined })}>
-            Alles trainieren
-          </Chip>
-          {REGIONS.map((r) => {
-            const on = exclude.includes(r)
-            const last = !on && exclude.length >= REGIONS.length - 1
-            return (
-              <Chip key={r} active={on} className={last ? 'opacity-40' : undefined} onClick={() => !last && toggleRegion(r)}>
-                {on && <IconCheck size={14} strokeWidth={3} />}
-                {REGION_LABEL[r]}
-              </Chip>
-            )
-          })}
+      <Group title="Wo trainierst du?">
+        <div className="py-2">
+          <Choices<EquipmentChoice>
+            value={value.equipment}
+            options={(Object.keys(EQUIPMENT_CHOICES) as EquipmentChoice[]).map((k) => ({ value: k, label: EQUIPMENT_CHOICES[k].label, hint: EQUIPMENT_CHOICES[k].hint }))}
+            onChange={(e) => set('equipment', e)}
+          />
         </div>
-      </Question>
+      </Group>
 
-      <Question n={6} title="Verletzungen oder Schmerzen" hint="Übungen, die diese Gelenke belasten, fallen weg">
-        <div className="flex flex-wrap gap-2">
-          <Chip active={value.injuries.length === 0} onClick={() => set('injuries', [])}>
-            Keine
-          </Chip>
-          {JOINTS.map((j) => (
-            <Chip key={j} active={value.injuries.includes(j)} onClick={() => toggleJoint(j)}>
-              {JOINT_LABEL[j]}
+      <Group title="Anpassen (optional)">
+        <Row title="Auslassen">
+          <div className="flex flex-wrap gap-2">
+            <Chip active={exclude.length === 0} onClick={() => onChange({ ...value, exclude: [], weekdays: undefined })}>
+              Nichts
             </Chip>
-          ))}
-        </div>
-      </Question>
-
-      <Question n={7} title="Ziel">
-        <Choices<PlanGoal>
-          value={value.goal}
-          options={(Object.keys(PLAN_GOALS) as PlanGoal[]).map((k) => ({ value: k, label: PLAN_GOALS[k].label, hint: PLAN_GOALS[k].hint }))}
-          onChange={(g) => set('goal', g)}
-        />
-      </Question>
-
-      <Question n={8} title="Schwerpunkte" hint="Optional, bis zu zwei: je 3 Sätze mehr pro Woche">
-        <div className="flex flex-wrap gap-2">
-          {GROUPS.filter((g) => !out.has(g)).map((g) => {
-            const on = value.priority.includes(g)
-            const full = !on && value.priority.length >= 2
-            return (
-              <Chip
-                key={g}
-                active={on}
-                className={full ? 'opacity-40' : undefined}
-                onClick={() => {
-                  if (on) set('priority', value.priority.filter((x) => x !== g))
-                  else if (!full) set('priority', [...value.priority, g])
-                }}
-              >
-                {GROUP_LABEL[g]}
+            {REGIONS.map((r) => {
+              const on = exclude.includes(r)
+              const last = !on && exclude.length >= REGIONS.length - 1
+              return (
+                <Chip key={r} active={on} className={last ? 'opacity-40' : undefined} onClick={() => !last && toggleRegion(r)}>
+                  {REGION_LABEL[r]}
+                </Chip>
+              )
+            })}
+          </div>
+        </Row>
+        <Row title="Schmerzen oder Verletzungen">
+          <div className="flex flex-wrap gap-2">
+            <Chip active={value.injuries.length === 0} onClick={() => set('injuries', [])}>
+              Keine
+            </Chip>
+            {JOINTS.map((j) => (
+              <Chip key={j} active={value.injuries.includes(j)} onClick={() => toggleJoint(j)}>
+                {JOINT_LABEL[j]}
               </Chip>
-            )
-          })}
+            ))}
+          </div>
+        </Row>
+        <Row title="Schwerpunkte" aside="bis zu zwei">
+          <div className="flex flex-wrap gap-2">
+            {GROUPS.filter((g) => !out.has(g)).map((g) => {
+              const on = value.priority.includes(g)
+              const full = !on && value.priority.length >= 2
+              return (
+                <Chip
+                  key={g}
+                  active={on}
+                  className={full ? 'opacity-40' : undefined}
+                  onClick={() => {
+                    if (on) set('priority', value.priority.filter((x) => x !== g))
+                    else if (!full) set('priority', [...value.priority, g])
+                  }}
+                >
+                  {GROUP_LABEL[g]}
+                </Chip>
+              )
+            })}
+          </div>
+        </Row>
+        <div className="-mx-4">
+          <Toggle label="Supersätze erlauben" hint="Nur wenn die Zeit sonst nicht reicht" checked={!value.noSupersets} onChange={(v) => onChange({ ...value, noSupersets: v ? undefined : true })} />
         </div>
-      </Question>
-
-      <Question n={9} title="Supersätze" hint="Zwei Übungen abwechselnd ohne Pause. Sparen Zeit, sind aber anstrengender.">
-        <Choices<'yes' | 'no'>
-          value={value.noSupersets ? 'no' : 'yes'}
-          options={[
-            { value: 'yes', label: 'Wenn nötig', hint: 'Nur wenn die Einheit sonst zu lang würde' },
-            { value: 'no', label: 'Keine Supersätze', hint: 'Passt es zeitlich nicht, gibt es weniger Sätze oder Übungen' },
-          ]}
-          onChange={(v) => onChange({ ...value, noSupersets: v === 'no' ? true : undefined })}
-        />
-      </Question>
+      </Group>
     </div>
   )
 }

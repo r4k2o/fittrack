@@ -1,10 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-<rect width="64" height="64" rx="14" fill="#0b0b0c"/>
-<circle cx="32.0" cy="32.0" r="19.04" fill="none" stroke="#27272a" stroke-width="5.44"/>
-<path d="M32.00 12.96A19.04 19.04 0 1 1 14.11 25.49" fill="none" stroke="#34d399" stroke-width="5.44" stroke-linecap="round"/>
-<rect x="22.40" y="30.56" width="19.20" height="2.88" rx="1.44" fill="#f4f4f5"/>
-<rect x="23.52" y="25.60" width="3.52" height="12.80" rx="1.23" fill="#f4f4f5"/>
-<rect x="20.00" y="27.52" width="2.88" height="8.96" rx="1.01" fill="#f4f4f5"/>
-<rect x="36.96" y="25.60" width="3.52" height="12.80" rx="1.23" fill="#f4f4f5"/>
-<rect x="41.12" y="27.52" width="2.88" height="8.96" rx="1.01" fill="#f4f4f5"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="34"/>
+    </filter>
+    <filter id="inner" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+    <radialGradient id="core" cx="46%" cy="42%" r="60%">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#e9fff1"/>
+      <stop offset="1" stop-color="#b6f7cf"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="#0a0a0c"/>
+  <g filter="url(#glow)">
+    <circle cx="226" cy="236" r="78" fill="#1f6bff"/>
+    <circle cx="288" cy="230" r="74" fill="#14c25a"/>
+    <circle cx="258" cy="290" r="74" fill="#ff3348"/>
+  </g>
+  <g filter="url(#inner)" opacity="0.9">
+    <circle cx="236" cy="246" r="50" fill="#3d84ff"/>
+    <circle cx="278" cy="242" r="48" fill="#2ee072"/>
+    <circle cx="257" cy="278" r="48" fill="#ff4a5c"/>
+  </g>
+  <circle cx="256" cy="256" r="44" fill="url(#core)"/>
 </svg>

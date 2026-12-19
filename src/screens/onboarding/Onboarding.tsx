@@ -227,8 +227,8 @@ export default function Onboarding() {
       {step === 0 && (
         <section className="pt-4">
           <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" className="animate-pop mx-auto size-[72px] rounded-[20px] shadow-float" />
-          <h1 className="mt-6 text-center text-[40px] font-bold uppercase leading-none tracking-[0.04em]">Balance</h1>
-          <p className="mt-3 text-center text-[19px] leading-snug text-ink-2">Dein privates Logbuch für Essen, Training und Gewicht.</p>
+          <h1 style={{ fontFamily: "'Unbounded', var(--font-sans)" }} className="mt-6 text-center text-[38px] font-semibold uppercase leading-none tracking-[0.06em]">Balance</h1>
+          <p className="mt-3 text-center text-[19px] leading-snug text-ink-2">Consistency is not based on your willpower, it is based on your system. This app gives you exactly that system.</p>
 
           <div className="mx-auto mt-8 w-fit space-y-3.5">
             {FEATURES.map((f, i) => (
@@ -269,10 +269,10 @@ export default function Onboarding() {
         <section className="space-y-5 pt-2">
           <div>
             <h1 className="text-title">Über dich</h1>
-            <p className="mt-1.5 text-[16px] text-ink-2">Daraus berechnet die App deinen Energiebedarf.</p>
+            <p className="mt-1.5 text-[16px] text-ink-2">Daraus berechnet die App deinen Kalorienbedarf.</p>
           </div>
           <div className="card space-y-5 p-4">
-            <Field group label="Geschlecht" hint="Die Formel unterscheidet sich für Männer und Frauen." error={showErrors && check.errors.sex}>
+            <Field group label="Geschlecht" error={showErrors && check.errors.sex}>
               <Segmented
                 value={about.sex ?? ('' as Sex)}
                 options={[
@@ -293,7 +293,7 @@ export default function Onboarding() {
                 <NumberInput value={about.weightKg} unit="kg" ariaLabel="Gewicht" onChange={(weightKg) => setAbout({ ...about, weightKg })} />
               </Field>
             </div>
-            <Field label="Körperfett (optional)" hint="Ermöglicht die Formel mit fettfreier Masse." error={showErrors && check.errors.bodyFatPct}>
+            <Field label="Körperfett (optional)" error={showErrors && check.errors.bodyFatPct}>
               <NumberInput value={about.bodyFatPct} unit="%" ariaLabel="Körperfett" onChange={(bodyFatPct) => setAbout({ ...about, bodyFatPct })} />
             </Field>
           </div>
@@ -376,7 +376,7 @@ export default function Onboarding() {
         <section className="space-y-4 pt-2">
           <div>
             <h1 className="text-title">Deine Ziele</h1>
-            <p className="mt-1.5 text-[16px] text-ink-2">Jede Zahl lässt sich ändern, jetzt oder später.</p>
+            <p className="mt-1.5 text-[16px] text-ink-2">Jederzeit änderbar.</p>
           </div>
           <TargetsEditor
             inputs={inputs}
@@ -410,7 +410,7 @@ export default function Onboarding() {
             <h1 className="text-title">Deine erste Woche</h1>
             <p className="mt-1.5 text-[16px] text-ink-2">So übernehmen, neu mischen für andere Übungen oder später unter Training anpassen.</p>
           </div>
-          {draft.plan ? <PlanPreview plan={draft.plan} exercises={draft.exercises} /> : <Spinner />}
+          {draft.plan ? <PlanPreview plan={draft.plan} exercises={draft.exercises} fix={draft.fix} onFix={(f) => draft.setAnswers(f.answers)} /> : <Spinner />}
         </section>
       )}
 

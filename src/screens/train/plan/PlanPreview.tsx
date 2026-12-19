@@ -3,10 +3,10 @@
 
 import type { CSSProperties, ReactNode } from 'react'
 import type { Exercise } from '../../../db'
-import { splitFor, type GeneratedPlan, type PlanNote } from '../../../lib/planner'
-import { WEEKDAY_LONG, WEEKDAY_SHORT } from '../../../lib/volume'
+import { splitFor, type GeneratedPlan, type PlanFix, type PlanNote } from '../../../lib/planner'
+import { GROUP_LABEL, WEEKDAY_LONG, WEEKDAY_SHORT } from '../../../lib/volume'
 import { IconRepeat } from '../../../ui/icons'
-import { Card, cx, Notice } from '../../../ui/kit'
+import { Button, Card, cx, Notice } from '../../../ui/kit'
 import { VolumeBars } from './VolumeBars'
 import { fmtRest, groupPairs, prescriptionText } from './planFormat'
 
@@ -59,10 +59,16 @@ export function SupersetFrame({ children }: { children: ReactNode }) {
   )
 }
 
-function NoteList({ notes }: { notes: PlanNote[] }) {
+function listText(items: string[]): string {
+  return items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} und ${items[items.length - 1]}`
+}
+
+/** Notes on the plan. Muscles under their weekly target become one line and, where one helps, a fix to apply. */
+function NoteList({ notes, fix, onFix }: { notes: PlanNote[]; fix?: PlanFix | null; onFix?: (fix: PlanFix) => void }) {
   const injury = notes.filter((n) => n.kind === 'injury')
   const short = notes.filter((n) => n.kind === 'shortfall')
   const info = notes.filter((n) => n.kind !== 'injury' && n.kind !== 'shortfall')
+  const groups = short.map((n) => (n.group ? GROUP_LABEL[n.group] : '')).filter(Boolean)
   return (
     <div className="space-y-2">
       {injury.map((n) => (
@@ -72,12 +78,19 @@ function NoteList({ notes }: { notes: PlanNote[] }) {
       ))}
       {short.length > 0 && (
         <Notice tone="warn">
-          <p className="font-semibold">Unter dem Wochenziel</p>
-          <ul className="mt-1 space-y-1">
-            {short.map((n) => (
-              <li key={n.text}>{n.text}</li>
-            ))}
-          </ul>
+          <p className="font-semibold">
+            {listText(groups)} {groups.length === 1 ? 'kommt' : 'kommen'} etwas zu kurz.
+          </p>
+          {fix && (
+            <div className="mt-2 flex items-center justify-between gap-3">
+              <p>Vorschlag: {fix.text}</p>
+              {onFix && (
+                <Button size="sm" onClick={() => onFix(fix)}>
+                  Übernehmen
+                </Button>
+              )}
+            </div>
+          )}
         </Notice>
       )}
       {info.map((n) => (
@@ -87,7 +100,7 @@ function NoteList({ notes }: { notes: PlanNote[] }) {
   )
 }
 
-export function PlanPreview({ plan, exercises }: { plan: GeneratedPlan; exercises: ReadonlyMap<string, Exercise> }) {
+export function PlanPreview({ plan, exercises, fix, onFix }: { plan: GeneratedPlan; exercises: ReadonlyMap<string, Exercise>; fix?: PlanFix | null; onFix?: (fix: PlanFix) => void }) {
   const longest = Math.max(...plan.days.map((d) => d.minutes))
   return (
     <div className="space-y-3">
@@ -101,7 +114,7 @@ export function PlanPreview({ plan, exercises }: { plan: GeneratedPlan; exercise
         </div>
       </Card>
 
-      {plan.notes.length > 0 && <NoteList notes={plan.notes} />}
+      {plan.notes.length > 0 && <NoteList notes={plan.notes} fix={fix} onFix={onFix} />}
 
       <Card className="!p-4">
         <VolumeBars volume={plan.volume} targets={plan.targets} />

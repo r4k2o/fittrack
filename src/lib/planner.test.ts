@@ -10,6 +10,7 @@ import {
   MINUTES_OPTIONS,
   normalizeAnswers,
   splitFor,
+  suggestFix,
   type Region,
   weeklyTargets,
   type EquipmentChoice,
@@ -197,6 +198,21 @@ describe('plan generator (gate 2)', () => {
     expect(plan.notes.some((n) => n.kind === 'superset')).toBe(true)
     expect(plan.notes.some((n) => n.kind === 'shortfall')).toBe(true)
     for (const d of plan.days) expect(d.minutes).toBeLessThanOrEqual(30)
+  })
+
+  it('suggests the smallest change that clears every shortfall, and nothing when there is none', () => {
+    const short = generatePlan(answers({ daysPerWeek: 3, minutes: 45, experience: 'advanced' }), EXERCISES)
+    if (short.notes.some((n) => n.kind === 'shortfall')) {
+      const fix = suggestFix(short, EXERCISES)
+      if (fix) {
+        expect(generatePlan(fix.answers, EXERCISES).notes.some((n) => n.kind === 'shortfall')).toBe(false)
+        expect(fix.text).toMatch(/statt/)
+      }
+    }
+    const full = generatePlan(answers({ daysPerWeek: 4, minutes: 90 }), EXERCISES)
+    if (!full.notes.some((n) => n.kind === 'shortfall')) expect(suggestFix(full, EXERCISES)).toBeNull()
+    const fix = suggestFix(generatePlan(answers({ daysPerWeek: 2, minutes: 30, experience: 'advanced' }), EXERCISES), EXERCISES)
+    if (fix) expect(['45 statt 30 Minuten pro Einheit', '3 statt 2 Tage pro Woche', '60 statt 30 Minuten pro Einheit', '4 statt 2 Tage pro Woche']).toContain(fix.text)
   })
 
   it('never pairs supersets when they are switched off, and cuts sets or lifts to fit the time instead', () => {

@@ -55,7 +55,7 @@ export default function Targets() {
             Dein Gewicht hat sich seit diesen Zielen geändert ({fmt1(saved.weightKg)} → {fmt1(inputs.weightKg)} kg). Die Zahlen unten nutzen das neue Gewicht; speichern übernimmt sie.
           </Notice>
         )}
-        <TargetsEditor inputs={inputs} onChange={setInputs} defaultOpen />
+        <TargetsEditor inputs={inputs} onChange={setInputs} />
         <Button block size="lg" onClick={() => void save()}>
           Ziele speichern
         </Button>

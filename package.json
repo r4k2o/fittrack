@@ -13,6 +13,7 @@
     "exercises": "node scripts/build-exercises.mjs"
   },
   "dependencies": {
+    "@fontsource/unbounded": "^5.3.1",
     "barcode-detector": "^3.2.4",
     "chart.js": "^4.6.2",
     "dexie": "^4.4.7",

@@ -69,7 +69,7 @@ export default function NewPlan() {
         </>
       ) : draft.plan ? (
         <>
-          <PlanPreview plan={draft.plan} exercises={draft.exercises} />
+          <PlanPreview plan={draft.plan} exercises={draft.exercises} fix={draft.fix} onFix={(f) => draft.setAnswers(f.answers)} />
           <StickyFooter>
             <Button
               size="lg"
