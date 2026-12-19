@@ -59,6 +59,11 @@ export interface PlanAnswers {
   weekdays?: number[]
   /** Never pair exercises as supersets: a day that does not fit the time gets fewer sets or lifts instead. */
   noSupersets?: boolean
+  /**
+   * Minutes per training day, in the order of the sorted weekdays (set by the weekly
+   * planning). Without it every day gets `minutes`.
+   */
+  dayMinutes?: number[]
 }
 
 export type PlannerExercise = Pick<
@@ -111,6 +116,8 @@ export interface GeneratedPlan {
 
 export const DAYS_OPTIONS = [2, 3, 4, 5, 6] as const
 export const MINUTES_OPTIONS = [30, 45, 60, 75, 90] as const
+/** Time choices per day in the weekly planning: a short day is allowed there. */
+export const DAY_MINUTES_OPTIONS = [20, 30, 45, 60, 75, 90] as const
 
 export const EXPERIENCE_OPTIONS: readonly { value: Experience; label: string }[] = [
   { value: 'beginner', label: 'Unter 1 Jahr' },
@@ -173,6 +180,7 @@ export function excludedGroups(exclude: readonly Region[] | undefined): Set<Grou
 
 /** Default weekdays (0 = Monday): every pair of sessions for the same muscle 48 hours apart. */
 export const DEFAULT_WEEKDAYS: Record<number, readonly number[]> = {
+  1: [2],
   2: [0, 3],
   3: [0, 2, 4],
   4: [0, 1, 3, 4],
@@ -210,6 +218,7 @@ const LOWER_C: DayTemplate = { name: 'Unterkörper C', kind: 'lower', slots: ['s
 const PUSH_C: DayTemplate = { name: 'Push C', kind: 'push', slots: ['incline', 'hpush', 'vpush'] }
 
 export const SPLITS: Record<number, { key: SplitKey; label: string; days: readonly DayTemplate[] }> = {
+  1: { key: 'full-body', label: 'Ganzkörper', days: [{ ...FULL_A, name: 'Ganzkörper' }] },
   2: { key: 'full-body', label: 'Ganzkörper', days: [FULL_A, FULL_B] },
   3: { key: 'full-body', label: 'Ganzkörper', days: [FULL_A, FULL_B, FULL_C] },
   4: { key: 'upper-lower', label: 'Ober- / Unterkörper', days: [UPPER_A, LOWER_A, UPPER_B, LOWER_B] },
@@ -231,6 +240,7 @@ type Split = { key: SplitKey; label: string; days: readonly DayTemplate[]; weekd
 
 /** Upper body only (legs left out): full upper days up to three a week, then push and pull alternating. */
 const UPPER_SPLITS: Record<number, Split> = {
+  1: { key: 'upper', label: 'Oberkörper', days: [{ ...UPPER_A, name: 'Oberkörper' }], weekdays: [2] },
   2: { key: 'upper', label: 'Oberkörper', days: [UPPER_A, UPPER_B], weekdays: [0, 3] },
   3: { key: 'upper', label: 'Oberkörper', days: [UPPER_A, UPPER_B, UPPER_C], weekdays: [0, 2, 4] },
   4: { key: 'push-pull', label: 'Push / Pull', days: [PUSH_A, PULL_A, PUSH_B, PULL_B], weekdays: [0, 1, 3, 4] },
@@ -240,6 +250,7 @@ const UPPER_SPLITS: Record<number, Split> = {
 
 /** Legs only: more than three days a week leave no 48 hours between sessions. */
 const LOWER_SPLITS: Record<number, Split> = {
+  1: { key: 'lower', label: 'Unterkörper', days: [{ ...LOWER_A, name: 'Unterkörper' }], weekdays: [2] },
   2: { key: 'lower', label: 'Unterkörper', days: [LOWER_A, LOWER_B], weekdays: [0, 3] },
   3: { key: 'lower', label: 'Unterkörper', days: [LOWER_A, LOWER_B, LOWER_C], weekdays: [0, 2, 4] },
 }
@@ -546,8 +557,14 @@ export function validWeekdays(weekdays: readonly number[] | undefined, daysPerWe
   return [...weekdays].sort((a, b) => a - b)
 }
 
+/** The nearest allowed time for one day. */
+export function snapDayMinutes(m: number): number {
+  return DAY_MINUTES_OPTIONS.reduce((best, o) => (Math.abs(o - m) < Math.abs(best - m) ? o : best), 60 as number)
+}
+
 export function normalizeAnswers(a: PlanAnswers): PlanAnswers {
-  const daysPerWeek = Math.min(6, Math.max(2, Math.round(a.daysPerWeek || 3)))
+  // One day a week only comes from the weekly planning; the questionnaire offers 2 to 6.
+  const daysPerWeek = Math.min(6, Math.max(1, Math.round(a.daysPerWeek || 3)))
   const minutes = MINUTES_OPTIONS.reduce((best, m) => (Math.abs(m - a.minutes) < Math.abs(best - a.minutes) ? m : best), 60 as number)
   const injuries = JOINTS.filter((j) => a.injuries.includes(j))
   let exclude = REGIONS.filter((r) => a.exclude?.includes(r))
@@ -557,6 +574,12 @@ export function normalizeAnswers(a: PlanAnswers): PlanAnswers {
   const priority = GROUPS.filter((g) => a.priority.includes(g) && !out.has(g)).slice(0, 2)
   const split = splitFor({ daysPerWeek, exclude })
   const weekdays = validWeekdays(a.weekdays, split.days.length)
+  // Per-day minutes stay paired with their weekday, so they follow it through the sort.
+  let dayMinutes: number[] | undefined
+  if (weekdays && a.weekdays && a.dayMinutes && a.dayMinutes.length === a.weekdays.length && a.dayMinutes.every((m) => Number.isFinite(m) && m > 0)) {
+    const byDay = new Map(a.weekdays.map((d, i) => [d, snapDayMinutes(a.dayMinutes![i])]))
+    dayMinutes = weekdays.map((d) => byDay.get(d)!)
+  }
   return {
     daysPerWeek,
     minutes,
@@ -568,6 +591,7 @@ export function normalizeAnswers(a: PlanAnswers): PlanAnswers {
     ...(exclude.length ? { exclude } : {}),
     ...(weekdays ? { weekdays } : {}),
     ...(a.noSupersets ? { noSupersets: true } : {}),
+    ...(dayMinutes ? { dayMinutes } : {}),
   }
 }
 
@@ -620,6 +644,8 @@ interface WorkDay {
   name: string
   kind: DayKind
   weekday: number
+  /** The time this day may take. */
+  limit: number
   items: WorkItem[]
 }
 
@@ -628,6 +654,11 @@ type Failure = 'time' | 'pool' | 'spacing' | 'ceiling' | 'session'
 export interface GenerateOptions {
   /** Shifts the choice among the top candidates, so "Regenerate" offers a different mix. */
   variant?: number
+  /**
+   * Exercises to keep where they fit a slot (the ones of the plan in use), so a new week's
+   * plan keeps its lifts and their progression instead of starting over with new ones.
+   */
+  prefer?: readonly string[]
 }
 
 export function generatePlan(input: PlanAnswers, library: readonly PlannerExercise[], options: GenerateOptions = {}): GeneratedPlan {
@@ -646,7 +677,8 @@ export function generatePlan(input: PlanAnswers, library: readonly PlannerExerci
   const rotate = experience !== 'beginner'
   let seq = 0
 
-  const days: WorkDay[] = split.days.map((t, i) => ({ name: t.name, kind: t.kind, weekday: weekdays[i], items: [] }))
+  const days: WorkDay[] = split.days.map((t, i) => ({ name: t.name, kind: t.kind, weekday: weekdays[i], limit: answers.dayMinutes?.[i] ?? minutes, items: [] }))
+  const preferred = new Set(options.prefer ?? [])
 
   const isStrengthMain = (it: WorkItem) => strength && it.role === 'main'
   const timed = (d: WorkDay) => d.items.map((it) => ({ id: it.key, compound: countsAsCompound(it.ex), sets: it.sets, pairWith: it.pairWith }))
@@ -682,6 +714,9 @@ export function generatePlan(input: PlanAnswers, library: readonly PlannerExerci
       if (e && !list.includes(e) && !d.items.some((it) => it.exerciseId === id)) list.push(e)
     }
     if (list.length === 0) return undefined
+    // Lifts from the plan in use come first, and only they rotate among each other.
+    const kept = list.filter((e) => preferred.has(e.id))
+    if (kept.length) list.splice(0, list.length, ...kept)
     if (fixed) return list[0]
     if (variant > 0) {
       const shift = variant % Math.min(3, list.length)
@@ -723,7 +758,7 @@ export function generatePlan(input: PlanAnswers, library: readonly PlannerExerci
   }
   /** Pairs supersets until the day fits, preferring pairs with `prefer`, then the biggest saving. */
   const fitByPairing = (d: WorkDay, prefer?: WorkItem) => {
-    while (minutesOf(d) > minutes) {
+    while (minutesOf(d) > d.limit) {
       let best: [WorkItem, WorkItem] | null = null
       let bestScore = -1
       for (let i = 0; i < d.items.length; i++) {
@@ -801,7 +836,7 @@ export function generatePlan(input: PlanAnswers, library: readonly PlannerExerci
 
   // 3. Compounds must fit the session: supersets first, then fewer sets, then fewer lifts.
   for (const d of days) {
-    for (let guard = 0; guard < 60 && minutesOf(d) > minutes; guard++) {
+    for (let guard = 0; guard < 60 && minutesOf(d) > d.limit; guard++) {
       if (fitByPairing(d)) break
       const fewer = [...d.items].reverse().find((it) => it.role === 'compound' && it.sets > 2) ?? d.items.find((it) => it.role === 'main' && it.sets > 2)
       if (fewer) {
@@ -855,7 +890,7 @@ export function generatePlan(input: PlanAnswers, library: readonly PlannerExerci
       .filter(({ d }) => KIND_GROUPS[d.kind].has(g))
       .filter(({ d }) => spacingOk(d, g))
     if (open.length === 0) return 'spacing'
-    open.sort((a, b) => directSets(a.d, g) - directSets(b.d, g) || minutesOf(a.d) - minutesOf(b.d) || a.i - b.i)
+    open.sort((a, b) => directSets(a.d, g) - directSets(b.d, g) || b.d.limit - minutesOf(b.d) - (a.d.limit - minutesOf(a.d)) || a.i - b.i)
     let failure: Failure = 'time'
     const existingOn = (d: WorkDay) =>
       d.items
@@ -936,6 +971,8 @@ export function generatePlan(input: PlanAnswers, library: readonly PlannerExerci
     }
   }
 
+  const sameTime = days.every((d) => d.limit === minutes)
+  const timeText = sameTime ? `${minutes} Minuten` : 'die geplante Zeit'
   const finalVolume = volume()
   for (const g of GROUPS) {
     if (finalVolume[g] >= targets[g]) continue
@@ -947,13 +984,13 @@ export function generatePlan(input: PlanAnswers, library: readonly PlannerExerci
     } else if (reason === 'spacing') tail = ' Eine weitere Einheit dafür läge keine 48 Stunden nach der letzten.'
     else if (reason === 'ceiling') tail = ` Mehr würde einen anderen Muskel über ${VOLUME_CEILING} Sätze pro Woche bringen.`
     else if (reason === 'session') tail = ` Mehr hieße über ${MAX_DIRECT_SETS_PER_SESSION} Sätze davon in einer Einheit.`
-    else tail = ` Mehr passt nicht in ${minutes} Minuten. Mehr Zeit, ein Tag mehr oder als Schwerpunkt wählen hilft.`
+    else tail = ` Mehr passt nicht in ${timeText}. Mehr Zeit, ein Tag mehr oder als Schwerpunkt wählen hilft.`
     notes.push({ kind: 'shortfall', group: g, text: head + tail })
   }
   if (split.note) notes.push({ kind: 'cut', text: split.note })
   const supersetDays = days.filter((d) => d.items.some((it) => it.pairWith)).map((d) => d.name)
-  if (supersetDays.length) notes.push({ kind: 'superset', text: `Supersätze an ${listText(supersetDays)} halten die Einheiten unter ${minutes} Minuten.` })
-  if (trimmed.size) notes.push({ kind: 'cut', text: `An ${listText([...trimmed])} auf 2 Sätze gekürzt, damit ${minutes} Minuten reichen.` })
+  if (supersetDays.length) notes.push({ kind: 'superset', text: `Supersätze an ${listText(supersetDays)} halten die Einheiten ${sameTime ? `unter ${minutes} Minuten` : 'in der geplanten Zeit'}.` })
+  if (trimmed.size) notes.push({ kind: 'cut', text: `An ${listText([...trimmed])} auf 2 Sätze gekürzt, damit ${sameTime ? `${minutes} Minuten reichen` : 'die geplante Zeit reicht'}.` })
   if (dropped.length) notes.push({ kind: 'cut', text: `Weggelassen wegen der Zeit oder der Obergrenze: ${listText(dropped)}.` })
   if (nonLoadableMain.size)
     notes.push({ kind: 'strength', text: 'Für Kraft braucht es eine Übung mit Zusatzgewicht. Mit Körpergewicht und Bändern bleibt die erste Übung bei 6–10 Wiederholungen.' })
