@@ -725,6 +725,25 @@ input[type='range'] {
     transform: scale(1.35);
   }
 }
+/* green rings spreading from the dot while the microphone records */
+.talk-ring {
+  background: var(--carbs);
+  animation: mic-ring 1.4s var(--ease-out) infinite;
+}
+/* the green edge around the whole screen while the microphone records */
+.talk-glow {
+  box-shadow:
+    inset 0 0 0 3px var(--carbs),
+    inset 0 0 60px 6px color-mix(in srgb, var(--carbs) 45%, transparent);
+  animation: talk-glow 1.6s ease-in-out infinite;
+}
+@keyframes talk-glow {
+  50% {
+    box-shadow:
+      inset 0 0 0 3px var(--carbs),
+      inset 0 0 90px 14px color-mix(in srgb, var(--carbs) 55%, transparent);
+  }
+}
 /* the coloured halo around a floating orb */
 .orb-halo {
   box-shadow:
@@ -736,6 +755,8 @@ input[type='range'] {
 @media (prefers-reduced-motion: reduce) {
   /* endless motion would flicker at the shortened duration: hold it still instead */
   .mic-ring,
+  .talk-ring,
+  .talk-glow,
   .level-bar,
   .orb .orb-spin,
   .orb .orb-core {

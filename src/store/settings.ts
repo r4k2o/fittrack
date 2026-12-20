@@ -92,6 +92,8 @@ export interface SettingsMap {
   workoutTimes: Record<string, string>
   /** The Shortcut that writes workouts into the iPhone calendar; null until set up. */
   calendarShortcut: { name: string; on: boolean } | null
+  /** Minutes added to the end of a calendar event: getting there, back and showered. */
+  calendarBufferMin: number
 }
 
 export const SETTING_DEFAULTS: SettingsMap = {
@@ -133,6 +135,7 @@ export const SETTING_DEFAULTS: SettingsMap = {
   weekCheckins: {},
   workoutTimes: {},
   calendarShortcut: null,
+  calendarBufferMin: 30,
 }
 
 /** Keys that never go into a backup file (secrets and per-device state). */
