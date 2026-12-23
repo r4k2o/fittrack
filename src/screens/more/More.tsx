@@ -82,7 +82,7 @@ export default function More() {
           iconTone="train"
           title="Trainingsplan"
           detail={plan ? undefined : 'Keiner'}
-          onClick={() => go(plan ? '/train/plan' : '/train/plan/new')}
+          onClick={() => go('/train/plan')}
         />
       </Group>
 
@@ -101,7 +101,6 @@ export default function More() {
       <Group>
         <ListRow icon={<IconShield size={18} />} iconTone="slate" title="Backup" detail={backupAge == null ? 'Nie' : backupAge === 0 ? 'Heute' : `vor ${backupAge} T.`} onClick={() => go('/more/backup')} />
         <ListRow icon={<IconFood size={18} />} iconTone="brand" title="Lebensmittel" detail={foodList ? fmtInt(foodList.count) : undefined} onClick={() => go('/more/foods')} />
-        <ListRow icon={<IconTrain size={18} />} iconTone="slate" title="Übungen" onClick={() => go('/train/exercises')} />
       </Group>
 
       <SectionTitle>Dieses iPhone</SectionTitle>

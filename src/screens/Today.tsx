@@ -1,6 +1,6 @@
 // Today: the workout that is due (or the rest day) and what is left to eat. Nothing
-// else; everything else has its own tab. Arrows beside the title step through days;
-// other days show what was eaten there, the workout card stays with today.
+// else; everything else has its own tab. Arrows beside the title step through days,
+// ahead to what is planned and back to what was done.
 
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -31,7 +31,7 @@ export default function Today() {
         </IconButton>
       </div>
       <div className="space-y-4 pt-1">
-        {offset === 0 && <TrainingCard today={today} />}
+        <TrainingCard key={day} date={day} today={today} />
         <NutritionCard date={day} onClick={() => navigate(offset === 0 ? '/food' : `/food?d=${day}`)} />
       </div>
     </Screen>

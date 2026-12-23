@@ -1,4 +1,5 @@
-// The plan is ordinary data: rename and reorder days, set their weekdays, swap an
+// Everything about the plan in one place: see it, change it, make a new one, look up
+// exercises. The plan is ordinary data: rename and reorder days, set their weekdays, swap an
 // exercise for another of the same movement, change sets, reps, reserve and rest,
 // pair supersets, add or remove sessions. The volume bars and the warnings follow
 // every edit.
@@ -7,14 +8,13 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { db, type Exercise, type PlanExercise } from '../../../db'
-import { alternativesFor, weeklyTargets } from '../../../lib/planner'
-import { countsAsCompound, GROUP_LABEL, primaryGroups, sessionMinutes, spacingIssues, volumeOf, WEEKDAY_LONG, WEEKDAY_SHORT } from '../../../lib/volume'
+import { alternativesFor, GENERATOR_VERSION, groupsToRest, weeklyTargets } from '../../../lib/planner'
+import { countsAsCompound, GROUP_LABEL, sessionMinutes, spacingIssues, volumeOf, WEEKDAY_LONG, WEEKDAY_SHORT } from '../../../lib/volume'
 import {
   activePlan,
   addPlanDay,
   addPlanExercise,
   deletePlan,
-  homeOn,
   movePlanDay,
   movePlanExercise,
   planAnswers,
@@ -24,15 +24,13 @@ import {
   restorePlan,
   restorePlanDay,
   restorePlanExercises,
-  startPlanDay,
   toggleSuperset,
   updatePlanDay,
   updatePlanExercise,
   type PlanDayFull,
 } from '../../../store/plans'
 import { forgetDayTimes, syncCalendar } from '../../../store/assistant'
-import { activeSession } from '../../../store/training'
-import { IconDots, IconPlay, IconPlus, IconTrain } from '../../../ui/icons'
+import { IconDots, IconPlus, IconRepeat, IconSearch, IconTrain } from '../../../ui/icons'
 import { Button, Card, Chip, EmptyState, Field, Group, IconButton, ListRow, Notice, Screen, Segmented, Sheet, Spinner, Stepper, TextInput } from '../../../ui/kit'
 import { haptic } from '../../../ui/motion'
 import { useToast } from '../../../ui/toast'
@@ -47,7 +45,7 @@ function dayMinutes(day: PlanDayFull, exercises: ReadonlyMap<string, Exercise>):
   return sessionMinutes(
     day.exercises.map((x) => {
       const e = exercises.get(x.exerciseId)
-      return { id: x.id, compound: e ? countsAsCompound(e) : true, sets: x.sets, pairWith: x.supersetWith }
+      return { id: x.id, compound: e ? countsAsCompound(e) : true, sets: x.sets, pairWith: x.supersetWith, restSec: x.restSec }
     }),
   )
 }
@@ -67,7 +65,7 @@ export default function PlanEditor() {
 
   if (bundle === undefined || !all)
     return (
-      <Screen back="/train" title="Plan">
+      <Screen back="/train" title="Trainingsplan">
         <div className="flex justify-center py-16 text-ink-2">
           <Spinner />
         </div>
@@ -75,13 +73,16 @@ export default function PlanEditor() {
     )
   if (bundle === null)
     return (
-      <Screen back="/train" title="Plan">
+      <Screen back="/train" title="Trainingsplan">
         <EmptyState icon={<IconTrain size={28} />} title="Noch kein Plan">
-          Neun kurze Fragen, dann steht deine Trainingswoche.
+          Ein paar Fragen, dann steht deine Trainingswoche.
           <Button className="mt-4" onClick={() => navigate('/train/plan/new')}>
             Plan erstellen
           </Button>
         </EmptyState>
+        <Group>
+          <ListRow icon={<IconSearch size={18} />} iconTone="slate" title="Übungen" onClick={() => navigate('/train/exercises')} />
+        </Group>
       </Screen>
     )
 
@@ -90,7 +91,7 @@ export default function PlanEditor() {
   const rows = days.flatMap((d) => d.exercises)
   const volume = volumeOf(rows.map((x) => ({ exercise: exercises.get(x.exerciseId), sets: x.sets })))
   const targets = answers ? weeklyTargets(answers) : undefined
-  const spacing = spacingIssues(days.map((d) => ({ weekday: d.weekday, groups: new Set(d.exercises.flatMap((x) => primaryGroups(exercises.get(x.exerciseId) ?? { primary: [] }))) })))
+  const spacing = spacingIssues(days.map((d) => ({ weekday: d.weekday, groups: new Set(d.exercises.flatMap((x) => groupsToRest(exercises.get(x.exerciseId) ?? { id: '', primary: [] }))) })))
   const minutes = new Map(days.map((d) => [d.id, dayMinutes(d, exercises)]))
   const over = answers ? days.filter((d) => (minutes.get(d.id) ?? 0) > answers.minutes) : []
   const longest = Math.max(0, ...minutes.values())
@@ -129,12 +130,6 @@ export default function PlanEditor() {
     navigate('/train', { replace: true })
     if (snap) toast({ message: 'Plan gelöscht', action: { label: 'Rückgängig', onClick: () => restorePlan(snap) } })
   }
-  const start = async (day: PlanDayFull) => {
-    haptic()
-    const open = await activeSession()
-    const s = open ?? (await startPlanDay(day, { home: await homeOn() }))
-    navigate(`/train/session/${s.id}`)
-  }
   const pick = async (e: Exercise) => {
     if (!picker) return
     if (picker.mode === 'add') await addPlanExercise(picker.dayId, e)
@@ -146,18 +141,13 @@ export default function PlanEditor() {
   return (
     <Screen
       back="/train"
-      title={plan.name}
+      title="Trainingsplan"
       actions={
-        <>
-          {aiKey && (
-            <Button size="sm" variant="glass" onClick={() => setAssistant(true)}>
-              KI fragen
-            </Button>
-          )}
-          <Button size="sm" variant="glass" onClick={() => navigate('/train/plan/new')}>
-            Neuer Plan
+        aiKey ? (
+          <Button size="sm" variant="glass" onClick={() => setAssistant(true)}>
+            KI fragen
           </Button>
-        </>
+        ) : undefined
       }
     >
       <Card className="!p-5">
@@ -171,6 +161,17 @@ export default function PlanEditor() {
           <WeekRhythm weekdays={days.map((d) => d.weekday)} />
         </div>
       </Card>
+
+      <Group className="mt-3">
+        <ListRow
+          icon={<IconRepeat size={18} />}
+          iconTone="train"
+          title="Neuen Plan erstellen"
+          subtitle={(plan.generatorVersion ?? 0) < GENERATOR_VERSION ? 'Neues Modell mit besserer Verteilung' : undefined}
+          onClick={() => navigate('/train/plan/new')}
+        />
+        <ListRow icon={<IconSearch size={18} />} iconTone="slate" title="Übungen" onClick={() => navigate('/train/exercises')} />
+      </Group>
 
       {(spacing.length > 0 || over.length > 0) && (
         <div className="mt-3 space-y-2">
@@ -188,10 +189,6 @@ export default function PlanEditor() {
         </div>
       )}
 
-      <Card className="mt-3 !p-4">
-        <VolumeBars volume={volume} targets={targets} />
-      </Card>
-
       {days.map((d, i) => {
         const groups = groupPairs(d.exercises.map((x) => ({ ...x, pairWith: x.supersetWith ?? null })))
         const line = (x: PlanExercise) => (
@@ -208,9 +205,6 @@ export default function PlanEditor() {
                 </p>
                 <h3 className="truncate text-[19px] font-bold tracking-tight">{d.name}</h3>
               </button>
-              <Button size="sm" onClick={() => void start(d)} disabled={d.exercises.length === 0}>
-                <IconPlay size={13} /> Start
-              </Button>
               <IconButton label={`${d.name}: Optionen`} className="size-9 text-ink-2" onClick={() => setDaySheet(d.id)}>
                 <IconDots size={20} />
               </IconButton>
@@ -251,9 +245,10 @@ export default function PlanEditor() {
         <IconPlus size={20} strokeWidth={2.6} /> Einheit hinzufügen
       </Button>
 
-      <p className="mt-6 px-1 text-[15px] leading-relaxed text-ink-2">
-        Ein Satz zählt voll für den Hauptmuskel und halb für Hilfsmuskeln. Die Zeit rechnet 3 Minuten pro Grundübungssatz, 2 pro Isolationssatz und 5 zum Aufwärmen.
-      </p>
+      <Card className="mt-6 !p-4">
+        <VolumeBars volume={volume} targets={targets} />
+      </Card>
+      <p className="mt-2 px-1 text-[13px] leading-relaxed text-ink-3">Hilfsmuskeln zählen halb.</p>
       <Button block variant="danger" className="mt-4" onClick={() => void removePlan()}>
         Plan löschen
       </Button>

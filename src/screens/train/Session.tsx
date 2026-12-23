@@ -1,35 +1,34 @@
-// The gym loop: each set starts with last time's numbers, a tick confirms it, and the
-// rest timer starts on the tick. The screen stays awake while the workout runs and
+// The gym loop: each set starts with today's target, worked out from the workouts before
+// (lib/progression.ts). A tick confirms it, and the rest timer starts on the tick. The screen stays awake while the workout runs and
 // nothing covers it. Without background execution the timer is only audible while
 // the app is open.
 
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { db, type Exercise, type PlanExercise, type Session as SessionRow, type SetLog } from '../../db'
 import { useNow, useSetting, useWakeLock } from '../../hooks'
-import { formatDayShort } from '../../lib/dates'
-import { count, fmt2, fmtDuration } from '../../lib/format'
-import { defaultRepRange, defaultRestSec, loadStep, nextTarget, roundToStep } from '../../lib/training'
-import { deloadActive, detectStall } from '../../store/plans'
-import { homeReps } from '../../lib/home'
+import { count, fmtDuration } from '../../lib/format'
+import type { NextTarget } from '../../lib/progression'
+import { ASSISTED, defaultRepRange, defaultRestSec } from '../../lib/training'
 import {
   deleteSession,
   deleteSet,
   finishSession,
-  lastTime,
   logSet,
+  nextTargetFor,
   renameSession,
+  sessionPrescriptions,
   setSessionExercises,
   swapSessionExercise,
   updateSet,
-  type LastTime,
 } from '../../store/training'
-import { IconCheck, IconChevronDown, IconDots, IconPlus, IconRepeat, IconTrendUp, IconTrophy, IconX } from '../../ui/icons'
-import { Button, cx, EmptyState, Group, IconButton, ListRow, Notice, NumberInput, Sheet, TextInput } from '../../ui/kit'
+import { IconCheck, IconChevronDown, IconDots, IconPlus, IconRepeat, IconTrash, IconTrophy, IconX } from '../../ui/icons'
+import { Button, cx, EmptyState, Group, IconButton, ListRow, NumberInput, Sheet, TextInput } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
 import { ExercisePicker } from './ExercisePicker'
+import { ProgressChip } from './ProgressChip'
 
 // ---- rest timer ----------------------------------------------------------------
 
@@ -160,17 +159,6 @@ interface Planned {
   reps: number | null
 }
 
-function lastTimeText(last: LastTime | null | undefined, bodyweight: boolean): string {
-  if (last === undefined) return ''
-  if (!last || !last.sets.length) return bodyweight ? 'Erstes Mal: saubere Wiederholungen' : 'Erstes Mal: Gewicht so wählen, dass Reserve bleibt'
-  const w = new Set(last.sets.map((s) => s.weightKg))
-  const sets =
-    w.size === 1
-      ? `${fmt2(last.sets[0].weightKg)} kg × ${last.sets.map((s) => s.reps).join(', ')}`
-      : last.sets.map((s) => `${fmt2(s.weightKg)}×${s.reps}`).join(', ')
-  return `Letztes Mal (${formatDayShort(last.date)}): ${sets}`
-}
-
 function ExerciseCard({
   ex,
   index,
@@ -178,10 +166,8 @@ function ExerciseCard({
   logged,
   prescription,
   partner,
-  deload,
   onRest,
   onMenu,
-  onSwap,
 }: {
   ex: Exercise
   index: number
@@ -191,41 +177,33 @@ function ExerciseCard({
   prescription?: PlanExercise
   /** Name of the superset partner. */
   partner?: string
-  /** A lighter week halves the planned sets. */
-  deload?: boolean
   onRest: (sec: number) => void
   onMenu: () => void
-  onSwap: () => void
 }) {
   const toast = useToast()
   const restCompound = useSetting('restCompoundSec')
   const restIsolation = useSetting('restIsolationSec')
-  const last = useLiveQuery(() => lastTime(ex.id, session.id), [ex.id, session.id])
-  const stall = useLiveQuery(() => detectStall(ex.id, session.id), [ex.id, session.id])
-  const [stallDismissed, setStallDismissed] = useState(false)
+  const sets = prescription?.sets
   const repMin = prescription?.repMin
   const repMax = prescription?.repMax
-  const range = useMemo<[number, number]>(() => (repMin != null && repMax != null ? [repMin, repMax] : defaultRepRange(ex)), [repMin, repMax, ex])
-  const plannedSets = prescription ? (deload ? Math.ceil(prescription.sets / 2) : prescription.sets) : null
-  const step = loadStep(ex)
+  // undefined = still loading, null = first time with this exercise
+  const target = useLiveQuery<NextTarget | null>(
+    () => nextTargetFor(ex, sets != null && repMin != null && repMax != null ? { sets, repMin, repMax } : undefined, { excludeSessionId: session.id, today: session.date }),
+    [ex, sets, repMin, repMax, session.id, session.date],
+  )
+  const range: readonly [number, number] = repMin != null && repMax != null ? [repMin, repMax] : defaultRepRange(ex)
   const seconds = ex.unit === 'seconds'
-  const progression = useMemo(() => (last ? nextTarget(last.sets.map((s) => ({ weightKg: s.weightKg, reps: s.reps })), range, step) : null), [last, range, step])
   const [planned, setPlanned] = useState<Planned[] | null>(null)
 
   useEffect(() => {
-    if (planned || last === undefined) return
-    const count = plannedSets ?? progression?.sets.length ?? 3
-    if (progression) {
-      const from = progression.sets
-      setPlanned(Array.from({ length: count }, (_, i) => from[Math.min(i, from.length - 1)]).map((s) => ({ weight: s.weightKg, reps: s.reps })))
-    } else setPlanned(Array.from({ length: count }, () => ({ weight: null, reps: null })))
-  }, [last, progression, planned, plannedSets])
+    if (planned || target === undefined) return
+    setPlanned(target ? target.sets.map((s) => ({ weight: s.weightKg, reps: s.reps })) : Array.from({ length: sets ?? 3 }, () => ({ weight: null, reps: null })))
+  }, [target, planned, sets])
 
   const byIndex = new Map(logged.map((s) => [s.setIndex, s]))
   const rowCount = Math.max(planned?.length ?? 0, logged.length ? Math.max(...logged.map((s) => s.setIndex)) + 1 : 0)
   const rows = Array.from({ length: rowCount }, (_, i) => ({ i, set: byIndex.get(i), plan: planned?.[i] ?? { weight: null, reps: null } }))
   const bodyweight = ex.equipment === 'bodyweight' || ex.equipment === 'band'
-  const doneCount = rows.filter((r) => r.set).length
 
   const setPlan = (i: number, patch: Partial<Planned>) =>
     setPlanned((cur) => {
@@ -252,7 +230,7 @@ function ExerciseCard({
     }
     await logSet(session, ex.id, i, { weightKg: weight, reps: p.reps })
     haptic('success')
-    onRest(prescription?.restSec ?? defaultRestSec(ex, restCompound ?? 150, restIsolation ?? 90))
+    onRest(prescription?.restSec ?? defaultRestSec(ex, restCompound, restIsolation))
   }
 
   const edit = (i: number, patch: Partial<Planned>) => {
@@ -288,7 +266,6 @@ function ExerciseCard({
         <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-fill text-[15px] font-bold text-ink-2">{index + 1}</span>
         <div className="min-w-0 flex-1">
           <h2 className="text-[18px] font-bold leading-snug tracking-tight">{ex.name}</h2>
-          <p className="mt-0.5 text-[15px] text-ink-2">{lastTimeText(last, bodyweight)}</p>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <span className="rounded-full bg-fill px-2.5 py-1 text-[13px] font-semibold text-ink-2">
               {range[0]}–{range[1]} {seconds ? 's' : 'Wdh.'} · {prescription ? `${prescription.targetRir}` : '1–3'} in Reserve
@@ -298,50 +275,13 @@ function ExerciseCard({
                 <IconRepeat size={12} strokeWidth={2.6} /> Superset · {partner}
               </span>
             )}
-            {deload && prescription && <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[13px] font-bold text-brand-ink">Leichtere Woche</span>}
-            {progression?.increased && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-[13px] font-bold text-brand-ink">
-                <IconTrendUp size={13} strokeWidth={2.6} /> +{fmt2(step)} kg
-              </span>
-            )}
-            {rowCount > 0 && (
-              <span className="ml-auto text-[13px] font-semibold text-ink-3">
-                {doneCount}/{rowCount} erledigt
-              </span>
-            )}
+            {target && <ProgressChip target={target} seconds={seconds} assisted={ASSISTED.has(ex.id)} />}
           </div>
         </div>
         <IconButton label={`${ex.name}: Optionen`} className="-mr-2 -mt-1 size-9 text-ink-2" onClick={onMenu}>
           <IconDots size={20} />
         </IconButton>
       </div>
-
-      {stall && !stallDismissed && logged.length === 0 && (
-        <Notice tone="warn" className="mt-3">
-          <p>Seit 3 Einheiten kein Fortschritt. Versuch etwa 10 % weniger und bau wieder auf, oder tausch die Übung.</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {step > 0 && stall.topKg > 0 && (
-              <Button
-                size="sm"
-                variant="ink"
-                onClick={() => {
-                  const kg = roundToStep(stall.topKg * 0.9, step)
-                  setPlanned((cur) => (cur ?? []).map((p) => ({ ...p, weight: kg })))
-                  setStallDismissed(true)
-                }}
-              >
-                {fmt2(roundToStep(stall.topKg * 0.9, step))} kg nehmen
-              </Button>
-            )}
-            <Button size="sm" variant="secondary" onClick={onSwap}>
-              Übung tauschen
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => setStallDismissed(true)}>
-              Weitermachen
-            </Button>
-          </div>
-        </Notice>
-      )}
 
       <div className="mt-3 grid grid-cols-[2rem_1fr_1fr_3.25rem] items-center gap-2 px-1 text-[13px] font-semibold text-ink-3">
         <span className="text-center">Satz</span>
@@ -378,13 +318,13 @@ function ExerciseCard({
         })}
       </div>
       <div className="mt-3 flex gap-2">
-        <Button size="sm" variant="secondary" className="flex-1" onClick={addSet}>
-          <IconPlus size={17} strokeWidth={2.6} /> Satz
-        </Button>
-        {rows.length > 0 && !rows.at(-1)?.set && (
-          <Button size="sm" variant="secondary" onClick={removeSet}>
-            Satz entfernen
-          </Button>
+        <button type="button" aria-label="Satz hinzufügen" onClick={addSet} className="press flex h-11 flex-1 items-center justify-center rounded-full bg-fill text-ink">
+          <IconPlus size={20} strokeWidth={2.6} />
+        </button>
+        {rows.length > 1 && !rows.at(-1)?.set && (
+          <button type="button" aria-label="Letzten Satz entfernen" onClick={removeSet} className="press flex size-11 shrink-0 items-center justify-center rounded-full bg-fill text-ink-2">
+            <IconTrash size={19} />
+          </button>
         )}
       </div>
     </section>
@@ -409,7 +349,6 @@ export default function Session() {
   }, [order])
   const planDayId = session?.planDayId ?? null
   const prescriptions = useLiveQuery(async () => (planDayId ? db.planExercises.where('planDayId').equals(planDayId).toArray() : []), [planDayId])
-  const deload = useLiveQuery(async () => (planDayId ? deloadActive() : false), [planDayId])
   const now = useNow(1000)
   const [rest, setRestState] = useState<Rest | null>(() => loadRest(id))
   const [picker, setPicker] = useState<{ mode: 'add' } | { mode: 'swap'; index: number } | null>(null)
@@ -430,7 +369,7 @@ export default function Session() {
     if (session?.endedAt) navigate(`/train/summary/${id}`, { replace: true })
   }, [session?.endedAt, id, navigate])
 
-  if (session === undefined || !exercises || !sets || prescriptions === undefined || deload === undefined) return null
+  if (session === undefined || !exercises || !sets || prescriptions === undefined) return null
   if (session === null) {
     return (
       <div className="p-6">
@@ -445,20 +384,11 @@ export default function Session() {
 
   const workSets = sets.filter((s) => s.kind === 'work').length
   const ids = session.exerciseIds
-  const byExercise = new Map((prescriptions ?? []).map((p) => [p.exerciseId, p]))
-  const byRow = new Map((prescriptions ?? []).map((p) => [p.id, p]))
-  /** The planned row an exercise stands for: itself, or the one it replaced (at home or by a swap). */
-  const plannedOf = (exId: string) => byExercise.get(exId) ?? (session.swaps?.[exId] ? byExercise.get(session.swaps[exId]) : undefined)
-  const prescriptionOf = (ex: Exercise): PlanExercise | undefined => {
-    const p = plannedOf(ex.id)
-    if (!p || p.exerciseId === ex.id || !session.home) return p
-    return { ...p, ...homeReps(p, ex) }
-  }
-  const currentIdOf = (plannedId: string) => ids.find((id) => id === plannedId || session.swaps?.[id] === plannedId)
+  const byRow = new Map(prescriptions.map((p) => [p.id, p]))
+  const planned = sessionPrescriptions(session, prescriptions, new Map(exercises.map((e) => [e.id, e])))
   const partnerOf = (exId: string) => {
-    const p = plannedOf(exId)
-    const other = p?.supersetWith ? byRow.get(p.supersetWith) : undefined
-    const otherId = other ? currentIdOf(other.exerciseId) : undefined
+    const other = byRow.get(planned.get(exId)?.supersetWith ?? '')
+    const otherId = other && ids.find((i) => i === other.exerciseId || session.swaps?.[i] === other.exerciseId)
     return otherId ? exercises.find((e) => e.id === otherId)?.name : undefined
   }
 
@@ -523,9 +453,7 @@ export default function Session() {
           </IconButton>
           <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setRenaming(session.name)}>
             <span className="block truncate text-[17px] font-bold">{session.name}</span>
-            <span className="block text-[15px] tabular-nums text-ink-2">
-              {fmtDuration((now - new Date(session.startedAt).getTime()) / 1000)} · {workSets} {workSets === 1 ? 'Satz' : 'Sätze'}
-            </span>
+            <span className="block text-[15px] tabular-nums text-ink-2">{fmtDuration((now - new Date(session.startedAt).getTime()) / 1000)}</span>
           </button>
           <Button size="md" onClick={() => setFinishing(true)}>
             Beenden
@@ -541,17 +469,15 @@ export default function Session() {
             index={index}
             session={session}
             logged={sets.filter((s) => s.exerciseId === ex.id && s.kind === 'work')}
-            prescription={prescriptionOf(ex)}
+            prescription={planned.get(ex.id)}
             partner={partnerOf(ex.id)}
-            deload={!!deload}
             onRest={(sec) => setRest({ endsAt: Date.now() + sec * 1000, total: sec })}
             onMenu={() => setMenu(index)}
-            onSwap={() => setPicker({ mode: 'swap', index })}
           />
         ))}
         {exercises.length === 0 && (
           <EmptyState icon={<IconTrophy size={28} />} title="Erste Übung hinzufügen">
-            Jeder Satz startet mit den Werten vom letzten Mal. Abhaken speichert ihn und startet die Pause.
+            Abhaken speichert einen Satz und startet die Pause. Ab dem zweiten Mal stehen Gewicht und Wiederholungen schon da.
           </EmptyState>
         )}
         <Button block size="lg" variant="outline" className="!border-dashed" onClick={() => setPicker({ mode: 'add' })}>

@@ -1,11 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import library from '../data/exercises.json'
-import { db, newRow, type Exercise, type Session, type SetLog } from '../db'
+import { db, newRow, type Session } from '../db'
 import { generatePlan, type PlannerExercise } from '../lib/planner'
 import {
   activePlan,
   deletePlan,
-  detectStall,
   loadPlan,
   planWeek,
   removePlanExercise,
@@ -86,33 +85,5 @@ describe('plans store', () => {
     expect(week.map((w) => w.status)).toEqual(['done', 'missed', 'today', 'upcoming'])
     const friday = planWeek(bundle, [done], '2026-11-28')
     expect(friday.map((w) => w.status)).toEqual(['done', 'next', 'missed', 'missed'])
-  })
-})
-
-describe('stalls', () => {
-  const ex = { id: 'fedb:Barbell_Squat' } as Exercise
-  async function sessionWith(date: string, sets: [number, number][]) {
-    const s = newRow<Session>({ date, startedAt: `${date}T17:00:00Z`, endedAt: `${date}T18:00:00Z`, name: 'W', exerciseIds: [ex.id] })
-    await db.sessions.add(s)
-    await db.setLogs.bulkAdd(sets.map(([w, r], i) => newRow<SetLog>({ sessionId: s.id, exerciseId: ex.id, date, kind: 'work', weightKg: w, reps: r, setIndex: i })))
-    return s
-  }
-
-  it('flags a lift after three sessions without beating the best before them', async () => {
-    await sessionWith('2026-11-02', [[100, 8], [100, 8]])
-    await sessionWith('2026-11-05', [[100, 7]])
-    await sessionWith('2026-11-09', [[100, 8]])
-    expect(await detectStall(ex.id)).toBeNull()
-    await sessionWith('2026-11-12', [[100, 6], [97.5, 7]])
-    const stall = await detectStall(ex.id)
-    expect(stall).toEqual({ sessions: 3, topKg: 100 })
-  })
-
-  it('does not flag a lift that is still improving', async () => {
-    await sessionWith('2026-11-02', [[100, 8]])
-    await sessionWith('2026-11-05', [[100, 8]])
-    await sessionWith('2026-11-09', [[100, 8]])
-    await sessionWith('2026-11-12', [[100, 9]])
-    expect(await detectStall(ex.id)).toBeNull()
   })
 })

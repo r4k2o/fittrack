@@ -42,21 +42,14 @@ export interface SettingsMap {
   restCompoundSec: number
   restIsolationSec: number
   deviceCheck: DeviceCheckResult | null
-  /** First and last day of a lighter week (half the sets), as local dates. */
-  deloadFrom: string | null
-  deloadUntil: string | null
-  /** The lighter-week offer stays hidden until this date after "Not now". */
-  deloadSnoozedUntil: string | null
   /** Monday of the week whose review card was closed on Today. */
   reviewDismissedWeek: string | null
   /** "Ignore" on the target correction hides it until this date. */
   adaptiveSnoozedUntil: string | null
   /** The capture guide for progress photos has been shown. */
   photoGuideSeen: boolean
-  /** Train at home: every plan day starts with bodyweight and band exercises. */
-  homeMode: boolean
-  /** Just this day at home (a local date); the next day is back to the gym. */
-  homeDay: string | null
+  /** Days trained at home with bodyweight and bands (local dates); every other day is the gym. */
+  homeDays: string[]
   /** 1 once plan and workout names from the English version were renamed to German. */
   namesVersion: number
   /** Optional vision/language model. The key stays on this phone and never goes into a backup. */
@@ -104,17 +97,13 @@ export const SETTING_DEFAULTS: SettingsMap = {
   exerciseLibraryVersion: 0,
   foodList: null,
   addBurnedCalories: false,
-  restCompoundSec: 150,
-  restIsolationSec: 90,
+  restCompoundSec: 120,
+  restIsolationSec: 75,
   deviceCheck: null,
-  deloadFrom: null,
-  deloadUntil: null,
-  deloadSnoozedUntil: null,
   reviewDismissedWeek: null,
   adaptiveSnoozedUntil: null,
   photoGuideSeen: false,
-  homeMode: false,
-  homeDay: null,
+  homeDays: [],
   namesVersion: 0,
   aiProvider: 'gemini',
   aiModel: null,

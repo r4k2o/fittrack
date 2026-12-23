@@ -53,7 +53,6 @@ const WeekPlan = lazy(() => import('./screens/food/cook/WeekPlan'))
 const KitchenSettings = lazy(() => import('./screens/food/cook/KitchenProfileForm'))
 const VoiceLog = lazy(() => import('./screens/food/VoiceLog'))
 const WeekReview = lazy(() => import('./screens/progress/WeekReview'))
-const TrainWeekPlan = lazy(() => import('./screens/train/WeekPlan'))
 const Assistant = lazy(() => import('./screens/Assistant'))
 const CalendarSettings = lazy(() => import('./screens/more/CalendarSettings'))
 
@@ -210,7 +209,6 @@ const router = createHashRouter([
       { path: 'train/exercises', element: <ExerciseLibrary /> },
       { path: 'train/plan', element: <PlanEditor /> },
       { path: 'train/plan/new', element: <NewPlan /> },
-      { path: 'train/week', element: <TrainWeekPlan /> },
       { path: 'train/cardio', element: <Cardio /> },
       { path: 'train/cardio/new', element: <CardioForm /> },
       { path: 'train/cardio/:id', element: <CardioForm /> },
