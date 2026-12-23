@@ -22,7 +22,7 @@ export function mealForNow(d: Date = new Date()): Meal {
 
 /**
  * The days from `from` to `to` with something logged. Not with `uniqueKeys()`: the cursor
- * behind it cannot be opened in Safari (iOS 18) while the diary is empty, which left new
+ * behind it cannot be opened in some Safari versions while the diary is empty, which left new
  * users with an error instead of the Essen tab.
  */
 export async function daysWithEntries(from: string, to: string): Promise<Set<string>> {

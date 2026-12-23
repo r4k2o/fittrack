@@ -1,7 +1,7 @@
 // An in-memory IndexedDB for Dexie, so the schema and storage rules run in Node.
 import 'fake-indexeddb/auto'
 
-// Safari up to iOS 18 fails to open a cursor over distinct keys while an index is empty.
+// Some Safari versions fail to open a cursor over distinct keys while an index is empty.
 // Here such a cursor always fails, so nothing that needs one gets past the tests.
 for (const source of [IDBIndex.prototype, IDBObjectStore.prototype] as IDBObjectStore[]) {
   const { openCursor, openKeyCursor } = source

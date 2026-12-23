@@ -154,7 +154,7 @@ Charts follow one set of rules: a legend for two or more series, hairline grids,
 
 Data rules: ids are UUIDs (library exercises and imported foods use stable ids so references survive a restore); every row carries `createdAt` and `updatedAt`; days are local `YYYY-MM-DD` strings and timestamps UTC; a diary entry stores its own macro snapshot; targets are never overwritten but superseded by a row with a new `effectiveFrom`; `metrics` is unique on type, date and source.
 
-Safari rule: no `uniqueKeys()`, `eachUniqueKey()` or `nextunique` cursors. Up to iOS 18 Safari cannot open them while an index is empty ("Unable to open cursor"), so they only fail for new users; the test setup refuses them for that reason. Read the rows and drop duplicates in code, as `daysWithEntries` does. A page that fails anyway shows `src/screens/Trouble.tsx`, which first loads the app again by itself where that helps (`src/lib/recovery.ts`).
+Safari rule: no `uniqueKeys()`, `eachUniqueKey()` or `nextunique` cursors. Several Safari versions (measured by others on iPadOS 18.5) cannot open them while an index is empty ("Unable to open cursor"), so they only fail for new users; the test setup refuses them for that reason. Read the rows and drop duplicates in code, as `daysWithEntries` does. A page that fails anyway shows `src/screens/Trouble.tsx`, which first loads the app again by itself where that helps (`src/lib/recovery.ts`).
 
 ## Gates
 
