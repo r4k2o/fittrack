@@ -47,7 +47,7 @@ Node 22 LTS (Vite 8 needs 20.19+ or 22.12+).
 ```bash
 npm install
 npm run dev        # http://localhost:5173/fittrack/
-npm test           # 254 tests: schema, maths, plan generator, own plans, progression, strength index, weekly planning, exercise movements, speech, imports, backup, AI parsing, website
+npm test           # 260 tests: schema, maths, plan generator, own plans, progression, strength index, weekly planning, exercise movements, speech, imports, backup, AI parsing, website
 npm run build      # type-check, then dist/ with sw.js
 npm run preview    # serve dist/ at http://localhost:4173/fittrack/
 ```
@@ -153,6 +153,8 @@ Charts follow one set of rules: a legend for two or more series, hairline grids,
 | `src/ui/` | Building blocks (`kit.tsx`), icons, light and dark (`theme.ts`), motion helpers and the Undo toast |
 
 Data rules: ids are UUIDs (library exercises and imported foods use stable ids so references survive a restore); every row carries `createdAt` and `updatedAt`; days are local `YYYY-MM-DD` strings and timestamps UTC; a diary entry stores its own macro snapshot; targets are never overwritten but superseded by a row with a new `effectiveFrom`; `metrics` is unique on type, date and source.
+
+Safari rule: no `uniqueKeys()`, `eachUniqueKey()` or `nextunique` cursors. Several Safari versions (measured by others on iPadOS 18.5) cannot open them while an index is empty ("Unable to open cursor"), so they only fail for new users; the test setup refuses them for that reason. Read the rows and drop duplicates in code, as `daysWithEntries` does. A page that fails anyway shows `src/screens/Trouble.tsx`, which first loads the app again by itself where that helps (`src/lib/recovery.ts`).
 
 ## Gates
 
