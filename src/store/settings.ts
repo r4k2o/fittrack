@@ -40,8 +40,6 @@ export interface SettingsMap {
   restCompoundSec: number
   restIsolationSec: number
   deviceCheck: DeviceCheckResult | null
-  /** Monday of the week whose review card was closed on Today. */
-  reviewDismissedWeek: string | null
   /** "Ignore" on the target correction hides it until this date. */
   adaptiveSnoozedUntil: string | null
   /** The capture guide for progress photos has been shown. */
@@ -83,7 +81,6 @@ export const SETTING_DEFAULTS: SettingsMap = {
   restCompoundSec: 120,
   restIsolationSec: 75,
   deviceCheck: null,
-  reviewDismissedWeek: null,
   adaptiveSnoozedUntil: null,
   photoGuideSeen: false,
   homeDays: [],

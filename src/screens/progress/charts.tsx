@@ -1,20 +1,17 @@
-// Chart building blocks for the Progress tabs: a time-series chart (Chart.js) with a
-// hairline crosshair that can be shared between charts on one time axis, and weekly
-// bars in plain HTML with an optional reference line. Values and labels stay in text
-// colours; every chart states its unit and averaging window in its title.
+// Chart building blocks for the Progress page: a time-series chart (Chart.js) with a
+// hairline crosshair, on a white card or on a coloured one, and its legend. Values and
+// labels stay in text colours; every chart states its unit in its card.
 
-import { CategoryScale, Chart, Filler, LinearScale, LineController, LineElement, PointElement, Tooltip, type ChartEvent, type Plugin } from 'chart.js'
-import { useMemo, type ReactNode } from 'react'
+import { CategoryScale, Chart, Filler, LinearScale, LineController, LineElement, PointElement, Tooltip, type Plugin } from 'chart.js'
+import { useMemo } from 'react'
 import { Line } from 'react-chartjs-2'
 import { useColorScheme } from '../../hooks'
-import { addDays, daysBetween, formatDayMonth, formatDayShort, parseDay } from '../../lib/dates'
+import { addDays, daysBetween, formatDayMonth, formatDayShort } from '../../lib/dates'
 import type { DayValue } from '../../lib/trends'
-import { cx, Segmented } from '../../ui/kit'
+import { cx } from '../../ui/kit'
 import { css, withAlpha } from './chartUtils'
 
 Chart.register(LineController, LineElement, PointElement, LinearScale, CategoryScale, Tooltip, Filler)
-
-const MONTH = new Intl.DateTimeFormat('de-DE', { month: 'short' })
 
 export interface Series {
   label: string
@@ -30,23 +27,34 @@ interface Props {
   from: string
   to: string
   format: (n: number) => string
+  /** Shorter values for the axis, where the unit would only repeat. */
+  axisFormat?: (n: number) => string
   height?: number
-  /** A shared crosshair date, for charts that sit on one time axis. */
-  hover?: string | null
-  onHover?: (date: string | null) => void
+  /** Drawn in white, for the coloured cards. */
+  onColor?: boolean
   label: string
 }
 
-export function TimeChart({ series, from, to, format, height = 220, hover, onHover, label }: Props) {
+/** Axis ends on round numbers close to the data, with at most five lines. */
+function niceRange(values: number[]): { min: number; max: number; stepSize: number } | null {
+  if (!values.length) return null
+  const lo = Math.min(...values)
+  const hi = Math.max(...values)
+  const stepSize = [0.5, 1, 2, 5, 10, 20, 50].find((s) => Math.ceil(hi / s) - Math.floor(lo / s) <= 4) ?? 100
+  const min = Math.floor(lo / stepSize) * stepSize
+  return { min, max: Math.max(min + stepSize, Math.ceil(hi / stepSize) * stepSize), stepSize }
+}
+
+export function TimeChart({ series, from, to, format, axisFormat = format, height = 220, onColor = false, label }: Props) {
   const scheme = useColorScheme()
   const span = Math.max(1, daysBetween(from, to))
   const x = (d: string) => daysBetween(from, d)
 
   const data = useMemo(() => {
-    const surface = css('--surface')
+    const surface = onColor ? 'transparent' : css('--surface')
     return {
       datasets: series.map((s, i) => {
-        const color = css(s.colorVar) || css('--ink-3')
+        const color = onColor ? (s.mode === 'points' ? 'rgba(255,255,255,0.45)' : '#ffffff') : css(s.colorVar) || css('--ink-3')
         const pts = s.points.filter((p) => p.date >= from && p.date <= to).map((p) => ({ x: x(p.date), y: Math.round(p.value * 100) / 100 }))
         const n = pts.length
         if (s.mode === 'points')
@@ -54,24 +62,24 @@ export function TimeChart({ series, from, to, format, height = 220, hover, onHov
             label: s.label,
             data: pts,
             showLine: false,
-            pointRadius: n > 120 ? 2.5 : 4,
+            pointRadius: onColor || n > 120 ? 2.5 : 4,
             pointHoverRadius: 5,
             pointBackgroundColor: color,
             pointBorderColor: surface,
-            pointBorderWidth: 2,
+            pointBorderWidth: onColor ? 0 : 2,
             order: 2 + i,
           }
         return {
           label: s.label,
           data: pts,
           borderColor: color,
-          borderWidth: 2,
+          borderWidth: onColor ? 3 : 2,
           borderCapStyle: 'round' as const,
           borderJoinStyle: 'round' as const,
-          backgroundColor: withAlpha(color, 0.1),
+          backgroundColor: withAlpha(color, onColor ? 0.14 : 0.1),
           fill: s.mode === 'area' ? ('start' as const) : false,
           tension: 0.35,
-          pointRadius: pts.map((_, j) => (s.endDot && j === n - 1 ? 4 : 0)),
+          pointRadius: pts.map((_, j) => (s.endDot && j === n - 1 ? (onColor ? 5 : 4) : 0)),
           pointHoverRadius: 5,
           pointBackgroundColor: color,
           pointBorderColor: surface,
@@ -80,21 +88,18 @@ export function TimeChart({ series, from, to, format, height = 220, hover, onHov
         }
       }),
     }
-  }, [series, from, to, scheme]) // eslint-disable-line
+  }, [series, from, to, scheme, onColor]) // eslint-disable-line
 
   const plugin = useMemo<Plugin<'line'>>(
     () => ({
       id: 'crosshair',
       afterDatasetsDraw(chart) {
-        let px: number | null = null
-        const active = chart.tooltip?.getActiveElements()
-        if (active?.length) px = active[0].element.x
-        else if (hover && hover >= from && hover <= to) px = chart.scales.x.getPixelForValue(daysBetween(from, hover))
+        const px = chart.tooltip?.getActiveElements()[0]?.element.x
         if (px == null) return
         const { top, bottom } = chart.chartArea
         const ctx = chart.ctx
         ctx.save()
-        ctx.strokeStyle = css('--ink-3')
+        ctx.strokeStyle = onColor ? 'rgba(255,255,255,0.6)' : css('--ink-3')
         ctx.lineWidth = 1
         ctx.beginPath()
         ctx.moveTo(px, top)
@@ -103,23 +108,19 @@ export function TimeChart({ series, from, to, format, height = 220, hover, onHov
         ctx.restore()
       },
     }),
-    [hover, from, to],
+    [onColor],
   )
 
-  const options = useMemo(
-    () => ({
+  const range = useMemo(() => niceRange(series.flatMap((s) => s.points.filter((p) => p.date >= from && p.date <= to).map((p) => p.value))), [series, from, to])
+
+  const options = useMemo(() => {
+    const text = onColor ? 'rgba(255,255,255,0.85)' : css('--ink-2')
+    return {
       responsive: true,
       maintainAspectRatio: false,
       animation: { duration: 350 },
       interaction: { mode: 'nearest' as const, axis: 'x' as const, intersect: false },
       layout: { padding: { top: 6, right: 6 } },
-      onHover: onHover
-        ? (e: ChartEvent, _els: unknown, chart: Chart) => {
-            if (e.x == null) return
-            const v = Math.round(chart.scales.x.getValueForPixel(e.x) ?? NaN)
-            onHover(Number.isFinite(v) ? addDays(from, Math.min(span, Math.max(0, v))) : null)
-          }
-        : undefined,
       plugins: {
         legend: { display: false },
         tooltip: {
@@ -141,127 +142,45 @@ export function TimeChart({ series, from, to, format, height = 220, hover, onHov
           min: 0,
           max: span,
           grid: { display: false },
-          border: { color: css('--line') },
-          ticks: { color: css('--ink-2'), maxTicksLimit: 4, font: { size: 12 }, callback: (v: number | string) => formatDayMonth(addDays(from, Number(v))) },
+          border: { color: onColor ? 'rgba(255,255,255,0.3)' : css('--line') },
+          ticks: { color: text, maxRotation: 0, maxTicksLimit: 4, font: { size: 12 }, callback: (v: number | string) => formatDayMonth(addDays(from, Number(v))) },
         },
         y: {
-          grid: { color: css('--grid'), lineWidth: 1 },
+          ...(range && { min: range.min, max: range.max }),
+          grid: { color: onColor ? 'rgba(255,255,255,0.18)' : css('--grid'), lineWidth: 1 },
           border: { display: false },
-          ticks: { color: css('--ink-2'), maxTicksLimit: 5, font: { size: 12 }, callback: (v: number | string) => format(Number(v)) },
+          ticks: { color: text, ...(range && { stepSize: range.stepSize }), font: { size: 12 }, callback: (v: number | string) => axisFormat(Number(v)) },
         },
       },
-    }),
-    [from, span, format, onHover, scheme], // eslint-disable-line
-  )
+    }
+  }, [from, span, format, axisFormat, range, onColor, scheme]) // eslint-disable-line
 
   return (
-    <div style={{ height }} role="img" aria-label={label} onMouseLeave={() => onHover?.(null)} onTouchEnd={() => onHover?.(null)}>
+    <div style={{ height }} role="img" aria-label={label}>
       <Line data={data} options={options} plugins={[plugin]} />
     </div>
   )
 }
 
-export function Legend({ items }: { items: { label: string; colorVar: string; kind: 'line' | 'dot' | 'bar' | 'dash' }[] }) {
+export interface LegendItem {
+  label: string
+  /** Any CSS colour. */
+  color: string
+  kind: 'line' | 'dot' | 'bar' | 'dash'
+}
+
+export function Legend({ items, className }: { items: LegendItem[]; className?: string }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-ink-2" aria-hidden>
+    <div className={cx('flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]', className)} aria-hidden>
       {items.map((it) => (
         <span key={it.label} className="flex items-center gap-1.5">
-          {it.kind === 'dot' && <span className="size-2.5 rounded-full" style={{ background: `var(${it.colorVar})` }} />}
-          {it.kind === 'line' && <span className="h-0.5 w-4 rounded-full" style={{ background: `var(${it.colorVar})` }} />}
-          {it.kind === 'bar' && <span className="h-2.5 w-3 rounded-[3px]" style={{ background: `var(${it.colorVar})` }} />}
-          {it.kind === 'dash' && <span className="w-4 border-t-2 border-dashed" style={{ borderColor: `var(${it.colorVar})` }} />}
+          {it.kind === 'dot' && <span className="size-2 rounded-full" style={{ background: it.color }} />}
+          {it.kind === 'line' && <span className="h-[3px] w-4 rounded-full" style={{ background: it.color }} />}
+          {it.kind === 'bar' && <span className="h-2.5 w-3 rounded-[3px]" style={{ background: it.color }} />}
+          {it.kind === 'dash' && <span className="w-4 border-t-[1.5px] border-dashed" style={{ borderColor: it.color }} />}
           {it.label}
         </span>
       ))}
     </div>
   )
 }
-
-/** Weekly bars in HTML: one per week, an optional dashed reference line, month labels. */
-export function WeekBars({
-  weeks,
-  max,
-  reference,
-  format,
-  colorVar = '--body',
-  unit,
-  height = 140,
-}: {
-  weeks: { week: string; value: number | null }[]
-  max: number
-  reference?: { value: number; label: string }
-  format: (n: number) => string
-  colorVar?: string
-  unit: string
-  height?: number
-}) {
-  const scale = Math.max(max, reference ? reference.value * 1.15 : 0, 1)
-  return (
-    <div>
-      <div className="relative" style={{ height }}>
-        {reference && (
-          <>
-            <span className="absolute inset-x-0 border-t-2 border-dashed border-ink/50" style={{ bottom: `${(reference.value / scale) * 100}%` }} />
-            <span className="absolute right-0 -translate-y-full pb-0.5 text-[13px] font-semibold text-ink-2" style={{ bottom: `${(reference.value / scale) * 100}%` }}>
-              {reference.label}
-            </span>
-          </>
-        )}
-        <div className="absolute inset-0 flex items-end gap-1.5">
-          {weeks.map((w) => (
-            <div key={w.week} className="flex h-full flex-1 flex-col justify-end" role="img" aria-label={`Woche ab ${formatDayShort(w.week)}: ${w.value == null ? 'keine Daten' : `${format(w.value)} ${unit}`}`}>
-              {w.value != null ? (
-                <div className="w-full rounded-t-[6px] transition-[height] duration-500" style={{ height: `${Math.max(2, (w.value / scale) * 100)}%`, background: `var(${colorVar})` }} />
-              ) : (
-                <div className="h-[2px] w-full rounded-full bg-fill" />
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className="mt-1.5 flex gap-1.5 text-center text-[13px] font-medium text-ink-2" aria-hidden>
-        {weeks.map((w, i) => {
-          const d = parseDay(w.week)
-          const newMonth = i === 0 || parseDay(weeks[i - 1].week).getMonth() !== d.getMonth()
-          return (
-            <span key={w.week} className="flex-1 overflow-visible whitespace-nowrap text-left">
-              {newMonth ? MONTH.format(d).replace('.', '') : ''}
-            </span>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
-export function ChartCard({ title, children, className, action }: { title: ReactNode; children: ReactNode; className?: string; action?: ReactNode }) {
-  return (
-    <section className={cx('card mt-4 p-5', className)}>
-      <div className="flex items-start justify-between gap-2">
-        <h2 className="text-title3">{title}</h2>
-        {action}
-      </div>
-      {children}
-    </section>
-  )
-}
-
-export type Range = 28 | 84 | 365 | 0
-
-export function RangePicker({ value, onChange }: { value: Range; onChange: (r: Range) => void }) {
-  return (
-    <Segmented
-      className="mt-4"
-      size="sm"
-      value={value}
-      options={[
-        { value: 28 as Range, label: '4 Wo.' },
-        { value: 84 as Range, label: '12 Wo.' },
-        { value: 365 as Range, label: '1 Jahr' },
-        { value: 0 as Range, label: 'Alles' },
-      ]}
-      onChange={onChange}
-    />
-  )
-}
-

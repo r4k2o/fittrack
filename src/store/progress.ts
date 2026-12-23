@@ -1,17 +1,18 @@
-// Queries behind the Progress tabs, the weekly review and the target correction.
+// Queries behind the Progress page, the weekly review and the target correction.
 
-import Dexie from 'dexie'
 import { db, newRow, type Exercise, type NutritionTarget } from '../db'
 import { CARDIO_LABEL, weekMinutes } from '../lib/cardio'
 import type { DayLoad } from '../lib/consistency'
-import { addDays, localDay, weekStart } from '../lib/dates'
-import { adherenceByWeek, targetLookup, weeklyBestE1rm, weeklySets, type DayIntake } from '../lib/progress'
+import { addDays, localDay } from '../lib/dates'
+import { adherenceByWeek, targetLookup, weeklySets, type DayIntake } from '../lib/progress'
 import { adaptiveProposal, weeklyReview, type AdaptiveProposal, type WeeklyReview } from '../lib/review'
+import { strengthProgress, type StrengthProgress } from '../lib/strength'
 import { ema, estimateExpenditure, type DayValue } from '../lib/trends'
-import type { Volume } from '../lib/volume'
-import { cardioBetween } from './cardio'
+import { volumeOf, type Volume } from '../lib/volume'
+import { bodyWeightKg, cardioBetween } from './cardio'
 import { metricSeries } from './metrics'
-import { getSetting, setSetting } from './settings'
+import { activePlan } from './plans'
+import { setSetting } from './settings'
 
 export async function exerciseMap(): Promise<Map<string, Exercise>> {
   return new Map((await db.exercises.toArray()).map((e) => [e.id, e]))
@@ -59,19 +60,10 @@ export async function dayLoads(from: string, to: string): Promise<Map<string, Da
   return out
 }
 
-/** Lifts with the most sessions that give an estimated 1RM, most frequent first. */
-export async function topLifts(since: string, limit = 6): Promise<Exercise[]> {
-  const sets = await db.setLogs.filter((s) => s.date >= since && s.kind === 'work' && s.reps <= 10 && s.weightKg > 0).toArray()
-  const sessions = new Map<string, Set<string>>()
-  for (const s of sets) sessions.set(s.exerciseId, (sessions.get(s.exerciseId) ?? new Set()).add(s.sessionId))
-  const ids = [...sessions.entries()].sort((a, b) => b[1].size - a[1].size).slice(0, limit).map(([id]) => id)
-  const rows = await db.exercises.bulkGet(ids)
-  return rows.filter((e): e is Exercise => !!e)
-}
-
-export async function liftHistory(exerciseId: string): Promise<DayValue[]> {
-  const sets = await db.setLogs.where('[exerciseId+date]').between([exerciseId, Dexie.minKey], [exerciseId, Dexie.maxKey]).toArray()
-  return weeklyBestE1rm(sets)
+/** Strength over the last twelve weeks, overall and per muscle; null while there is too little to compare. */
+export async function strengthState(today = localDay()): Promise<StrengthProgress | null> {
+  const [sets, exercises, weight] = await Promise.all([db.setLogs.filter((s) => s.kind === 'work' && s.date <= today).toArray(), exerciseMap(), bodyWeightKg()])
+  return strengthProgress(sets, exercises, weight ?? 75, today)
 }
 
 export async function dayIntakes(from: string, to: string): Promise<DayIntake[]> {
@@ -97,16 +89,17 @@ export async function weightTrend(from = '0000-00-00', to = '9999-99-99'): Promi
 /** The review of the week that starts on `monday`. */
 export async function reviewForWeek(monday: string): Promise<WeeklyReview> {
   const end = addDays(monday, 6)
-  const [trend, goal, intakes, targets, sets, sleepMin, steps, cardio] = await Promise.all([
+  const [trend, goal, intakes, targets, sets, steps, cardio, plan] = await Promise.all([
     weightTrend(addDays(monday, -60), end),
     db.goals.where('active').equals(1).first(),
     dayIntakes(monday, end),
     allTargets(),
     setsByWeek(monday, end),
-    metricSeries('sleepMin', monday, end),
     metricSeries('steps', monday, end),
     cardioBetween(monday, end),
+    activePlan(end),
   ])
+  const exercises = plan ? await exerciseMap() : null
   const adherence = adherenceByWeek(intakes, targetLookup(targets))[0] ?? null
   return weeklyReview({
     week: monday,
@@ -114,24 +107,10 @@ export async function reviewForWeek(monday: string): Promise<WeeklyReview> {
     goal: goal?.type ?? null,
     adherence: adherence ? { logged: adherence.logged, onTarget: adherence.onTarget } : null,
     sets: sets.get(monday) ?? null,
-    sleepMin,
+    planned: plan && exercises ? volumeOf(plan.days.flatMap((d) => d.exercises.map((x) => ({ exercise: exercises.get(x.exerciseId), sets: x.sets })))) : null,
     steps,
     cardioMin: weekMinutes(cardio).moderateEquivalent,
   })
-}
-
-/** Last week's review, shown on Today on Mondays until dismissed. */
-export async function mondayReview(today = localDay()): Promise<WeeklyReview | null> {
-  const monday = weekStart(today)
-  if (today !== monday) return null
-  if ((await getSetting('reviewDismissedWeek')) === monday) return null
-  const r = await reviewForWeek(addDays(monday, -7))
-  const anything = r.weightChangeKg != null || r.adherence || r.avgSleepMin != null || r.avgSteps != null || r.cardioMin > 0 || r.trained
-  return anything ? r : null
-}
-
-export async function dismissReview(today = localDay()): Promise<void> {
-  await setSetting('reviewDismissedWeek', weekStart(today))
 }
 
 /** A new target row from today, carrying the inputs and new numbers. */

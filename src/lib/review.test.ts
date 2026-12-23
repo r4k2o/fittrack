@@ -29,34 +29,30 @@ describe('weekly review', () => {
       goal: 'bulk',
       adherence: { logged: 6, onTarget: 4 },
       sets: { ...emptyVolume(), chest: 12, back: 12, shoulders: 12, quads: 12, hamstrings: 12, glutes: 12, biceps: 12, triceps: 12, calves: 12, abs: 12 },
-      sleepMin: [
-        { date: '2026-11-16', value: 420 },
-        { date: '2026-11-17', value: 450 },
-      ],
       steps: [{ date: '2026-11-16', value: 9000 }],
       cardioMin: 60,
     })
     expect(r.rate).toBeCloseTo(0.69, 1)
     expect(r.status).toBe('fast') // over the 0.5% a week guardrail for gains
     expect(r.weightChangeKg).toBeCloseTo(0.56, 2)
-    expect(r.avgSleepMin).toBe(435)
     expect(r.suggestion?.kcalDelta).toBe(-150)
     expect(r.suggestion?.text).toBe('Zunahme im Trend: 0,7 % pro Woche, über dem Ziel von 0,25 % bis 0,5 %. 150 kcal am Tag weniger?')
   })
 
-  it('falls back to the least-trained group when the weight is on track', () => {
+  it('names muscles that came up short, unless the plan has little for them on purpose', () => {
     const r = weeklyReview({
       week: '2026-11-16',
       trend: trend('2026-11-22', 28, 80, 0.3),
       goal: 'bulk',
       adherence: null,
-      sets: { ...emptyVolume(), chest: 6, back: 12, shoulders: 12, quads: 12, hamstrings: 12, glutes: 12, biceps: 12, triceps: 12, calves: 8, abs: 12 },
-      sleepMin: [],
+      sets: { ...emptyVolume(), chest: 3, back: 12, shoulders: 12, quads: 12, hamstrings: 12, glutes: 12, biceps: 12, triceps: 12, calves: 3, abs: 12 },
+      planned: { ...emptyVolume(), chest: 10, back: 12, shoulders: 12, quads: 12, hamstrings: 12, glutes: 12, biceps: 12, triceps: 12, calves: 3, abs: 6 },
       steps: [],
       cardioMin: 0,
     })
     expect(r.status).toBe('on')
-    expect(r.suggestion?.text).toMatch(/^Brust: nur 6 harte Sätze, unter 10/)
+    expect(r.lowGroups).toEqual([{ group: 'chest', sets: 3 }])
+    expect(r.suggestion).toBeNull()
   })
 
   it('flags a rate faster than the guardrails', () => {

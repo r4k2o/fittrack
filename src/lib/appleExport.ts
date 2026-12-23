@@ -1,6 +1,6 @@
 // Apple's "Export All Health Data" gives one very large XML file (inside a zip). This
 // reduces it, streaming, to the same plain lines the Shortcut writes: daily steps per
-// source, weight and body-fat readings, sleep stage segments and workouts. It runs in
+// source, weight and body-fat readings and workouts. It runs in
 // a desktop browser for a one-time backfill; the phone then imports the small result.
 
 import { Unzip, UnzipInflate } from 'fflate'
@@ -9,7 +9,6 @@ export interface ReduceCounts {
   stepDays: number
   weights: number
   bodyFat: number
-  sleepSegments: number
   workouts: number
 }
 
@@ -56,7 +55,7 @@ export class AppleExportReducer {
   private steps = new Map<string, Map<string, number>>()
   private workout: { a: Record<string, string>; kcal: number | null; km: number | null } | null = null
   readonly lines: string[] = []
-  readonly counts: ReduceCounts = { stepDays: 0, weights: 0, bodyFat: 0, sleepSegments: 0, workouts: 0 }
+  readonly counts: ReduceCounts = { stepDays: 0, weights: 0, bodyFat: 0, workouts: 0 }
 
   /** Only records that start on or after this date (YYYY-MM-DD) are kept. */
   private readonly since: string
@@ -121,12 +120,6 @@ export class AppleExportReducer {
         if (!Number.isFinite(v)) break
         this.lines.push(`bodyfat;${a.startDate};${v}`)
         this.counts.bodyFat++
-        break
-      }
-      case 'HKCategoryTypeIdentifierSleepAnalysis': {
-        if (!a.endDate || !a.value) break
-        this.lines.push(`sleep;${a.startDate};${a.endDate};${a.value}`)
-        this.counts.sleepSegments++
         break
       }
     }

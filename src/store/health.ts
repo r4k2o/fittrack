@@ -5,7 +5,7 @@
 
 import { db, newRow, type CardioSession, type ImportLog, type Metric } from '../db'
 import { estimateCardioKcal } from '../lib/cardio'
-import { parseHealthLines, sleepScore, type DayMetric, type HealthMetric, type ParsedHealth } from '../lib/health'
+import { parseHealthLines, type DayMetric, type HealthMetric, type ParsedHealth } from '../lib/health'
 import { bodyWeightKg } from './cardio'
 
 export type ImportKind = HealthMetric | 'cardio'
@@ -19,8 +19,6 @@ export interface ChangeCount {
 
 export interface ImportPreview {
   parsed: ParsedHealth
-  /** Scores the app computes for imported nights (source "computed"). */
-  computed: DayMetric[]
   fileHash: string
   /** An earlier import of exactly this file. */
   previousImport: ImportLog | null
@@ -32,19 +30,14 @@ export async function sha256(text: string): Promise<string> {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-function computedScores(parsed: ParsedHealth): DayMetric[] {
-  return parsed.nights.map((n) => ({ type: 'sleepScore' as const, date: n.date, value: sleepScore(n, parsed.nights) }))
-}
-
 const same = (a: number, b: number) => Math.abs(a - b) < 1e-6
 
-async function existingMetric(m: DayMetric, source: 'health' | 'computed'): Promise<Metric | undefined> {
-  return db.metrics.where('[type+date+source]').equals([m.type, m.date, source]).first()
+async function existingMetric(m: DayMetric): Promise<Metric | undefined> {
+  return db.metrics.where('[type+date+source]').equals([m.type, m.date, 'health']).first()
 }
 
 export async function previewHealthImport(text: string): Promise<ImportPreview> {
   const parsed = parseHealthLines(text)
-  const computed = computedScores(parsed)
   const fileHash = await sha256(text)
   const previousImport = (await db.imports.where('fileHash').equals(fileHash).first()) ?? null
   const counts = new Map<ImportKind, ChangeCount>()
@@ -54,15 +47,15 @@ export async function previewHealthImport(text: string): Promise<ImportPreview> 
     counts.set(kind, c)
   }
   for (const m of parsed.metrics) {
-    const prev = await existingMetric(m, 'health')
+    const prev = await existingMetric(m)
     bump(m.type, !prev ? 'added' : same(prev.value, m.value) ? 'unchanged' : 'changed')
   }
   for (const w of parsed.workouts) {
     const prev = await db.cardioSessions.where('externalId').equals(w.externalId).first()
     bump('cardio', !prev ? 'added' : prev.durationMin === w.durationMin && prev.distanceKm === w.distanceKm && (w.kcal == null || prev.kcal === w.kcal) ? 'unchanged' : 'changed')
   }
-  const order: ImportKind[] = ['weight', 'bodyFat', 'steps', 'sleepMin', 'sleepScore', 'cardio']
-  return { parsed, computed, fileHash, previousImport, changes: order.flatMap((k) => (counts.has(k) ? [counts.get(k)!] : [])) }
+  const order: ImportKind[] = ['weight', 'bodyFat', 'steps', 'cardio']
+  return { parsed, fileHash, previousImport, changes: order.flatMap((k) => (counts.has(k) ? [counts.get(k)!] : [])) }
 }
 
 export async function applyHealthImport(preview: ImportPreview, source = 'shortcut'): Promise<ImportLog> {
@@ -73,8 +66,8 @@ export async function applyHealthImport(preview: ImportPreview, source = 'shortc
     const previous = { metrics: [] as Metric[], cardio: [] as CardioSession[] }
     const counts: Record<string, number> = { added: 0, changed: 0, unchanged: 0, skipped: preview.parsed.skipped.length }
 
-    const write = async (m: DayMetric, src: 'health' | 'computed') => {
-      const prev = await existingMetric(m, src)
+    const write = async (m: DayMetric) => {
+      const prev = await existingMetric(m)
       if (prev) {
         if (same(prev.value, m.value)) {
           counts.unchanged++
@@ -85,13 +78,12 @@ export async function applyHealthImport(preview: ImportPreview, source = 'shortc
         counts.changed++
         return
       }
-      const row = newRow<Metric>({ type: m.type, date: m.date, value: m.value, source: src })
+      const row = newRow<Metric>({ type: m.type, date: m.date, value: m.value, source: 'health' })
       await db.metrics.add(row)
       added.metrics.push(row.id)
       counts.added++
     }
-    for (const m of preview.parsed.metrics) await write(m, 'health')
-    for (const m of preview.computed) await write(m, 'computed')
+    for (const m of preview.parsed.metrics) await write(m)
 
     for (const w of preview.parsed.workouts) {
       const prev = await db.cardioSessions.where('externalId').equals(w.externalId).first()

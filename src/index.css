@@ -171,6 +171,9 @@
   --heat-3: #167a3c;
   --heat-4: #0c5229;
 
+  /* calorie bars that reached the target; the others stay grey */
+  --kcal-hit: #16a34a;
+
   --grid: #e9e9ee;
   --glass: rgba(255, 255, 255, 0.74);
   --glass-border: rgba(255, 255, 255, 0.7);
@@ -240,6 +243,8 @@
     --green-shadow: rgba(23, 171, 120, 0.3);
 
     /* in dark the ramp flips: more training is brighter (light end 2.91:1 on the surface) */
+    --kcal-hit: #2bb35f;
+
     --heat-1: #3c6b22;
     --heat-2: #5f9e2c;
     --heat-3: #8fd03c;

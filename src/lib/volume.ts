@@ -26,8 +26,7 @@ export const GROUP_LABEL: Record<Group, string> = {
   abs: 'Bauch',
 }
 
-/** The weekly band: about 10 hard sets per muscle (ACSM 2026) up to 20, where more adds little. */
-export const VOLUME_FLOOR = 10
+/** Hard sets per muscle and week past which more adds little. */
 export const VOLUME_CEILING = 20
 /** Fewer weekly sets still build muscle, only slower; below this it is worth a hint. */
 export const VOLUME_MINIMUM = 5
@@ -92,14 +91,6 @@ export function volumeOf(items: Iterable<{ exercise: Pick<Exercise, 'primary' | 
   const v = emptyVolume()
   for (const it of items) if (it.exercise) addCredits(v, groupCredits(it.exercise), it.sets)
   return v
-}
-
-export type VolumeStatus = 'low' | 'ok' | 'high'
-
-export function volumeStatus(sets: number): VolumeStatus {
-  if (sets < VOLUME_FLOOR) return 'low'
-  if (sets > VOLUME_CEILING) return 'high'
-  return 'ok'
 }
 
 /** Groups that make sensible superset partners: antagonists, or muscles that do not compete. */

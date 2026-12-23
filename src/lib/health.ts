@@ -1,45 +1,24 @@
 // Apple Health arrives as a file: an Apple Shortcut writes plain lines, one per sample
 // or day, and the app parses them. The parser is tolerant: ";", "," or tab between
-// fields, ISO or day-first dates, decimal commas, units after the numbers, English or
-// German sleep stages. It returns one value per day and metric, sleep nights filed
-// under the wake-up date, workouts, and every line it could not use with a reason.
+// fields, ISO or day-first dates, decimal commas, units after the numbers. It returns one
+// value per day and metric, workouts, and every line it could not use with a reason.
+// Sleep lines from older Shortcuts are passed over in silence: the app no longer uses them.
 //
 //   steps;2026-11-16;8423[;source]       daily total (per-source totals: the largest wins)
 //   weight;2026-11-16 07:02;80.4         first reading of the day; "lb" is converted
 //   bodyfat;2026-11-16;0.182             fraction or percent; latest reading of the day
-//   sleep;2026-11-15 23:41;2026-11-16 07:02;Core     one line per stage segment
 //   workout;2026-11-16 07:00;2026-11-16 07:45;Running;420;8.1    kcal and km optional
-//   sleepscore;2026-11-16;84             a score typed in from the Health app
 
 import type { CardioType } from '../db'
-import { addDays, localDay } from './dates'
+import { localDay } from './dates'
 import { parseLocaleNumber } from './foodImport'
 
-export type HealthMetric = 'steps' | 'weight' | 'bodyFat' | 'sleepMin' | 'sleepScore'
+export type HealthMetric = 'steps' | 'weight' | 'bodyFat'
 
 export interface DayMetric {
   type: HealthMetric
   date: string
   value: number
-}
-
-export type SleepStage = 'inBed' | 'awake' | 'core' | 'deep' | 'rem' | 'asleep'
-
-export interface SleepSegment {
-  start: Date
-  end: Date
-  stage: SleepStage
-}
-
-export interface Night {
-  /** The wake-up date the night is filed under. */
-  date: string
-  asleepMin: number
-  /** First asleep moment and last one, for bedtime regularity. */
-  sleepStart: Date
-  sleepEnd: Date
-  /** Awake stretches between the first and last asleep moment. */
-  interruptions: number
 }
 
 export interface HealthWorkout {
@@ -54,7 +33,6 @@ export interface HealthWorkout {
 
 export interface ParsedHealth {
   metrics: DayMetric[]
-  nights: Night[]
   workouts: HealthWorkout[]
   skipped: { line: number; text: string; reason: string }[]
   /** Strength workouts are logged in the app itself, so the import leaves them out. */
@@ -125,22 +103,6 @@ function parseValue(raw: string, opts: { lbToKg?: boolean; count?: boolean } = {
   return lb && opts.lbToKg ? num * 0.45359237 : num
 }
 
-const STAGES: [RegExp, SleepStage][] = [
-  [/^(inbed|imbett)$/, 'inBed'],
-  [/^(awake|wach|hkcategoryvaluesleepanalysisawake)$/, 'awake'],
-  [/^(core|kern|asleepcore|kernschlaf|hkcategoryvaluesleepanalysisasleepcore)$/, 'core'],
-  [/^(deep|tief|asleepdeep|tiefschlaf|hkcategoryvaluesleepanalysisasleepdeep)$/, 'deep'],
-  [/^(rem|asleeprem|remschlaf|hkcategoryvaluesleepanalysisasleeprem)$/, 'rem'],
-  [/^(asleep|schlafend|schlaf|asleepunspecified|unspecified|hkcategoryvaluesleepanalysisasleep|hkcategoryvaluesleepanalysisasleepunspecified)$/, 'asleep'],
-  [/^(hkcategoryvaluesleepanalysisinbed)$/, 'inBed'],
-]
-
-export function sleepStage(raw: string): SleepStage | null {
-  const k = raw.toLowerCase().replace(/[^a-zäöü]/g, '')
-  for (const [re, stage] of STAGES) if (re.test(k)) return stage
-  return null
-}
-
 const WORKOUT_TYPES: [RegExp, CardioType | 'strength'][] = [
   [/strength|kraft|weightlifting|gewichtheben/, 'strength'],
   [/run|lauf|jog/, 'run'],
@@ -161,13 +123,13 @@ export function workoutType(raw: string): CardioType | 'strength' {
 
 // ---- parsing ---------------------------------------------------------------------------
 
-const KIND: Record<string, 'steps' | 'weight' | 'bodyFat' | 'sleep' | 'workout' | 'sleepScore'> = {
+const KIND: Record<string, 'steps' | 'weight' | 'bodyFat' | 'sleep' | 'workout'> = {
   steps: 'steps', schritte: 'steps', stepcount: 'steps',
   weight: 'weight', gewicht: 'weight', bodymass: 'weight',
   bodyfat: 'bodyFat', körperfett: 'bodyFat', korperfett: 'bodyFat', bodyfatpercentage: 'bodyFat', fat: 'bodyFat',
   sleep: 'sleep', schlaf: 'sleep', sleepanalysis: 'sleep',
   workout: 'workout', training: 'workout',
-  sleepscore: 'sleepScore', schlafwert: 'sleepScore',
+  sleepscore: 'sleep', schlafwert: 'sleep',
 }
 
 function splitLine(line: string): string[] {
@@ -185,8 +147,6 @@ export function parseHealthLines(text: string): ParsedHealth {
   const steps = new Map<string, Map<string, number>>() // date → source → sum
   const weights = new Map<string, { at: number; order: number; value: number }>()
   const fats = new Map<string, { at: number; order: number; value: number }>()
-  const scores = new Map<string, number>()
-  const segments: SleepSegment[] = []
   const workouts = new Map<string, HealthWorkout>()
   let strength = 0
   let order = 0
@@ -203,16 +163,7 @@ export function parseHealthLines(text: string): ParsedHealth {
       return skip('unbekannter Wert')
     }
     order++
-    if (kind === 'sleep') {
-      const start = parseHealthDate(parts[1] ?? '')
-      const end = parseHealthDate(parts[2] ?? '')
-      const stage = sleepStage(parts[3] ?? 'asleep')
-      if (!start || !end) return skip('Datum nicht lesbar')
-      if (!stage) return skip('Schlafphase unbekannt')
-      if (end <= start || end.getTime() - start.getTime() > 24 * 3600e3) return skip('Schlafabschnitt endet vor dem Start oder dauert über 24 h')
-      segments.push({ start, end, stage })
-      return
-    }
+    if (kind === 'sleep') return
     if (kind === 'workout') {
       const start = parseHealthDate(parts[1] ?? '')
       const end = parseHealthDate(parts[2] ?? '')
@@ -257,9 +208,6 @@ export function parseHealthLines(text: string): ParsedHealth {
       if (pct < 2 || pct > 70) return skip('Körperfett außerhalb des Bereichs')
       const prev = fats.get(date)
       if (!prev || at.getTime() >= prev.at) fats.set(date, { at: at.getTime(), order, value: pct })
-    } else if (kind === 'sleepScore') {
-      if (value < 0 || value > 100) return skip('Wert außerhalb des Bereichs')
-      scores.set(date, value)
     }
   })
 
@@ -267,90 +215,15 @@ export function parseHealthLines(text: string): ParsedHealth {
   for (const [date, bySource] of steps) metrics.push({ type: 'steps', date, value: Math.round(Math.max(...bySource.values())) })
   for (const [date, w] of weights) metrics.push({ type: 'weight', date, value: Math.round(w.value * 100) / 100 })
   for (const [date, f] of fats) metrics.push({ type: 'bodyFat', date, value: Math.round(f.value * 10) / 10 })
-  for (const [date, v] of scores) metrics.push({ type: 'sleepScore', date, value: Math.round(v) })
-  const nights = sleepNights(segments)
-  for (const n of nights) metrics.push({ type: 'sleepMin', date: n.date, value: Math.round(n.asleepMin) })
   metrics.sort((a, b) => a.date.localeCompare(b.date) || a.type.localeCompare(b.type))
 
   const dates = [...metrics.map((m) => m.date), ...[...workouts.values()].map((w) => w.date)].sort()
   return {
     metrics,
-    nights,
     workouts: [...workouts.values()].sort((a, b) => a.startedAt.localeCompare(b.startedAt)),
     skipped,
     strengthWorkouts: strength,
     fromDate: dates[0] ?? null,
     toDate: dates.at(-1) ?? null,
   }
-}
-
-// ---- sleep -----------------------------------------------------------------------------
-
-const ASLEEP: ReadonlySet<SleepStage> = new Set(['core', 'deep', 'rem', 'asleep'])
-
-/** Merges overlapping intervals (iPhone and Watch can both record the same night). */
-function merge(intervals: [number, number][]): [number, number][] {
-  const sorted = [...intervals].sort((a, b) => a[0] - b[0])
-  const out: [number, number][] = []
-  for (const iv of sorted) {
-    const last = out.at(-1)
-    if (last && iv[0] <= last[1]) last[1] = Math.max(last[1], iv[1])
-    else out.push([iv[0], iv[1]])
-  }
-  return out
-}
-
-/**
- * Groups segments into nights, each filed under its wake-up date: a segment belongs
- * to the day its end falls on six hours later, so a night that ends before midnight
- * still counts for the next morning and an afternoon nap for its own day.
- */
-export function sleepNights(segments: readonly SleepSegment[]): Night[] {
-  const byDay = new Map<string, SleepSegment[]>()
-  for (const s of segments) {
-    const day = localDay(new Date(s.end.getTime() + 6 * 3600e3))
-    byDay.set(day, [...(byDay.get(day) ?? []), s])
-  }
-  const nights: Night[] = []
-  for (const [date, list] of byDay) {
-    // Nights recorded by an iPhone alone may only have "in bed"; use that when nothing else is there.
-    const sleepStages = list.some((s) => ASLEEP.has(s.stage)) ? list.filter((s) => ASLEEP.has(s.stage)) : list.filter((s) => s.stage === 'inBed')
-    const asleep = merge(sleepStages.map((s) => [s.start.getTime(), s.end.getTime()]))
-    if (!asleep.length) continue
-    const minutes = asleep.reduce((n, [a, b]) => n + (b - a) / 60000, 0)
-    const first = asleep[0][0]
-    const last = asleep[asleep.length - 1][1]
-    const awake = merge(list.filter((s) => s.stage === 'awake').map((s) => [s.start.getTime(), s.end.getTime()])).filter(([a, b]) => a >= first && b <= last)
-    // gaps between asleep stretches count as interruptions when no awake stage covers them
-    const gaps = asleep.slice(1).filter((iv, i) => iv[0] - asleep[i][1] >= 60000 && !awake.some(([a, b]) => a <= iv[0] && b >= asleep[i][1]))
-    nights.push({ date, asleepMin: minutes, sleepStart: new Date(first), sleepEnd: new Date(last), interruptions: awake.length + gaps.length })
-  }
-  return nights.sort((a, b) => a.date.localeCompare(b.date))
-}
-
-/** Minutes after 18:00 of the evening before, so bedtimes around midnight compare well. */
-function bedtimeMinutes(d: Date): number {
-  const m = d.getHours() * 60 + d.getMinutes()
-  return m >= 18 * 60 ? m - 18 * 60 : m + 6 * 60
-}
-
-/**
- * The app's own sleep score, 0–100: duration up to 60 points (7.5 hours or more is
- * full marks), bedtime regularity up to 20 (against the median of the previous seven
- * nights; 90 minutes off is zero) and interruptions up to 20 (5 off for each).
- * Apple's score has no API, so charts say which score they show.
- */
-export function sleepScore(night: Night, previous: readonly Night[]): number {
-  const duration = 60 * Math.min(1, night.asleepMin / 450)
-  const prior = previous
-    .filter((n) => n.date < night.date && n.date >= addDays(night.date, -7))
-    .map((n) => bedtimeMinutes(n.sleepStart))
-    .sort((a, b) => a - b)
-  let regularity = 20
-  if (prior.length >= 3) {
-    const median = prior[Math.floor(prior.length / 2)]
-    regularity = 20 * Math.max(0, 1 - Math.abs(bedtimeMinutes(night.sleepStart) - median) / 90)
-  }
-  const interruptions = Math.max(0, 20 - 5 * night.interruptions)
-  return Math.round(duration + regularity + interruptions)
 }

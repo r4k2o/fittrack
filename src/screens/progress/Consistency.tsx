@@ -44,14 +44,22 @@ export function ConsistencyCard() {
   const [picked, setPicked] = useState<string | null>(null)
   const [hovered, setHovered] = useState<string | null>(null)
 
-  if (!loads) return <div className="card mt-3 h-[22rem]" />
+  if (!loads) return <div className="card h-[22rem]" />
   const grid = heatGrid(loads, today, WEEKS)
   const c = consistency(loads, today, WEEKS)
   const shown = hovered ?? picked ?? today
 
   return (
     <section className="card p-5">
-      <h2 className="text-title3">Trainingskalender</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-title3">Trainingskalender</h2>
+        <div className="flex shrink-0 items-center gap-1 text-[13px] text-ink-2" role="img" aria-label="Je kräftiger die Farbe, desto mehr Sätze">
+          {([0, 1, 2, 3, 4] as HeatLevel[]).map((l) => (
+            <span key={l} className="size-3 rounded-[3px]" style={{ background: FILL[l] }} />
+          ))}
+          <span className="ml-0.5">mehr</span>
+        </div>
+      </div>
       <div className="mt-3 grid grid-cols-3 gap-3">
         <Stat label="diese Woche" value={planDays ? `${c.thisWeek}/${planDays}` : String(c.thisWeek)} />
         <Stat label="Tage pro Woche" value={c.perWeek == null ? '–' : fmt1(Math.round(c.perWeek * 10) / 10)} />
@@ -104,22 +112,10 @@ export function ConsistencyCard() {
         ))}
       </div>
 
-      <p className="mt-3 min-h-11 text-[17px] text-ink-2" aria-live="polite">
+      <p className="mt-3 min-h-10 text-[15px] text-ink-2" aria-live="polite">
         {describe(shown, loads.get(shown), today)}
       </p>
 
-      <div className="mt-1 flex items-center justify-between gap-3 border-t border-line pt-3">
-        <p className="text-[15px] text-ink-2">
-          {c.weeksCounted ? `${c.activeWeeks} von ${c.weeksCounted} Wochen aktiv` : 'Noch kein Training'}
-        </p>
-        <div className="flex shrink-0 items-center gap-1 text-[13px] text-ink-2" aria-hidden>
-          weniger
-          {([0, 1, 2, 3, 4] as HeatLevel[]).map((l) => (
-            <span key={l} className="size-3 rounded-[3px]" style={{ background: FILL[l] }} />
-          ))}
-          mehr
-        </div>
-      </div>
     </section>
   )
 }
@@ -127,7 +123,7 @@ export function ConsistencyCard() {
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <>
-      <span className="flex items-center text-[13px] font-medium text-ink-2" aria-hidden>
+      <span className="flex items-center text-[12px] font-medium leading-none text-ink-2" aria-hidden>
         {label}
       </span>
       {children}
