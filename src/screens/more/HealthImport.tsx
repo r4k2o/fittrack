@@ -18,15 +18,12 @@ const KIND_LABEL: Record<ImportKind, string> = {
   weight: 'Gewicht',
   bodyFat: 'Körperfett',
   steps: 'Schritte',
-  sleepMin: 'Schlaf',
-  sleepScore: 'Schlafscore',
   cardio: 'Workouts',
 }
 
 const LINES_EXAMPLE = `steps;2026-11-16;8432
 weight;2026-11-16T07:02;80.4
 bodyfat;2026-11-16;0.182
-sleep;2026-11-15T23:41;2026-11-16T07:02;Core
 workout;2026-11-16T18:00;2026-11-16T18:45;Running;420;8.1`
 
 export default function HealthImport() {
@@ -112,7 +109,7 @@ export default function HealthImport() {
           </IconTile>
           <div className="min-w-0">
             <p className="text-[17px] font-bold">Import per Kurzbefehl</p>
-            <p className="text-[15px] text-ink-2">Schritte, Gewicht, Körperfett, Schlaf, Workouts</p>
+            <p className="text-[15px] text-ink-2">Schritte, Gewicht, Körperfett, Workouts</p>
           </div>
         </div>
         <p className="mt-3 text-[15px] text-ink-2">
@@ -160,12 +157,6 @@ export default function HealthImport() {
                 </span>
               </div>
             ))}
-            {preview.computed.length > 0 && (
-              <div className="flex items-center justify-between py-2 text-[15px]">
-                <span className="font-medium">Schlafscore (berechnet)</span>
-                <span className="tabular-nums text-ink-2">{preview.computed.length} Nächte</span>
-              </div>
-            )}
           </div>
           {preview.parsed.strengthWorkouts > 0 && (
             <p className="mt-2 text-[15px] text-ink-2">
@@ -232,7 +223,7 @@ export default function HealthImport() {
             <b>Mit jedem wiederholen</b> hinzufügen. Darin liefert <b>Details von Health-Beispiel abrufen</b> Datum und Wert, und eine <b>Text</b>-Aktion schreibt eine Zeile wie{' '}
             <code className="rounded bg-fill px-1">steps;2026-11-16;8432</code>. Datum im Format ISO 8601.
           </li>
-          <li>Beides für Gewicht, Körperfettanteil und Schlaf wiederholen (Schlafzeilen brauchen Beginn, Ende und Phase), optional auch für Workouts.</li>
+          <li>Beides für Gewicht und Körperfettanteil wiederholen, optional auch für Workouts.</li>
           <li>
             Den Text kombinieren und mit <b>Datei sichern</b> unter festem Namen in iCloud Drive speichern, die alte Datei überschreiben.
           </li>
@@ -241,8 +232,7 @@ export default function HealthImport() {
         <p className="mt-3 text-[15px] font-semibold text-ink-2">Zeilenformat</p>
         <pre className="mt-1 overflow-x-auto rounded-xl bg-fill p-3 text-[13px] leading-relaxed">{LINES_EXAMPLE}</pre>
         <p className="mt-2 text-[15px] text-ink-2">
-          Felder getrennt durch „;“, „,“ oder Tab; Datum als ISO oder Tag zuerst; „lb“ wird umgerechnet; Körperfett als Anteil oder Prozent; Schlafphasen auf Deutsch oder
-          Englisch. Schlaf zählt zum Morgen, an dem du aufgewacht bist.
+          Felder getrennt durch „;“, „,“ oder Tab; Datum als ISO oder Tag zuerst; „lb“ wird umgerechnet; Körperfett als Anteil oder Prozent.
         </p>
       </Card>
 
@@ -264,7 +254,7 @@ export default function HealthImport() {
           <div className="mt-3 space-y-2">
             <Notice tone="ok">
               {fmtInt(reduce.done.counts.stepDays)} Tage Schritte, {fmtInt(reduce.done.counts.weights)} Gewichtswerte, {fmtInt(reduce.done.counts.bodyFat)} Körperfettwerte,{' '}
-              {fmtInt(reduce.done.counts.sleepSegments)} Schlafabschnitte, {fmtInt(reduce.done.counts.workouts)} Workouts.
+              {fmtInt(reduce.done.counts.workouts)} Workouts.
             </Notice>
             <div className="flex gap-2">
               <Button className="flex-1" onClick={() => download(new Blob([reduce.done!.text], { type: 'text/plain' }), 'fittrack-health.txt')}>

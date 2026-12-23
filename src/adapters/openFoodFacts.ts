@@ -1,11 +1,11 @@
-// Open Food Facts: by barcode for scans, and a throttled full-text search for receipt
+// Open Food Facts: by barcode for scans, and a throttled full-text search by
 // lines (never search-as-you-type, which its documentation warns against). No key is
 // needed; product reads are limited to about 15 and searches to 10 a minute per IP.
 
 import { z } from 'zod'
 import type { Nutrients, Serving } from '../db'
 import type { NewFood } from '../store/foods'
-import { parseQuantity } from '../lib/pantry'
+import { parseQuantity } from '../lib/amount'
 
 const FIELDS = [
   'code',
@@ -127,7 +127,7 @@ export function mapProduct(raw: unknown, barcode: string): { food: NewFood | nul
   }
 }
 
-// ---- search (for receipt lines) ---------------------------------------------------------
+// ---- search ---------------------------------------------------------
 
 const SEARCH_GAP_MS = 6_500
 let lastSearchAt = 0

@@ -423,7 +423,7 @@ export function Segmented<T extends string | number>({
   options: readonly { value: T; label: ReactNode }[]
   onChange: (v: T) => void
   className?: string
-  size?: 'sm' | 'md'
+  size?: 'xs' | 'sm' | 'md'
   tone?: 'default' | 'strong' | 'glass'
 }) {
   const index = options.findIndex((o) => o.value === value)
@@ -456,8 +456,9 @@ export function Segmented<T extends string | number>({
           onClick={() => onChange(o.value)}
           className={cx(
             'relative z-10 flex flex-1 items-center justify-center gap-1.5 rounded-full px-2 font-semibold transition-colors duration-200',
-            size === 'sm' ? 'min-h-9' : 'min-h-11',
-            tight ? 'px-0.5 text-[14px] tracking-[-0.01em]' : 'text-[15px]',
+            // the small one keeps a 44 pt tap area through an invisible margin
+            { xs: "min-h-7 before:absolute before:-inset-y-2.5 before:inset-x-0 before:content-['']", sm: 'min-h-9', md: 'min-h-11' }[size],
+            size === 'xs' ? 'text-[14px]' : tight ? 'px-0.5 text-[14px] tracking-[-0.01em]' : 'text-[15px]',
             o.value === value ? on : off,
           )}
         >
@@ -535,6 +536,33 @@ export function EmptyState({ icon, title, children }: { icon?: ReactNode; title:
 }
 
 /** A bottom sheet. Closes on the backdrop, the close button, Escape, or a drag down. */
+/**
+ * The part of the screen the iOS keyboard leaves free, while it is open. Safari and
+ * Home Screen apps lay the keyboard over the page, so anything fixed to the bottom
+ * would sit behind it; null without a keyboard.
+ */
+function useVisibleArea(active: boolean): { top: number; height: number } | null {
+  const [area, setArea] = useState<{ top: number; height: number } | null>(null)
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!active || !vv) return
+    const update = () => {
+      const covered = document.documentElement.clientHeight - vv.height
+      // a pinch zoom shrinks the visual viewport too; only a keyboard keeps the scale at 1
+      setArea(covered > 120 && vv.scale < 1.05 ? { top: vv.offsetTop, height: vv.height } : null)
+    }
+    update()
+    vv.addEventListener('resize', update)
+    vv.addEventListener('scroll', update)
+    return () => {
+      vv.removeEventListener('resize', update)
+      vv.removeEventListener('scroll', update)
+      setArea(null)
+    }
+  }, [active])
+  return area
+}
+
 export function Sheet({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; footer?: ReactNode }) {
   const [drag, setDrag] = useState(0)
   const start = useRef<{ y: number; t: number } | null>(null)
@@ -550,6 +578,7 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
       document.body.style.overflow = prev
     }
   }, [open, onClose])
+  const area = useVisibleArea(open)
   if (!open) return null
   const down = (e: ReactPointerEvent) => {
     start.current = { y: e.clientY, t: performance.now() }
@@ -567,10 +596,10 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
     else setDrag(0)
   }
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal="true">
-      <button type="button" aria-label="Schließen" className="animate-fade absolute inset-0 bg-black/45 backdrop-blur-[2px]" onClick={onClose} />
+    <div className="fixed inset-x-0 top-0 z-50 flex h-dvh items-end justify-center" style={area ? { top: area.top, height: area.height } : undefined} role="dialog" aria-modal="true">
+      <button type="button" aria-label="Schließen" className="animate-fade fixed inset-0 bg-black/45 backdrop-blur-[2px]" onClick={onClose} />
       <div
-        className="animate-sheet relative flex max-h-[92dvh] w-full max-w-xl flex-col rounded-t-[32px] bg-surface pb-[env(safe-area-inset-bottom)] text-ink shadow-float"
+        className={cx('animate-sheet relative flex w-full max-w-xl flex-col rounded-t-[32px] bg-surface text-ink shadow-float', area ? 'max-h-[96%]' : 'max-h-[92%] pb-[env(safe-area-inset-bottom)]')}
         style={{ transform: drag ? `translateY(${drag}px)` : undefined, transition: drag ? 'none' : 'transform 260ms var(--ease-spring)' }}
       >
         <div className="touch-none cursor-grab select-none" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>

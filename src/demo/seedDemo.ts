@@ -93,7 +93,7 @@ export async function seedDemo(): Promise<void> {
   const about = { sex: 'male' as const, birthDate: '1996-03-14', heightCm: 181, weightKg: 86.4, bodyFatPct: null }
   await saveProfileAndTargets(about, buildInputs(about, 1.55, 'cut', { useLeanMass: false }, start), start)
 
-  // Weight down about 0.45 kg a week with day-to-day water noise; steps and sleep every day.
+  // Weight down about 0.45 kg a week with day-to-day water noise; steps every day.
   const metrics: Metric[] = []
   const days: string[] = []
   for (let d = start; d <= today; d = addDays(d, 1)) days.push(d)
@@ -102,7 +102,6 @@ export async function seedDemo(): Promise<void> {
     if (d !== start && r() < 0.85) metrics.push(newRow<Metric>({ date: d, type: 'weight', value: Math.round((trend + (r() - 0.5) * 1.1) * 10) / 10, source: 'manual' }))
     if (d < today) {
       metrics.push(newRow<Metric>({ date: d, type: 'steps', value: Math.round(6500 + r() * 6500), source: 'health' }))
-      metrics.push(newRow<Metric>({ date: d, type: 'sleepMin', value: Math.round(390 + r() * 90), source: 'health' }))
     }
     if (i % 14 === 0) metrics.push(newRow<Metric>({ date: d, type: 'waist', value: Math.round((92 - i * 0.05) * 10) / 10, source: 'manual' }))
   })
@@ -125,7 +124,7 @@ export async function seedDemo(): Promise<void> {
       for (const name of combo) {
         const food = foods.get(name)
         if (!food) continue
-        const grams = Math.round((portionOf(name) * (0.85 + r() * 0.3)) / 5) * 5
+        const grams = Math.round((portionOf(name) * (1.08 + r() * 0.3)) / 5) * 5
         entries.push({ ...newRow<DiaryEntry>({ date: d, meal, foodId: food.id, name: food.name, ...(food.brand ? { brand: food.brand } : {}), grams, macros: scaleNutrients(food.per100, grams), source: r() < 0.6 ? 'recent' : 'search' }), createdAt: at(d, times[meal], Math.floor(r() * 50)) })
       }
     }
@@ -201,7 +200,7 @@ export async function seedDemo(): Promise<void> {
   await db.cardioSessions.bulkPut(cardio)
 
   // Weekly reviews for the past weeks.
-  const notes = ['Gute Woche, Bankdrücken lief leicht.', 'Viel Stress im Job, trotzdem alle Einheiten geschafft.', 'Abends oft Hunger, mehr Gemüse eingeplant.', 'Schlaf war besser, Energie im Training hoch.', '']
+  const notes = ['Gute Woche, Bankdrücken lief leicht.', 'Viel Stress im Job, trotzdem alle Einheiten geschafft.', 'Abends oft Hunger, mehr Gemüse eingeplant.', 'Energie im Training hoch.', '']
   const checkins: Record<string, unknown> = {}
   for (let w = 0; w < WEEKS; w++) {
     const week = addDays(start, 7 * w)

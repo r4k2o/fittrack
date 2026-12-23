@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { db, newRow, STORE_NAMES, type Metric, type Session } from './db'
 import { copyEntries, logQuickAdd, mealEntries, recentMeals } from './store/diary'
 import { metricSeries, upsertMetric } from './store/metrics'
-import { lastTime, logSet } from './store/training'
+import { exerciseHistory, logSet } from './store/training'
 
 beforeEach(async () => {
   await db.delete()
@@ -46,7 +46,7 @@ describe('schema', () => {
     expect(await metricSeries('weight')).toEqual([{ date: '2026-11-16', value: 80.4 }])
   })
 
-  it('finds last time for an exercise, skipping warm-ups and the workout in progress', async () => {
+  it('finds the earlier workouts with an exercise, skipping warm-ups and the workout in progress', async () => {
     const older = await addSession('2026-11-10')
     for (const [i, reps] of [8, 8, 7].entries()) await logSet(older, 'bench', i, { weightKg: 70, reps })
     const last = await addSession('2026-11-13')
@@ -58,14 +58,14 @@ describe('schema', () => {
     const current = await addSession('2026-11-16')
     await logSet(current, 'bench', 0, { weightKg: 75, reps: 6 })
 
-    const found = await lastTime('bench', current.id)
-    expect(found?.date).toBe('2026-11-13')
-    expect(found?.sets.map((s) => [s.weightKg, s.reps])).toEqual([
+    const found = await exerciseHistory('bench', current.id)
+    expect(found.map((w) => w.date)).toEqual(['2026-11-10', '2026-11-13'])
+    expect(found.at(-1)?.sets.map((s) => [s.weightKg, s.reps])).toEqual([
       [72.5, 8],
       [72.5, 8],
       [72.5, 7],
     ])
-    expect(await lastTime('squat', current.id)).toBeNull()
+    expect(await exerciseHistory('squat', current.id)).toEqual([])
   })
 
   it('queries the diary by date and meal through the compound index', async () => {

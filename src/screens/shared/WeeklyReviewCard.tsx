@@ -1,14 +1,13 @@
-// The weekly review: weight change against the planned rate, adherence, sets per
-// muscle, average sleep and steps, cardio, and at most one suggestion.
+// How the week went in a few lines: weight against the planned rate, food, muscles that
+// came up short, steps and cardio, and at most one suggestion.
 
 import type { ReactNode } from 'react'
-import { addDays, formatDayShort } from '../../lib/dates'
-import { fmt1, fmt2, fmtInt, fmtSleep } from '../../lib/format'
+import { fmt1, fmt2, fmtInt } from '../../lib/format'
 import type { WeeklyReview } from '../../lib/review'
-import { GROUP_LABEL } from '../../lib/volume'
+import { GROUP_LABEL, VOLUME_MINIMUM } from '../../lib/volume'
 import { applyKcalChange } from '../../store/progress'
-import { IconAlert, IconCheckCircle, IconFood, IconFootprints, IconMoon, IconScale, IconSparkle, IconTimer, IconTrain, IconX } from '../../ui/icons'
-import { Button, Card, IconButton, IconTile, type IconTone } from '../../ui/kit'
+import { IconAlert, IconCheckCircle, IconFood, IconFootprints, IconScale, IconSparkle, IconTimer, IconTrain } from '../../ui/icons'
+import { Button, Card, IconTile, type IconTone } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
 
@@ -33,26 +32,12 @@ const STATUS: Record<NonNullable<WeeklyReview['status']>, string> = {
   fast: 'Schneller als empfohlen',
 }
 
-export function WeeklyReviewCard({ review, onDismiss }: { review: WeeklyReview; onDismiss?: () => void }) {
+export function WeeklyReviewCard({ review }: { review: WeeklyReview }) {
   const toast = useToast()
   const r = review
-  const band = r.band ? `${r.band[0] > 0 ? '+' : ''}${fmt2(r.band[0])} bis ${r.band[1] > 0 ? '+' : ''}${fmt2(r.band[1])} % pro Woche` : null
   return (
     <Card className="animate-rise !p-4">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="text-[15px] text-ink-2">
-            {formatDayShort(r.week)} bis {formatDayShort(addDays(r.week, 6))}
-          </p>
-          <p className="text-title2">Wochenrückblick</p>
-        </div>
-        {onDismiss && (
-          <IconButton label="Rückblick schließen" className="-mr-2 -mt-1 size-9 text-ink-3" onClick={onDismiss}>
-            <IconX size={18} />
-          </IconButton>
-        )}
-      </div>
-      <div className="mt-1 divide-y divide-line">
+      <div className="divide-y divide-line">
         <Row icon={<IconScale size={17} />} tone="body" label="Gewichtstrend">
           {r.weightChangeKg != null ? (
             <>
@@ -65,7 +50,6 @@ export function WeeklyReviewCard({ review, onDismiss }: { review: WeeklyReview; 
                 <span className={`mt-1 flex items-center gap-1 text-[15px] font-semibold ${r.status === 'on' ? 'text-brand-ink' : 'text-warn-ink'}`}>
                   {r.status === 'on' ? <IconCheckCircle size={14} /> : <IconAlert size={14} />}
                   {STATUS[r.status]}
-                  {band && <span className="font-normal text-ink-2"> (Ziel {band})</span>}
                 </span>
               )}
             </>
@@ -82,20 +66,20 @@ export function WeeklyReviewCard({ review, onDismiss }: { review: WeeklyReview; 
             <span className="text-ink-2">Nichts erfasst</span>
           )}
         </Row>
-        <Row icon={<IconTrain size={17} />} tone="train" label="Sätze pro Muskel">
-          {!r.trained ? (
-            <span className="text-ink-2">Kein Training erfasst</span>
-          ) : r.lowGroups.length ? (
-            <span>
-              Unter 10: {r.lowGroups.map((g) => `${GROUP_LABEL[g.group]} ${fmt1(g.sets).replace(/,0$/, '')}`).join(', ')}
-            </span>
-          ) : (
-            <span>Jede Gruppe mit 10 Sätzen oder mehr</span>
-          )}
-        </Row>
-        {(r.avgSleepMin != null || r.avgSteps != null) && (
-          <Row icon={r.avgSleepMin != null ? <IconMoon size={17} /> : <IconFootprints size={17} />} tone="indigo" label="Schlaf und Schritte">
-            {[r.avgSleepMin != null ? `${fmtSleep(r.avgSleepMin)} pro Nacht` : null, r.avgSteps != null ? `${fmtInt(r.avgSteps)} Schritte am Tag` : null].filter(Boolean).join(' · ')}
+        {r.trained && (
+          <Row icon={<IconTrain size={17} />} tone="train" label="Muskeln">
+            {r.lowGroups.length ? (
+              <span>
+                Unter {VOLUME_MINIMUM} Sätzen: {r.lowGroups.map((g) => `${GROUP_LABEL[g.group]} ${fmt1(g.sets).replace(/,0$/, '')}`).join(', ')}
+              </span>
+            ) : (
+              <span>Alle geplanten Muskeln trainiert</span>
+            )}
+          </Row>
+        )}
+        {r.avgSteps != null && (
+          <Row icon={<IconFootprints size={17} />} tone="indigo" label="Schritte">
+            {fmtInt(r.avgSteps)} am Tag
           </Row>
         )}
         {r.cardioMin > 0 && (
@@ -118,7 +102,6 @@ export function WeeklyReviewCard({ review, onDismiss }: { review: WeeklyReview; 
                 await applyKcalChange(r.suggestion!.kcalDelta!)
                 haptic('success')
                 toast({ message: `Kalorienziel ab heute um ${Math.abs(r.suggestion!.kcalDelta!)} kcal ${r.suggestion!.kcalDelta! > 0 ? 'erhöht' : 'gesenkt'}` })
-                onDismiss?.()
               }}
             >
               {r.suggestion.kcalDelta > 0 ? '+' : '−'}

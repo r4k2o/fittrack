@@ -8,7 +8,7 @@ import { Button, Field, NumberInput, Screen, Segmented, Sheet, TextInput, Toggle
 import { useToast } from '../../ui/toast'
 import { ExercisePicker } from './ExercisePicker'
 
-const JOINT_LABEL: Record<string, string> = { shoulder: 'shoulder', elbow: 'elbow', wrist: 'wrist', lowerBack: 'lower back', hip: 'hip', knee: 'knee' }
+const JOINT_LABEL: Record<string, string> = { shoulder: 'Schulter', elbow: 'Ellenbogen', wrist: 'Handgelenk', lowerBack: 'unterer Rücken', hip: 'Hüfte', knee: 'Knie' }
 
 const selectCls = 'min-h-12 w-full rounded-2xl bg-fill px-4 outline-none focus:ring-2 focus:ring-accent'
 
@@ -35,7 +35,7 @@ function Detail({ ex, onClose }: { ex: Exercise; onClose: () => void }) {
       </div>
       {ex.jointStress.length > 0 && <p className="text-[15px] text-ink-2">Belastet: {ex.jointStress.map((j) => JOINT_LABEL[j]).join(', ')}. Bei Schmerzen aufhören.</p>}
       <div className="flex items-end gap-2">
-        <Field label="Kleinste Steigerung" hint="Kommt dazu, wenn jeder Satz das obere Ende des Wiederholungsbereichs erreicht.">
+        <Field label="Kleinste Steigerung" hint="Um so viel steigt das Gewicht, sobald du bereit dafür bist.">
           <NumberInput value={step} unit="kg" ariaLabel="Steigerung" onChange={setStep} />
         </Field>
         <Button variant="secondary" className="mb-6" onClick={() => void saveStep()} disabled={step === loadStep(ex)}>

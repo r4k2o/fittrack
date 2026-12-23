@@ -37,12 +37,10 @@ describe('Apple Health export', () => {
       "steps;2026-11-16;3900;Kim's Watch",
       'weight;2026-11-16 07:01:00 +0100;80.4',
       'bodyfat;2026-11-16 07:01:00 +0100;0.183',
-      'sleep;2026-11-15 23:30:00 +0100;2026-11-16 03:00:00 +0100;HKCategoryValueSleepAnalysisAsleepCore',
-      'sleep;2026-11-16 03:00:00 +0100;2026-11-16 06:30:00 +0100;HKCategoryValueSleepAnalysisAsleepDeep',
       'workout;2026-11-16 18:00:00 +0100;2026-11-16 18:45:00 +0100;HKWorkoutActivityTypeRunning;453;8.1',
       'workout;2026-11-17 18:00:00 +0100;2026-11-17 19:00:00 +0100;HKWorkoutActivityTypeCycling;500;25',
     ])
-    expect(r.counts).toEqual({ stepDays: 1, weights: 1, bodyFat: 1, sleepSegments: 2, workouts: 2 })
+    expect(r.counts).toEqual({ stepDays: 1, weights: 1, bodyFat: 1, workouts: 2 })
   })
 
   it('reads the XML from inside export.zip and the result imports cleanly', async () => {
@@ -56,7 +54,6 @@ describe('Apple Health export', () => {
     expect(get('steps')).toBe(4200)
     expect(get('weight')).toBe(80.4)
     expect(get('bodyFat')).toBe(18.3)
-    expect(get('sleepMin')).toBe(420)
     expect(parsed.workouts.map((w) => [w.type, w.kcal, w.distanceKm])).toEqual([
       ['run', 453, 8.1],
       ['cycle', 500, 25],

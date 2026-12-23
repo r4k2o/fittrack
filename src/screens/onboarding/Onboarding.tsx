@@ -16,7 +16,7 @@ import { ageOn, localDay } from '../../lib/dates'
 import { ACTIVITY_LEVELS, GOALS, type TargetInputs } from '../../lib/nutrition'
 import { validateAbout, type AboutDraft } from '../../lib/validate'
 import { buildInputs, completeOnboarding, saveProfileAndTargets, type AboutYou } from '../../store/profile'
-import { IconCamera, IconCart, IconCheck, IconChevronDown, IconChevronLeft, IconFood, IconHeart, IconPhone, IconPlus, IconRepeat, IconScale, IconShare, IconShield, IconTrain, IconTrendDown, IconTrendFlat, IconTrendUp } from '../../ui/icons'
+import { IconCamera, IconCheck, IconChevronDown, IconChevronLeft, IconFood, IconHeart, IconPhone, IconPlus, IconRepeat, IconScale, IconShare, IconShield, IconTrain, IconTrendDown, IconTrendFlat, IconTrendUp } from '../../ui/icons'
 import { Button, cx, Dots, Field, Group, IconButton, IconTile, ListRow, Notice, NumberInput, Segmented, Spinner, TextInput } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { TargetsEditor } from '../shared/TargetsEditor'
@@ -67,7 +67,6 @@ const FEATURES = [
   { icon: <IconFood size={18} />, tone: 'food' as const, title: 'Essen und Kalorien festhalten' },
   { icon: <IconTrain size={18} />, tone: 'brand' as const, title: 'Training planen und Sätze loggen' },
   { icon: <IconScale size={18} />, tone: 'protein' as const, title: 'Gewicht und Fortschritt verfolgen' },
-  { icon: <IconCart size={18} />, tone: 'amber' as const, title: 'Vorrat, Kochen und Einkauf planen' },
 ]
 
 const GOAL_ICON: Record<GoalType, { icon: typeof IconTrendUp; tone: 'brand' | 'protein' | 'food' }> = {
@@ -422,8 +421,8 @@ export default function Onboarding() {
           </div>
           {planSaved && <Notice tone="ok">Dein Plan ist gespeichert. „Heute“ zeigt das nächste Training.</Notice>}
           <Group>
-            <ListRow icon={<IconHeart size={18} />} title="Apple-Health-Import" subtitle="Schritte, Gewicht, Schlaf per Kurzbefehl" onClick={() => void finish('/more/health')} />
-            <ListRow icon={<IconCamera size={18} />} title="KI-Funktionen" subtitle="Foto, Kassenbon, Rezepte – mit eigenem Schlüssel" onClick={() => void finish('/more/ai')} />
+            <ListRow icon={<IconHeart size={18} />} title="Apple-Health-Import" subtitle="Schritte und Gewicht per Kurzbefehl" onClick={() => void finish('/more/health')} />
+            <ListRow icon={<IconCamera size={18} />} title="KI-Funktionen" subtitle="Foto und Sprechen, mit eigenem Schlüssel" onClick={() => void finish('/more/ai')} />
             <ListRow
               icon={<IconShield size={18} />}
               title="Backups"

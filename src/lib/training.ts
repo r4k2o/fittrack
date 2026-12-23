@@ -1,5 +1,5 @@
-// Training rules as plain functions: rep ranges, rest, load steps, the progression
-// target and the summary at the end of a workout.
+// Training rules as plain functions: rep ranges, rest, load steps and the summary at the
+// end of a workout. What to lift next time is decided in progression.ts.
 
 import type { Equipment, Exercise, Muscle, SetLog } from '../db'
 import { e1rm } from './trends'
@@ -19,6 +19,9 @@ export const DEFAULT_LOAD_STEP: Record<Equipment, number> = {
   other: 2.5,
 }
 
+/** Machines whose weight helps: progress means less of it. */
+export const ASSISTED: ReadonlySet<string> = new Set(['ft:assisted_pull_up_machine'])
+
 export function loadStep(ex: Pick<Exercise, 'equipment' | 'loadStepKg'>): number {
   return ex.loadStepKg ?? DEFAULT_LOAD_STEP[ex.equipment]
 }
@@ -35,40 +38,9 @@ export function defaultRepRange(ex: Pick<Exercise, 'compound' | 'equipment' | 'p
   return FREE_WEIGHT_MAIN.has(ex.equipment) ? [6, 10] : [8, 12]
 }
 
-/** Rest: 2–3 minutes on compounds, 1–2 on isolation; the defaults sit in the middle. */
-export function defaultRestSec(ex: Pick<Exercise, 'compound' | 'pattern'>, compoundSec = 150, isolationSec = 90): number {
+/** Rest: 2 minutes on compounds, 75 seconds on isolation; longer adds little growth. */
+export function defaultRestSec(ex: Pick<Exercise, 'compound' | 'pattern'>, compoundSec = 120, isolationSec = 75): number {
   return ex.compound && ex.pattern !== 'isolation' ? compoundSec : isolationSec
-}
-
-export interface SetTarget {
-  weightKg: number
-  reps: number
-}
-
-export interface Progression {
-  sets: SetTarget[]
-  /** True when every work set reached the top of the range last time and the load goes up. */
-  increased: boolean
-}
-
-/**
- * Today's prefill from last time's work sets. When every work set reached the top of
- * its rep range, the load rises by the smallest step and reps restart at the bottom of
- * the range; otherwise the numbers repeat and the aim is to beat them.
- */
-export function nextTarget(last: readonly SetTarget[], range: [number, number], step: number): Progression | null {
-  if (last.length === 0) return null
-  const allTop = last.every((s) => s.reps >= range[1])
-  if (allTop && step > 0) {
-    const top = Math.max(...last.map((s) => s.weightKg))
-    return { sets: last.map(() => ({ weightKg: roundToStep(top + step, step), reps: range[0] })), increased: true }
-  }
-  return { sets: last.map((s) => ({ weightKg: s.weightKg, reps: s.reps })), increased: false }
-}
-
-export function roundToStep(kg: number, step: number): number {
-  if (step <= 0) return kg
-  return Math.round(kg / step) * step
 }
 
 export interface SessionStats {
@@ -85,14 +57,6 @@ export function sessionStats(sets: readonly SetLog[]): SessionStats {
     volumeKg: work.reduce((sum, s) => sum + s.weightKg * s.reps, 0),
     exercises: new Set(work.map((s) => s.exerciseId)).size,
   }
-}
-
-/**
- * One number per set for spotting progress: the estimated 1RM by Epley at any rep
- * count, or the reps alone when there is no external load.
- */
-export function performanceScore(weightKg: number, reps: number): number {
-  return weightKg > 0 ? weightKg * (1 + reps / 30) : reps
 }
 
 export function bestE1rm(sets: readonly Pick<SetLog, 'kind' | 'weightKg' | 'reps'>[]): number | null {

@@ -1,6 +1,4 @@
 import { db } from '../db'
-import type { Household } from '../kitchen/db'
-import type { KitchenProfile, PlanDay } from '../lib/kitchen'
 import type { WeekSlot } from '../lib/weekplan'
 
 /** What the user entered in a weekly review, filed under the Monday of the week reviewed. */
@@ -42,21 +40,12 @@ export interface SettingsMap {
   restCompoundSec: number
   restIsolationSec: number
   deviceCheck: DeviceCheckResult | null
-  /** First and last day of a lighter week (half the sets), as local dates. */
-  deloadFrom: string | null
-  deloadUntil: string | null
-  /** The lighter-week offer stays hidden until this date after "Not now". */
-  deloadSnoozedUntil: string | null
-  /** Monday of the week whose review card was closed on Today. */
-  reviewDismissedWeek: string | null
   /** "Ignore" on the target correction hides it until this date. */
   adaptiveSnoozedUntil: string | null
   /** The capture guide for progress photos has been shown. */
   photoGuideSeen: boolean
-  /** Train at home: every plan day starts with bodyweight and band exercises. */
-  homeMode: boolean
-  /** Just this day at home (a local date); the next day is back to the gym. */
-  homeDay: string | null
+  /** Days trained at home with bodyweight and bands (local dates); every other day is the gym. */
+  homeDays: string[]
   /** 1 once plan and workout names from the English version were renamed to German. */
   namesVersion: number
   /** Optional vision/language model. The key stays on this phone and never goes into a backup. */
@@ -67,23 +56,8 @@ export interface SettingsMap {
   aiUsage: { date: string; count: number } | null
   /** How far confirmed grams were from the model's guesses, to learn its error. */
   aiStats: { meals: number; items: number; aiGrams: number; finalGrams: number; absDiffGrams: number } | null
-  /** When the pantry puts something on the shopping list: running low, empty, or never. */
-  pantryWarn: 'low' | 'empty' | 'off'
   /** Version of the built-in food database that was put in. */
   baseFoodsVersion: number
-  /** Households with their own pantry; the first is "home". */
-  households: Household[]
-  activeHousehold: string
-  /** Diet, allergies, dislikes and kitchen appliances, for recipe ideas and plans. */
-  kitchenProfile: KitchenProfile
-  /** Measured ÷ estimated cooking times of the last cooks, for personal estimates. */
-  cookRatios: number[]
-  /** Dishes swiped away, so ideas do not repeat. */
-  recipeRejects: string[]
-  /** The current week plan. */
-  weekPlan: { createdAt: string; days: PlanDay[] } | null
-  /** A dish being cooked: when it started and how long the recipe said. */
-  cooking: { name: string; minutes: number; startedAt: string } | null
   /** A week's training plan built ahead: it takes over on `from` (a Monday). */
   scheduledPlan: { planId: string; from: string } | null
   /** Weekly reviews the user filled in, by the Monday of the week reviewed. */
@@ -104,17 +78,12 @@ export const SETTING_DEFAULTS: SettingsMap = {
   exerciseLibraryVersion: 0,
   foodList: null,
   addBurnedCalories: false,
-  restCompoundSec: 150,
-  restIsolationSec: 90,
+  restCompoundSec: 120,
+  restIsolationSec: 75,
   deviceCheck: null,
-  deloadFrom: null,
-  deloadUntil: null,
-  deloadSnoozedUntil: null,
-  reviewDismissedWeek: null,
   adaptiveSnoozedUntil: null,
   photoGuideSeen: false,
-  homeMode: false,
-  homeDay: null,
+  homeDays: [],
   namesVersion: 0,
   aiProvider: 'gemini',
   aiModel: null,
@@ -122,15 +91,7 @@ export const SETTING_DEFAULTS: SettingsMap = {
   aiDailyLimit: null,
   aiUsage: null,
   aiStats: null,
-  pantryWarn: 'low',
   baseFoodsVersion: 0,
-  households: [{ id: 'home', name: 'Zuhause' }],
-  activeHousehold: 'home',
-  kitchenProfile: { diet: 'omnivore', allergies: [], dislikes: [], appliances: ['stove', 'oven', 'microwave', 'kettle'], set: false },
-  cookRatios: [],
-  recipeRejects: [],
-  weekPlan: null,
-  cooking: null,
   scheduledPlan: null,
   weekCheckins: {},
   workoutTimes: {},

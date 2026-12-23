@@ -1,72 +1,41 @@
-// Weekly sets per muscle group against the 10–20 band: one bar per group on a shared
-// scale, the band shaded behind it and the plan's target as a tick. Values and labels
-// stay in text colours; out-of-band groups carry an icon and a word.
+// Weekly sets per muscle group: one bar per group on a shared scale, the plan's target as
+// a tick. Only a group below the minimum that still grows a muscle is pointed out.
 
-import { GROUP_LABEL, GROUPS, VOLUME_CEILING, VOLUME_FLOOR, type Group, type Volume } from '../../../lib/volume'
+import { GROUP_LABEL, GROUPS, VOLUME_CEILING, VOLUME_MINIMUM, type Volume } from '../../../lib/volume'
 import { IconAlert } from '../../../ui/icons'
 
-const SCALE = 24
-const pct = (v: number) => `${(Math.min(Math.max(v, 0), SCALE) / SCALE) * 100}%`
+const pct = (v: number) => `${(Math.min(Math.max(v, 0), VOLUME_CEILING) / VOLUME_CEILING) * 100}%`
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ','))
 
 export function VolumeBars({ volume, targets, caption }: { volume: Volume; targets?: Volume; caption?: string }) {
   // groups the plan leaves out on purpose (target 0, e.g. "no legs") are not shown
   const shown = GROUPS.filter((g) => !targets || targets[g] > 0 || volume[g] > 0)
-  const low = shown.filter((g) => volume[g] < VOLUME_FLOOR && (!targets || targets[g] > 0))
-  const high = shown.filter((g) => volume[g] > VOLUME_CEILING)
-  const list = (gs: Group[]) => gs.map((g) => GROUP_LABEL[g]).join(', ')
   return (
     <figure className="m-0">
-      <figcaption className="text-[15px] text-ink-2">{caption ?? 'Harte Sätze pro Muskelgruppe und Woche'}</figcaption>
-      <div className="relative ml-[6.5rem] mr-12 mt-3 h-4 text-[13px] font-medium tabular-nums text-ink-2" aria-hidden>
-        <span className="absolute -translate-x-1/2" style={{ left: pct(VOLUME_FLOOR) }}>
-          {VOLUME_FLOOR}
-        </span>
-        <span className="absolute -translate-x-1/2" style={{ left: pct(VOLUME_CEILING) }}>
-          {VOLUME_CEILING}
-        </span>
-      </div>
-      <ul className="mt-1.5 space-y-2.5">
+      <figcaption className="text-[15px] font-semibold text-ink-2">{caption ?? 'Sätze pro Muskel und Woche'}</figcaption>
+      <ul className="mt-3 space-y-2.5">
         {shown.map((g) => {
           const v = volume[g]
-          const out = (v < VOLUME_FLOOR && (!targets || targets[g] > 0)) || v > VOLUME_CEILING
           const t = targets?.[g]
+          const low = v < VOLUME_MINIMUM && (!targets || (t ?? 0) >= VOLUME_MINIMUM * 1.5)
           return (
-            <li key={g} className="flex items-center gap-2" aria-label={`${GROUP_LABEL[g]}: ${fmt(v)} Sätze${t ? `, Ziel ${t}` : ''}`}>
+            <li key={g} className="flex items-center gap-2" aria-label={`${GROUP_LABEL[g]}: ${fmt(v)} Sätze${t ? `, Ziel ${t}` : ''}${low ? ', wenig' : ''}`}>
               <span className="w-[6rem] shrink-0 truncate text-[15px]">{GROUP_LABEL[g]}</span>
               <span className="relative h-3 flex-1 rounded-full bg-fill" aria-hidden>
-                <span className="absolute inset-y-0 rounded-[3px] bg-[var(--brand-track)]" style={{ left: pct(VOLUME_FLOOR), width: `${((VOLUME_CEILING - VOLUME_FLOOR) / SCALE) * 100}%` }} />
                 <span className="absolute inset-y-0 left-0 rounded-full bg-train transition-[width] duration-500 ease-[var(--ease-out)]" style={{ width: pct(v) }} />
-                {t != null && <span className="absolute -inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-ink" style={{ left: pct(t) }} />}
+                {!!t && <span className="absolute -inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-ink" style={{ left: pct(t) }} />}
               </span>
               <span className="flex w-10 shrink-0 items-center justify-end gap-0.5 text-[15px] font-semibold tabular-nums">
-                {out && <IconAlert size={13} className="text-warn-ink" />}
+                {low && <IconAlert size={13} className="text-warn-ink" />}
                 {fmt(v)}
               </span>
             </li>
           )
         })}
       </ul>
-      <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-ink-2" aria-hidden>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-4 rounded-full bg-train" /> Sätze
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-4 rounded-[3px] bg-[var(--brand-track)]" /> Bereich 10–20
-        </span>
-        {targets && (
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-3 w-0.5 rounded-full bg-ink" /> Ziel
-          </span>
-        )}
-      </div>
-      {(low.length > 0 || high.length > 0) && (
-        <p className="mt-2.5 flex items-start gap-1.5 text-[15px] text-ink-2">
-          <IconAlert size={15} className="mt-0.5 shrink-0 text-warn-ink" />
-          <span>
-            {low.length > 0 && <>Unter 10: {list(low)}. </>}
-            {high.length > 0 && <>Über 20: {list(high)}.</>}
-          </span>
+      {targets && (
+        <p className="mt-3 flex items-center gap-1.5 text-[13px] text-ink-2" aria-hidden>
+          <span className="h-3 w-0.5 rounded-full bg-ink" /> Ziel
         </p>
       )}
     </figure>

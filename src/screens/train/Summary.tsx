@@ -4,13 +4,22 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { db, type Exercise, type SetLog } from '../../db'
 import { formatDayLong } from '../../lib/dates'
 import { fmt1, fmt2, fmtDuration, fmtInt } from '../../lib/format'
-import { findRecords, sessionStats } from '../../lib/training'
+import type { NextTarget } from '../../lib/progression'
+import { ASSISTED, findRecords, sessionStats } from '../../lib/training'
 import { e1rm } from '../../lib/trends'
-import { deleteSession, previousBests, saveRoutineFromSession } from '../../store/training'
+import { deleteSession, exerciseHistory, nextTargetFor, previousBests, saveRoutineFromSession, sessionPrescriptions } from '../../store/training'
 import { IconCheck, IconTrophy } from '../../ui/icons'
 import { Button, Card, EmptyState, IconTile, Screen, SectionTitle, Sheet, TextInput } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
+import { ProgressChip } from './ProgressChip'
+
+/** "75 kg × 8, 8, 7", or just the reps without a weight. */
+function targetText(t: NextTarget, seconds: boolean): string {
+  const reps = t.sets.map((s) => s.reps).join(', ')
+  const unit = seconds ? ' s' : ''
+  return t.sets[0].weightKg > 0 ? `${fmt2(t.sets[0].weightKg)} kg × ${reps}${unit}` : `${reps}${unit || ' Wdh.'}`
+}
 
 export default function Summary() {
   const { id = '' } = useParams()
@@ -28,6 +37,21 @@ export default function Summary() {
     if (!s) return []
     const logged = await db.setLogs.where('sessionId').equals(id).toArray()
     return findRecords(logged, await previousBests(s.exerciseIds, id))
+  }, [id])
+  // What the next workout will ask for, as long as this one is the latest with the exercise.
+  const targets = useLiveQuery(async () => {
+    const s = await db.sessions.get(id)
+    const out = new Map<string, NextTarget>()
+    if (!s) return out
+    const rows = (await db.exercises.bulkGet(s.exerciseIds)).filter((e): e is Exercise => !!e)
+    const plan = s.planDayId ? await db.planExercises.where('planDayId').equals(s.planDayId).toArray() : []
+    const prescribed = sessionPrescriptions(s, plan, new Map(rows.map((e) => [e.id, e])))
+    for (const ex of rows) {
+      if ((await exerciseHistory(ex.id)).at(-1)?.sessionId !== s.id) continue
+      const t = await nextTargetFor(ex, prescribed.get(ex.id), { today: s.date })
+      if (t) out.set(ex.id, t)
+    }
+    return out
   }, [id])
   const [naming, setNaming] = useState<string | null>(null)
 
@@ -120,6 +144,8 @@ export default function Summary() {
         {session.exerciseIds.map((exId) => {
           const list = byExercise(exId)
           if (!list.length) return null
+          const target = targets?.get(exId)
+          const seconds = exercises.find((e) => e.id === exId)?.unit === 'seconds'
           const best = Math.max(...list.map((s) => e1rm(s.weightKg, s.reps) ?? 0))
           return (
             <Card key={exId} className="!p-4">
@@ -134,6 +160,14 @@ export default function Summary() {
                   </span>
                 ))}
               </div>
+              {target && (
+                <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-3">
+                  <p className="min-w-0 text-[15px] text-ink-2">
+                    Nächstes Mal <span className="font-semibold tabular-nums text-ink">{targetText(target, seconds)}</span>
+                  </p>
+                  <ProgressChip target={target} seconds={seconds} assisted={ASSISTED.has(exId)} className="shrink-0" />
+                </div>
+              )}
             </Card>
           )
         })}

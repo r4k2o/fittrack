@@ -1,0 +1,165 @@
+// Trend weight: the smoothed value as one big number, how fast it moves against the
+// goal, and twelve weeks as a line over the daily readings. "+" logs a weight; the list
+// of readings opens for corrections.
+
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useMemo, useState } from 'react'
+import { db, type Metric } from '../../db'
+import { useToday } from '../../hooks'
+import { addDays, formatDate } from '../../lib/dates'
+import { fmt1, fmt2 } from '../../lib/format'
+import { GOALS } from '../../lib/nutrition'
+import { rateStatus, type RateStatus } from '../../lib/review'
+import { ema, ratePctPerWeek } from '../../lib/trends'
+import { deleteMetric, reduceDaily } from '../../store/metrics'
+import { getActiveGoal } from '../../store/profile'
+import { IconAlert, IconCheckCircle, IconPlus, IconTrash, IconTrendDown, IconTrendFlat, IconTrendUp } from '../../ui/icons'
+import { Group, IconButton, ListRow, Sheet } from '../../ui/kit'
+import { useToast } from '../../ui/toast'
+import { WeightSheet } from '../shared/WeightSheet'
+import { Legend, TimeChart } from './charts'
+
+const DAYS = 84
+
+const STATUS: Record<RateStatus, string> = {
+  on: 'Im Zielbereich',
+  fast: 'Schneller als empfohlen',
+  below: 'Unter dem Zielbereich',
+  above: 'Über dem Zielbereich',
+}
+
+const kg = (n: number) => `${fmt1(n)} kg`
+
+export function WeightCard() {
+  const toast = useToast()
+  const today = useToday()
+  const [logging, setLogging] = useState(false)
+  const [listing, setListing] = useState(false)
+  const rows = useLiveQuery(() => db.metrics.where('[type+date]').between(['weight', ''], ['weight', '￿']).toArray())
+  const goal = useLiveQuery(async () => (await getActiveGoal()) ?? null)
+  const daily = useMemo(() => reduceDaily(rows ?? []), [rows])
+  const trend = useMemo(() => ema(daily), [daily])
+  const series = useMemo(
+    () => [
+      { label: 'Trend', colorVar: '--body', points: trend, mode: 'area' as const, endDot: true },
+      { label: 'Tageswert', colorVar: '--ink-3', points: daily, mode: 'points' as const },
+    ],
+    [trend, daily],
+  )
+  if (!rows || goal === undefined) return <div className="grad-card grad-blue h-[21rem] opacity-60" />
+
+  const latest = trend.at(-1)
+  const rate = ratePctPerWeek(trend, today)
+  const band = goal ? GOALS[goal.type].rateBand : null
+  const status = rateStatus(rate, band)
+  const TrendIcon = rate == null || Math.abs(rate) < 0.05 ? IconTrendFlat : rate > 0 ? IconTrendUp : IconTrendDown
+  const start = addDays(today, -DAYS + 1)
+  const from = daily[0] && daily[0].date > start ? [daily[0].date, addDays(today, -13)].sort()[0] : start
+
+  const remove = async (m: Metric) => {
+    await deleteMetric(m.id)
+    toast({ message: `Wert vom ${formatDate(m.date)} gelöscht`, action: { label: 'Rückgängig', onClick: () => void db.metrics.put(m) } })
+  }
+  const recent = [...rows].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 60)
+
+  return (
+    <div>
+      <section className="grad-card grad-blue animate-rise p-5">
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="text-[15px] font-semibold text-white/85">Trendgewicht</h2>
+          <button
+            type="button"
+            aria-label="Gewicht eintragen"
+            onClick={() => setLogging(true)}
+            className="btn-on-color press -mr-1 -mt-1 flex size-11 shrink-0 items-center justify-center rounded-full shadow-[0_10px_22px_-12px_rgba(0,0,0,0.45)]"
+          >
+            <IconPlus size={22} strokeWidth={2.6} />
+          </button>
+        </div>
+
+        {!latest ? (
+          <>
+            <p className="mt-1 text-title2">Noch kein Gewicht</p>
+            <p className="mt-1 text-[15px] text-white/85">Wieg dich morgens vor dem Frühstück und trag es mit dem Plus ein. Der Trend glättet die täglichen Schwankungen.</p>
+          </>
+        ) : (
+          <>
+            <div className="mt-0.5 flex items-end justify-between gap-4">
+              <p className="text-[52px] font-bold leading-none tracking-[-0.035em]">
+                {fmt1(latest.value)}
+                <span className="ml-1 text-[20px] font-semibold tracking-normal text-white/85">kg</span>
+              </p>
+              {rate != null && (
+                <p className="pb-0.5 text-right">
+                  <span className="flex items-center justify-end gap-1 text-[19px] font-bold tabular-nums">
+                    <TrendIcon size={19} strokeWidth={2.4} />
+                    {rate > 0 ? '+' : ''}
+                    {fmt2(Math.round(rate * 100) / 100)} %
+                  </span>
+                  <span className="block text-[15px] text-white/85">pro Woche</span>
+                </p>
+              )}
+            </div>
+
+            {daily.length > 1 && (
+              <div className="-mx-1.5 mt-4">
+                <TimeChart
+                  series={series}
+                  from={from}
+                  to={today}
+                  format={kg}
+                  axisFormat={fmt1}
+                  height={168}
+                  onColor
+                  label={`Körpergewicht seit ${formatDate(from)}: Trend jetzt ${fmt1(latest.value)} kg`}
+                />
+              </div>
+            )}
+            <Legend
+              className="mt-2 text-white/85"
+              items={[
+                { label: 'Trend', color: '#fff', kind: 'line' },
+                { label: 'Tageswerte in kg', color: 'rgba(255,255,255,0.55)', kind: 'dot' },
+              ]}
+            />
+
+            <div className="mt-3 flex items-center justify-between gap-2">
+              {status ? (
+                <p className="glass-on-color flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-[15px] font-semibold">
+                  {status === 'on' ? <IconCheckCircle size={16} /> : <IconAlert size={16} />}
+                  {STATUS[status]}
+                </p>
+              ) : (
+                <p className="text-[15px] text-white/85">{rate == null ? 'Das Tempo erscheint nach 14 Tagen.' : ''}</p>
+              )}
+              <button type="button" onClick={() => setListing(true)} className="press min-h-9 shrink-0 px-2 text-[15px] font-semibold text-white">
+                Alle Werte
+              </button>
+            </div>
+          </>
+        )}
+
+      </section>
+
+      <WeightSheet open={logging} onClose={() => setLogging(false)} />
+      <Sheet open={listing} onClose={() => setListing(false)} title="Gewicht">
+        <p className="mb-3 text-[15px] text-ink-2">Zum Ändern das Gewicht für denselben Tag noch einmal eintragen.</p>
+        <Group className="!shadow-none">
+          {recent.map((m) => (
+            <ListRow
+              key={m.id}
+              title={<span className="tabular-nums">{fmt2(m.value)} kg</span>}
+              subtitle={`${formatDate(m.date)}${m.source === 'health' ? ' · Apple Health' : ''}`}
+              chevron={false}
+              detail={
+                <IconButton label={`Wert vom ${formatDate(m.date)} löschen`} className="size-10 text-ink-3" onClick={() => void remove(m)}>
+                  <IconTrash size={18} />
+                </IconButton>
+              }
+            />
+          ))}
+        </Group>
+      </Sheet>
+    </div>
+  )
+}

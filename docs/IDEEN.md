@@ -4,6 +4,8 @@ Nicht umgesetzt. Hier festgehalten, damit sie bei der Planung nicht verloren geh
 
 ## Automatische Nachbestellung über Lieferdienste
 
+**Voraussetzung.** Der Vorrat, der mit Version 2.0 entfernt wurde (zuletzt enthalten in Commit `3c9cc7e`).
+
 **Idee.** Die App kennt den Vorrat und den Verbrauch. Daraus sagt sie voraus, wann ein
 Lebensmittel leer sein wird, und bereitet eine Nachbestellung bei einem verknüpften
 Anbieter vor: zum Beispiel Gurkerl in Wien für Lebensmittel, oder More Nutrition für

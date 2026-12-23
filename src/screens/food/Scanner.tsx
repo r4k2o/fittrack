@@ -1,26 +1,24 @@
 // Barcode to product: camera preview with a framing box → decoder → local foods
 // first (a product scanned once works offline) → Open Food Facts on a miss →
-// confirmation card → portion screen. Unknown products go to "add from label".
-// With ?to=pantry a found product goes into the pantry instead, and scanning carries on
-// (one pass through fridge and shelves); with ?to=receipt it fixes one receipt line.
+// confirmation card → portion screen. A product nobody knows can be added by hand once;
+// it is saved with its barcode.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import type { Food, Meal } from '../../db'
 import { detectBarcode, detectInFile } from '../../adapters/barcode'
+import { openScanCamera, pauseScanCamera } from '../../adapters/scanCamera'
 import { fetchProduct } from '../../adapters/openFoodFacts'
 import { useToday } from '../../hooks'
 import { normalizeBarcode } from '../../lib/barcode'
-import { count, fmt1, fmt2, fmtInt } from '../../lib/format'
+import { fmt1, fmt2, fmtInt } from '../../lib/format'
 import { checkEnergy } from '../../lib/macros'
 import { mealForNow } from '../../store/diary'
-import { chooseProduct } from '../../store/receipts'
 import { findByBarcode, saveFood, type NewFood } from '../../store/foods'
 import { IconBolt, IconCamera, IconKeyboard, IconWarn, IconX } from '../../ui/icons'
 import { Button, cx, Sheet, Spinner, TextInput } from '../../ui/kit'
 import { useToast } from '../../ui/toast'
 import { PortionSheet } from './PortionSheet'
-import { AddToPantrySheet } from './pantry/PantrySheets'
 
 type Phase =
   | { kind: 'starting' }
@@ -40,11 +38,6 @@ export default function Scanner() {
   const meal = (params.get('meal') as Meal | null) ?? mealForNow()
   const date = params.get('d') ?? today
   const diary = `/food${date !== today ? `?d=${date}` : ''}`
-  const to = params.get('to') as 'pantry' | 'receipt' | null
-  const receiptId = params.get('id')
-  const receiptLine = Number(params.get('line') ?? -1)
-  const [added, setAdded] = useState<string[]>([])
-
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -59,7 +52,8 @@ export default function Scanner() {
   const stopCamera = useCallback(() => {
     scanning.current = false
     window.clearTimeout(timerRef.current)
-    streamRef.current?.getTracks().forEach((t) => t.stop())
+    if (videoRef.current) videoRef.current.srcObject = null
+    if (streamRef.current) pauseScanCamera()
     streamRef.current = null
   }, [])
 
@@ -121,12 +115,9 @@ export default function Scanner() {
         return
       }
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
-          audio: false,
-        })
+        const stream = await openScanCamera()
         if (isCancelled()) {
-          stream.getTracks().forEach((t) => t.stop())
+          pauseScanCamera()
           return
         }
         streamRef.current = stream
@@ -143,7 +134,7 @@ export default function Scanner() {
         const name = (e as Error).name
         setPhase({
           kind: 'noCamera',
-          reason: name === 'NotAllowedError' ? 'Kamerazugriff abgelehnt. Erlaube ihn in den iPhone-Einstellungen oder mach stattdessen ein Foto.' : 'Die Kamera ließ sich nicht starten.',
+          reason: name === 'NotAllowedError' ? 'Kamerazugriff abgelehnt. Mach stattdessen ein Foto vom Barcode, das geht ohne Erlaubnis.' : 'Die Kamera ließ sich nicht starten.',
         })
       }
     },
@@ -198,19 +189,13 @@ export default function Scanner() {
     setPhase({ kind: 'portion', food: saved })
   }
 
-  /** Where the food form goes after saving: the diary, the pantry or the receipt line. */
-  const target: Record<string, string> = to === 'pantry' ? { to } : to === 'receipt' && receiptId ? { to, id: receiptId, line: String(receiptLine) } : { meal, ...(date !== today ? { d: date } : {}) }
+  /** Where the food form goes after saving. */
+  const target: Record<string, string> = { meal, ...(date !== today ? { d: date } : {}) }
 
   const labelForm = (code: string, name?: string, brand?: string) => {
     const q = new URLSearchParams({ ...target, barcode: code, ...(name ? { name } : {}), ...(brand ? { brand } : {}) })
     navigate(`/food/new?${q}`, { replace: true })
   }
-
-  // a receipt line takes the product and goes straight back to the receipt
-  useEffect(() => {
-    if (to !== 'receipt' || !receiptId || phase.kind !== 'portion') return
-    void chooseProduct(receiptId, receiptLine, phase.food, 'barcode').then(() => navigate(`/food/receipt/${receiptId}`, { replace: true }))
-  }, [to, receiptId, receiptLine, phase, navigate])
 
   const product = phase.kind === 'product' ? phase.food : null
   const energy = product ? checkEnergy(product.per100) : null
@@ -244,7 +229,7 @@ export default function Scanner() {
       <div className="absolute inset-x-0 bottom-0 px-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
         <p className="mb-4 min-h-6 text-center text-[15px] font-medium text-white/90">
           {phase.kind === 'starting' && 'Kamera startet …'}
-          {phase.kind === 'scanning' && (to === 'pantry' && added.length ? `${count(added.length, 'Produkt', 'Produkte')} im Vorrat · nächstes scannen` : 'Barcode in den Rahmen halten')}
+          {phase.kind === 'scanning' && 'Barcode in den Rahmen halten'}
           {phase.kind === 'lookup' && (
             <span className="inline-flex items-center gap-2">
               <Spinner className="size-4" /> {phase.code ? `Suche ${phase.code} …` : 'Lese das Foto …'}
@@ -349,7 +334,7 @@ export default function Scanner() {
                 Neu scannen
               </Button>
               <Button className="flex-1" size="lg" onClick={() => labelForm(phase.code, phase.kind === 'notFound' ? phase.name : undefined, phase.kind === 'notFound' ? phase.brand : undefined)}>
-                Vom Etikett
+                Selbst hinzufügen
               </Button>
             </div>
           )
@@ -359,39 +344,19 @@ export default function Scanner() {
           {phase.kind === 'notFound' &&
             (phase.name ? (
               <p>
-                Open Food Facts kennt <b>{phase.name}</b>, hat aber keine vollständigen Nährwerte. Trag sie vom Etikett ein; das Produkt wird dann auf diesem iPhone gespeichert.
+                Für <b>{phase.name}</b> fehlen die Nährwerte. Trag sie einmal vom Etikett ein, danach reicht das Scannen.
               </p>
             ) : (
               <p>
-                Open Food Facts hat kein Produkt mit dem Code <b className="tabular-nums">{phase.code}</b>. Trag es einmal vom Etikett ein; danach klappt das Scannen auch offline.
+                Diesen Barcode kennt noch niemand. Trag das Produkt einmal vom Etikett ein, danach reicht das Scannen.
               </p>
             ))}
           {phase.kind === 'error' && <p>{phase.message}</p>}
         </div>
       </Sheet>
 
-      {to === 'pantry' && (
-        <div className="absolute inset-x-0 top-0 flex justify-center pt-[calc(env(safe-area-inset-top)+0.75rem)]">
-          <button type="button" onClick={() => navigate('/food/pantry', { replace: true })} className="press min-h-12 rounded-full bg-white px-5 font-semibold text-black">
-            Fertig{added.length ? ` · ${added.length}` : ''}
-          </button>
-        </div>
-      )}
-
-      {to === 'pantry' && (
-        <AddToPantrySheet
-          food={phase.kind === 'portion' ? phase.food : null}
-          onClose={restart}
-          onAdded={(name) => {
-            setAdded((cur) => [...cur, name])
-            toast({ message: `${name} im Vorrat` })
-            restart()
-          }}
-        />
-      )}
-
       <PortionSheet
-        open={phase.kind === 'portion' && !to}
+        open={phase.kind === 'portion'}
         food={phase.kind === 'portion' ? phase.food : null}
         date={date}
         meal={meal}

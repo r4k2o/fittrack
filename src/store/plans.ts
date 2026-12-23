@@ -2,12 +2,10 @@
 // exercise. The generator's output is saved as such rows, and the editor changes them
 // directly, so an edited plan behaves exactly like a generated one.
 
-import Dexie from 'dexie'
-import { db, newId, newRow, type Exercise, type Plan, type PlanDay, type PlanExercise, type Session, type SetLog } from '../db'
+import { db, newId, newRow, type Exercise, type Plan, type PlanDay, type PlanExercise, type Session } from '../db'
 import { addDays, localDay, weekStart } from '../lib/dates'
 import { homeVersion } from '../lib/home'
 import { prescriptionFor, type GeneratedPlan, type PlanAnswers, type PlannedDay } from '../lib/planner'
-import { performanceScore } from '../lib/training'
 import { countsAsCompound, sessionMinutes } from '../lib/volume'
 import { getSetting, setSetting } from './settings'
 import { startSession } from './training'
@@ -418,8 +416,8 @@ export interface DayPreview {
   minutes: number
 }
 
-/** What a plan day will look like when started: at the gym or at home, normal or lighter week. */
-export async function dayPreview(day: PlanDayFull, opts: { home?: boolean; deload?: boolean } = {}): Promise<DayPreview> {
+/** What a plan day will look like when started: at the gym or at home. */
+export async function dayPreview(day: PlanDayFull, opts: { home?: boolean } = {}): Promise<DayPreview> {
   let rows: (PlanExercise & { from?: string })[] = day.exercises
   let dropped: string[] = []
   let library: Exercise[]
@@ -440,7 +438,7 @@ export async function dayPreview(day: PlanDayFull, opts: { home?: boolean; deloa
       id: r.id,
       exerciseId: r.exerciseId,
       name: ex?.name ?? '',
-      sets: opts.deload ? Math.ceil(r.sets / 2) : r.sets,
+      sets: r.sets,
       repMin: r.repMin,
       repMax: r.repMax,
       unit: ex?.unit ?? 'reps',
@@ -450,99 +448,86 @@ export async function dayPreview(day: PlanDayFull, opts: { home?: boolean; deloa
   const minutes = sessionMinutes(
     out.map((r, i) => {
       const ex = byId.get(r.exerciseId)
-      return { id: r.id, compound: ex ? countsAsCompound(ex) : true, sets: r.sets, pairWith: rows[i].supersetWith }
+      return { id: r.id, compound: ex ? countsAsCompound(ex) : true, sets: r.sets, pairWith: rows[i].supersetWith, restSec: rows[i].restSec }
     }),
   )
   return { rows: out, dropped, minutes }
 }
 
-/** Whether plan days start at home on this day: the whole plan, or just this day. */
+/** Whether a day's workout is done at home. */
 export async function homeOn(day = localDay()): Promise<boolean> {
-  return (await getSetting('homeMode')) || (await getSetting('homeDay')) === day
+  return (await getSetting('homeDays')).includes(day)
 }
 
-/**
- * Gym or home for one day. Choosing the gym while the whole plan is set to home
- * switches the plan back too, since "at the gym" cannot mean anything else.
- * Returns what was switched off, for an undo.
- */
-export async function setHomeFor(day: string, home: boolean): Promise<{ planWasHome: boolean }> {
-  const planWasHome = await getSetting('homeMode')
-  if (home) await setSetting('homeDay', day)
-  else {
-    await setSetting('homeDay', null)
-    if (planWasHome) await setSetting('homeMode', false)
-  }
-  return { planWasHome }
+/** Gym or home for one day; days gone by are forgotten on the way. */
+export async function setHomeFor(day: string, home: boolean, today = localDay()): Promise<void> {
+  const others = (await getSetting('homeDays')).filter((d) => d !== day && d >= today)
+  await setSetting('homeDays', home ? [...others, day].sort() : others)
 }
 
-// ---- lighter week --------------------------------------------------------------------------
+// ---- one day, and the calendar --------------------------------------------------------------
 
-/** The lighter week in force today, if any: half the sets, same loads. */
-export async function deloadActive(today = localDay()): Promise<boolean> {
-  const until = await getSetting('deloadUntil')
-  const from = await getSetting('deloadFrom')
-  return !!until && !!from && from <= today && today <= until
-}
-
-export async function startDeload(today = localDay()): Promise<void> {
-  await setSetting('deloadFrom', today)
-  await setSetting('deloadUntil', addDays(weekStart(today), 6))
-}
-
-export async function endDeload(): Promise<void> {
-  await setSetting('deloadUntil', addDays(localDay(), -1))
-}
-
-export async function snoozeDeloadOffer(today = localDay()): Promise<void> {
-  await setSetting('deloadSnoozedUntil', addDays(today, 7))
-}
-
-/**
- * After 6 to 8 weeks of training on a plan, a lighter week is offered (never forced).
- * Counts the weeks with at least one finished workout from the plan since the plan
- * started or the last lighter week ended.
- */
-export async function deloadOffer(bundle: PlanBundle, today = localDay()): Promise<{ weeks: number } | null> {
-  if (await deloadActive(today)) return null
-  const snoozed = await getSetting('deloadSnoozedUntil')
-  if (snoozed && today < snoozed) return null
-  const lastEnd = await getSetting('deloadUntil')
-  const since = [localDay(new Date(bundle.plan.createdAt)), lastEnd ? addDays(lastEnd, 1) : ''].sort().at(-1)!
-  const dayIds = new Set(bundle.days.map((d) => d.id))
-  const sessions = await db.sessions.where('date').between(since, today, true, true).toArray()
-  const weeks = new Set(sessions.filter((s) => s.endedAt && s.planDayId && dayIds.has(s.planDayId)).map((s) => weekStart(s.date)))
-  return weeks.size >= 6 ? { weeks: weeks.size } : null
-}
-
-// ---- stalls --------------------------------------------------------------------------------
-
-export interface Stall {
-  sessions: number
-  /** The heaviest working weight of the last session, for the 10% suggestion. */
-  topKg: number
-}
-
-/**
- * Three sessions in a row without beating the best earlier performance on a lift.
- * Performance is the best set by estimated 1RM (reps for bodyweight work).
- */
-export async function detectStall(exerciseId: string, excludeSessionId?: string): Promise<Stall | null> {
-  const sets = await db.setLogs
-    .where('[exerciseId+date]')
-    .between([exerciseId, Dexie.minKey], [exerciseId, Dexie.maxKey])
-    .filter((s) => s.kind === 'work' && s.sessionId !== excludeSessionId)
+const finishedBetween = (from: string, to: string) =>
+  db.sessions
+    .where('date')
+    .between(from, to, true, true)
+    .filter((s) => !!s.endedAt)
     .toArray()
-  const bySession = new Map<string, SetLog[]>()
-  for (const s of sets) bySession.set(s.sessionId, [...(bySession.get(s.sessionId) ?? []), s])
-  const sessions = [...bySession.values()].sort((a, b) => a[0].date.localeCompare(b[0].date) || a[0].createdAt.localeCompare(b[0].createdAt))
-  if (sessions.length < 4) return null
-  const scores = sessions.map((list) => Math.max(...list.map((s) => performanceScore(s.weightKg, s.reps))))
-  const recent = scores.slice(-3)
-  const best = Math.max(...scores.slice(0, -3))
-  if (recent.some((s) => s > best + 1e-9)) return null
-  const last = sessions.at(-1)!
-  return { sessions: 3, topKg: Math.max(...last.map((s) => s.weightKg)) }
+
+/** A day the plan already covered; days before it was made do not count as missed. */
+const coveredBy = (plan: Plan, date: string) => localDay(new Date(plan.createdAt)) <= date
+
+export interface TrainingDay {
+  plan: PlanBundle | null
+  /** Finished workouts of that day, oldest first. */
+  done: Session[]
+  /** The planned workout still open: due on that day, or missed when the day has gone by. */
+  due: PlanDayFull | null
+  missed: boolean
+  home: boolean
+  preview: DayPreview | null
+  /** The planned workout after that day. */
+  next: PlanDayFull | null
+  /** Only for today: an earlier workout of this week that was skipped. */
+  catchUp: PlanDayFull | null
+}
+
+/** What is planned or was trained on any date, past or future. */
+export async function trainingDay(date: string, today = localDay()): Promise<TrainingDay> {
+  const monday = weekStart(date)
+  const [plan, sessions, home] = await Promise.all([activePlan(date < today ? today : date), finishedBetween(monday, addDays(monday, 6)), homeOn(date)])
+  const done = sessions.filter((s) => s.date === date).sort((a, b) => a.startedAt.localeCompare(b.startedAt))
+  const past = date < today
+  const thisWeek = monday === weekStart(today)
+  const week = plan ? planWeek(plan, sessions, date) : []
+  const covered = !!plan && (!past || (thisWeek && coveredBy(plan.plan, date)))
+  // Plan days without a weekday have no rest days: today, the next one is always due.
+  const flexible = week.length > 0 && week.every((w) => w.day.weekday == null)
+  const due = covered ? (week.find((w) => w.status === 'today')?.day ?? (flexible && date === today ? (week.find((w) => w.status === 'next')?.day ?? null) : null)) : null
+  const later = week.find((w) => w.date && w.date > date && w.status !== 'done')?.day
+  // After a week's last workout the next one comes from the week after, which may have its own plan.
+  const byWeekday = (b: PlanBundle | null) => (b?.days ?? []).filter((d) => d.weekday != null).sort((a, b) => (a.weekday ?? 0) - (b.weekday ?? 0))
+  const next = later ?? byWeekday(await activePlan(addDays(monday, 7)))[0] ?? null
+  const skipped = date === today && plan ? week.find((w) => w.date && w.date < today && w.status !== 'done' && coveredBy(plan.plan, w.date)) : undefined
+  return { plan, done, due, missed: !!due && past, home, preview: due ? await dayPreview(due, { home }) : null, next, catchUp: skipped?.day ?? null }
+}
+
+export type CalendarMark = 'done' | 'planned' | 'missed'
+
+/** The training days of a week for the calendar: trained, planned or missed. */
+export async function trainingMarks(monday: string, today = localDay()): Promise<Map<string, CalendarMark>> {
+  const sessions = await finishedBetween(monday, addDays(monday, 6))
+  const marks = new Map<string, CalendarMark>()
+  const thisWeek = weekStart(today)
+  const plan = monday >= thisWeek ? await activePlan(monday === thisWeek ? today : monday) : null
+  if (plan)
+    for (const w of planWeek(plan, sessions, monday === thisWeek ? today : monday)) {
+      if (!w.date || w.status === 'done') continue
+      if (w.date >= today) marks.set(w.date, 'planned')
+      else if (coveredBy(plan.plan, w.date)) marks.set(w.date, 'missed')
+    }
+  for (const s of sessions) marks.set(s.date, 'done')
+  return marks
 }
 
 // ---- questionnaire --------------------------------------------------------------------------

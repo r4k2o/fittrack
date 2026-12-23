@@ -1,11 +1,10 @@
 // Calls to the user's own model provider, straight from the browser. Only what a
-// feature needs is sent: a meal photo (about 1,024 px), a receipt photo (about 2,000 px),
-// the plan's JSON, or the pantry list for recipes. Every call counts
+// feature needs is sent: a meal photo (about 1,024 px), a spoken sentence with the names
+// of foods logged often, or the plan's JSON. Every call counts
 // toward today's limit; when it is spent the feature steps aside for manual entry.
 
 import { buildRequest, describeHttpError, PHOTO_PROMPT, PROVIDERS, parseItems, replyText, type AiProvider, type SeenItem } from '../lib/ai'
 import { localDay } from '../lib/dates'
-import { parseReceipt, RECEIPT_PROMPT, type ReadReceipt } from '../lib/receipt'
 import { getSetting, setSetting } from '../store/settings'
 import { toJpeg } from './camera'
 
@@ -83,26 +82,6 @@ export async function analyzeMealPhoto(cfg: AiConfig, photo: Blob): Promise<{ it
     return { items: parseItems(text), preview }
   } catch {
     throw new AiError('Die Antwort hatte nicht die erwartete Form. Nochmal versuchen oder über die Suche eintragen.')
-  }
-}
-
-/**
- * Reads one receipt from one or more photos (top to bottom). The photos are kept larger
- * than meal photos, since receipt print is small.
- */
-export async function readReceiptPhotos(cfg: AiConfig, photos: Blob[]): Promise<ReadReceipt> {
-  const images: Img[] = []
-  for (const p of photos) {
-    const bmp = await createImageBitmap(p)
-    const jpeg = await toJpeg(bmp, bmp.width, bmp.height, 2000, 0.85)
-    bmp.close()
-    images.push({ data: await blobToBase64(jpeg), mime: 'image/jpeg' })
-  }
-  const text = await call(cfg, RECEIPT_PROMPT, true, images)
-  try {
-    return parseReceipt(text)
-  } catch {
-    throw new AiError('Die Antwort hatte nicht die erwartete Form. Bitte nochmal versuchen, am besten mit geradem, hellem Foto.')
   }
 }
 

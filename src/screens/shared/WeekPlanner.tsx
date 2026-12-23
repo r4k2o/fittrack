@@ -8,10 +8,10 @@ import { addDays, formatDayMonth, formatDayShort, weekStart } from '../../lib/da
 import { count, fmtMinutes } from '../../lib/format'
 import { DAY_MINUTES_OPTIONS, type GeneratedPlan } from '../../lib/planner'
 import { WEEKDAY_LONG, WEEKDAY_SHORT } from '../../lib/volume'
-import { backToBack, cleanSlots, MAX_WEEK_DAYS, pickSpread, planWeekFor, REVIEW_WEEKDAY, totalMinutes, weekdayOf, type WeekSlot } from '../../lib/weekplan'
+import { backToBack, cleanSlots, MAX_WEEK_DAYS, pickSpread, totalMinutes, weekdayOf, type WeekSlot } from '../../lib/weekplan'
 import { adoptWeekPlan, buildWeekPlan, slotsForWeek, undoWeekPlan } from '../../store/weekplan'
-import { IconAlert, IconCalendar, IconCheck, IconClock, IconSparkle } from '../../ui/icons'
-import { Button, cx, Notice, Segmented, Spinner } from '../../ui/kit'
+import { IconAlert, IconCheck, IconClock, IconSparkle } from '../../ui/icons'
+import { Button, cx, Notice, Spinner, StickyFooter } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
 
@@ -23,22 +23,17 @@ const PRESETS: { label: string; hint: string; slots: WeekSlot[] }[] = [
 
 export function WeekPlanner({
   today,
-  week: fixedWeek,
+  week,
   onAdopted,
-  submitLabel,
 }: {
   today: string
-  /** The week to plan; without it the user chooses between this and next week. */
-  week?: string
-  onAdopted?: (week: string, slots: WeekSlot[]) => void
-  submitLabel?: string
+  /** The week to plan. */
+  week: string
+  onAdopted: (week: string, slots: WeekSlot[]) => void
 }) {
   const toast = useToast()
   const thisWeek = weekStart(today)
-  const nextWeek = addDays(thisWeek, 7)
   const todayIdx = weekdayOf(today)
-  const [chosenWeek, setChosenWeek] = useState<string>(fixedWeek ?? planWeekFor(today))
-  const week = fixedWeek ?? chosenWeek
   const isThisWeek = week === thisWeek
   const past = (d: number) => isThisWeek && d < todayIdx
 
@@ -104,7 +99,7 @@ export function WeekPlanner({
         message: isThisWeek ? 'Plan gilt ab sofort, der Kalender ist angepasst' : `Plan ab ${formatDayShort(week)} steht, der Kalender ist angepasst`,
         action: { label: 'Rückgängig', onClick: () => void undoWeekPlan(undo) },
       })
-      onAdopted?.(week, slots)
+      onAdopted(week, slots)
     } finally {
       setBusy(false)
     }
@@ -114,26 +109,9 @@ export function WeekPlanner({
 
   return (
     <div>
-      {/* On Sunday only today is left of this week, so the choice is next week. */}
-      {!fixedWeek && todayIdx !== REVIEW_WEEKDAY && (
-        <Segmented
-          size="sm"
-          className="mb-3"
-          value={chosenWeek}
-          onChange={(w) => {
-            haptic()
-            setChosenWeek(w)
-            setPreview(null)
-          }}
-          options={[
-            { value: thisWeek, label: 'Rest dieser Woche' },
-            { value: nextWeek, label: 'Nächste Woche' },
-          ]}
-        />
-      )}
-
-      <p className="mb-2 px-1 text-[15px] text-ink-2">
-        {formatDayShort(week)} bis {formatDayShort(addDays(week, 6))} · Tippe die Tage an, an denen du Zeit hast, und wähle, wie lange.
+      <h2 className="px-1 text-title2">Wann hast du Zeit?</h2>
+      <p className="mb-3 mt-0.5 px-1 text-[15px] text-ink-2">
+        {formatDayMonth(week)} bis {formatDayMonth(addDays(week, 6))}
       </p>
 
       <div className="mb-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
@@ -275,9 +253,11 @@ export function WeekPlanner({
         </div>
       )}
 
-      <Button block size="lg" className="mt-4" disabled={!slots.length || busy} onClick={() => void adopt()}>
-        {busy ? <Spinner className="size-5" /> : <><IconCalendar size={20} /> {submitLabel ?? (isThisWeek ? 'Plan ab heute übernehmen' : 'Plan für die Woche übernehmen')}</>}
-      </Button>
+      <StickyFooter>
+        <Button block size="lg" disabled={!slots.length || busy} onClick={() => void adopt()}>
+          {busy ? <Spinner className="size-5" /> : 'Plan übernehmen'}
+        </Button>
+      </StickyFooter>
     </div>
   )
 }

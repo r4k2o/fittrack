@@ -31,7 +31,7 @@ export default function QuickAdd() {
       setEntry(e)
       setDate(e.date)
       setMeal(e.meal)
-      setName(e.name === 'Quick add' || e.name === 'Schnell erfasst' ? '' : e.name)
+      setName(['Quick-Add', 'Quick add', 'Schnell erfasst'].includes(e.name) ? '' : e.name)
       setKcal(e.macros.kcal)
       setProtein(e.macros.protein || null)
       setCarbs(e.macros.carbs || null)
@@ -62,7 +62,7 @@ export default function QuickAdd() {
   }
 
   return (
-    <Screen back={back} title={entry ? 'Schnell erfasst' : 'Schnell erfassen'} subtitle={date !== today ? relativeDay(date, today) : undefined}>
+    <Screen back={back} title="Quick-Add" subtitle={date !== today ? relativeDay(date, today) : undefined}>
       <div className="space-y-4 pt-2">
         <Field label="Kalorien">
           <NumberInput value={kcal} integer unit="kcal" autoFocus={!editId} ariaLabel="Kalorien" onChange={setKcal} onEnter={save} />

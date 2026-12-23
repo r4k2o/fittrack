@@ -1,19 +1,27 @@
-// The training plan generator: seven answers become a split, a weekly schedule and a
-// prescription per exercise. It is a deterministic rule engine that runs offline:
+// The training plan model: seven answers become a split, a weekly schedule and a
+// prescription per exercise. Deterministic, offline, and built on the evidence for
+// muscle growth as of 2026 (sources in docs/trainingsmodell.md):
 //
-// 1. Weekly volume: 10 hard sets per group for beginners, 12 for intermediates, 14 for
-//    advanced lifters (10 on a cut), 3 more for up to two priority groups, never above
-//    20. Assisting sets count half (see volume.ts).
-// 2. Each session fills movement slots (squat, hinge, pushes, pulls) with the best-ranked
-//    exercise that fits the equipment and avoids flagged joints, then adds isolation
-//    work where weekly sets fall short of the target.
-// 3. Time: 3 minutes per compound set, 2 per isolation set, 5 minutes of warm-up. When
-//    a session runs over, opposing muscles are paired as supersets first, then sets
-//    and exercises are cut, and the plan says what it cut.
-// 4. Sessions for the same muscle sit at least 48 hours apart on the default weekdays.
-// 5. Main compounds 6–10 reps, other compounds 8–12, isolation 10–15, with 1–3 reps in
-//    reserve and 2–3 minutes' rest on compounds, 1–2 on isolation. A strength focus puts
-//    one heavy lift of 3–6 reps first in every session.
+// 1. Volume has diminishing returns, so sets are handed out one at a time, each to the
+//    muscle that gains most from it per minute of training. Growth follows the square
+//    root of weekly sets; an assisting muscle gets half a set. The aim is about 10 sets
+//    per muscle and week (ACSM 2026), 12 with some and 16 with long experience, 4 more
+//    for a priority muscle, and no direct work beyond 20.
+// 2. Every muscle is trained at least twice a week where the days allow it, and no
+//    session holds more than about 10 sets for one muscle.
+// 3. Each day starts from its anchor movements (squat, hinge, pushes, pulls, then the
+//    muscles compounds miss: side delts, hamstring curls, arms). Short days keep the
+//    first ones, because compounds train more muscle per minute.
+// 4. Exercises are ranked by how well they load the muscle, long muscle lengths first
+//    where studies favour them (overhead triceps, seated leg curls), and by how easily
+//    they progress. Free weights and machines build the same muscle, so beginners start
+//    on the guided ones. Two exercises per muscle alternate over the week and then stay.
+// 5. Effort does the work, not the load: 6–10 reps on the first lift, 8–12 on other
+//    compounds, 10–15 or 12–20 on isolation, stopping 1–2 reps short of failure.
+// 6. Rest is 2 minutes on compounds and 75 seconds on isolation; beyond about 90
+//    seconds longer rests add little growth. Heavy strength lifts get 3 minutes.
+// 7. Only sessions of 45 minutes or less pair opposing muscles as supersets: the same
+//    growth in about a third less time.
 
 import type { Equipment, Exercise, Experience, Joint } from '../db'
 import { DEFAULT_LOAD_STEP } from './training'
@@ -27,18 +35,40 @@ import {
   OPPOSING,
   primaryGroups,
   sessionMinutes,
+  setMinutes,
   VOLUME_CEILING,
+  VOLUME_MINIMUM,
   weekdayGap,
+  type Credits,
   type Group,
   type Volume,
 } from './volume'
 
-export const GENERATOR_VERSION = 1
+export const GENERATOR_VERSION = 2
 
 export type EquipmentChoice = 'full' | 'barbell' | 'dumbbell' | 'machines' | 'bodyweight'
 export type PlanGoal = 'muscle' | 'strength' | 'cut'
 export type DayKind = 'full' | 'upper' | 'lower' | 'push' | 'pull' | 'legs'
-export type Slot = 'squat' | 'lunge' | 'hinge' | 'hip' | 'hpush' | 'incline' | 'vpush' | 'hpull' | 'vpull'
+/** The movements a session is built from: compounds first, then single-muscle work. */
+export type Movement =
+  | 'squat'
+  | 'lunge'
+  | 'hinge'
+  | 'hip'
+  | 'hpush'
+  | 'incline'
+  | 'vpush'
+  | 'hpull'
+  | 'vpull'
+  | 'fly'
+  | 'lateral'
+  | 'rear'
+  | 'curl'
+  | 'triceps'
+  | 'legext'
+  | 'legcurl'
+  | 'calves'
+  | 'abs'
 export type SplitKey = 'full-body' | 'upper-lower' | 'upper-lower-ppl' | 'ppl' | 'upper' | 'push-pull' | 'lower'
 /** Body regions a plan can leave out entirely, e.g. no legs gives an upper-body plan. */
 export type Region = 'legs' | 'chest' | 'back' | 'shoulders' | 'arms' | 'abs'
@@ -51,7 +81,7 @@ export interface PlanAnswers {
   equipment: EquipmentChoice
   injuries: Joint[]
   goal: PlanGoal
-  /** Up to two groups that get 3 extra weekly sets. */
+  /** Up to two groups that get extra weekly sets. */
   priority: Group[]
   /** Regions to leave out: no target, no direct work, and a split without them. */
   exclude?: Region[]
@@ -92,7 +122,7 @@ export interface PlannedDay {
   minutes: number
 }
 
-export type NoteKind = 'shortfall' | 'cut' | 'superset' | 'injury' | 'strength' | 'ceiling'
+export type NoteKind = 'shortfall' | 'cut' | 'superset' | 'injury' | 'strength'
 
 export interface PlanNote {
   kind: NoteKind
@@ -138,9 +168,9 @@ export const EQUIPMENT_CHOICES: Record<EquipmentChoice, { label: string; hint: s
 }
 
 export const PLAN_GOALS: Record<PlanGoal, { label: string; hint: string }> = {
-  muscle: { label: 'Muskelaufbau', hint: 'Sätze nach Erfahrung, 6–15 Wiederholungen' },
+  muscle: { label: 'Muskelaufbau', hint: 'Etwa 10–16 Sätze pro Muskel und Woche' },
   strength: { label: 'Kraft', hint: 'Zuerst eine schwere Übung mit 3–6 Wiederholungen' },
-  cut: { label: 'Muskeln halten in der Diät', hint: 'Weniger Volumen: 10 Sätze pro Woche' },
+  cut: { label: 'Muskeln halten in der Diät', hint: 'Weniger Volumen: 10 Sätze pro Muskel und Woche' },
 }
 
 export const JOINTS: readonly Joint[] = ['shoulder', 'elbow', 'wrist', 'lowerBack', 'hip', 'knee']
@@ -188,34 +218,43 @@ export const DEFAULT_WEEKDAYS: Record<number, readonly number[]> = {
   6: [0, 1, 2, 3, 4, 5],
 }
 
-export const PRIORITY_EXTRA_SETS = 3
-const MAX_SETS_PER_EXERCISE = 4
-const MAX_DIRECT_SETS_PER_SESSION = 10
+export const PRIORITY_EXTRA_SETS = 4
+const MAX_SETS: Record<Role, number> = { main: 4, compound: 4, accessory: 3 }
+/** Beyond about 11 sets for one muscle in one session, extra sets stopped helping measurably. */
+export const SESSION_SET_CAP = 10
+/** Sessions up to this long may pair exercises as supersets to fit more in. */
+export const SUPERSET_MAX_MINUTES = 45
+
+/** How many exercises a session of this length holds before it gets hectic. */
+export function maxExercises(minutes: number): number {
+  return minutes <= 20 ? 3 : minutes <= 30 ? 4 : minutes <= 45 ? 5 : minutes <= 60 ? 6 : minutes <= 75 ? 7 : 8
+}
 
 // ---- Splits ---------------------------------------------------------------------------
 
 interface DayTemplate {
   name: string
   kind: DayKind
-  slots: readonly Slot[]
+  /** The day's movements in order of importance; a short day keeps the first ones. */
+  anchors: readonly Movement[]
 }
 
-const FULL_A: DayTemplate = { name: 'Ganzkörper A', kind: 'full', slots: ['squat', 'hpush', 'hpull', 'vpush', 'hinge'] }
-const FULL_B: DayTemplate = { name: 'Ganzkörper B', kind: 'full', slots: ['hinge', 'vpull', 'incline', 'lunge', 'hpull'] }
-const FULL_C: DayTemplate = { name: 'Ganzkörper C', kind: 'full', slots: ['hpush', 'squat', 'vpull', 'vpush', 'hip'] }
-const UPPER_A: DayTemplate = { name: 'Oberkörper A', kind: 'upper', slots: ['hpush', 'hpull', 'vpush', 'vpull'] }
-const LOWER_A: DayTemplate = { name: 'Unterkörper A', kind: 'lower', slots: ['squat', 'hinge', 'lunge'] }
-const UPPER_B: DayTemplate = { name: 'Oberkörper B', kind: 'upper', slots: ['vpush', 'vpull', 'incline', 'hpull'] }
-const LOWER_B: DayTemplate = { name: 'Unterkörper B', kind: 'lower', slots: ['hinge', 'squat', 'hip'] }
-const PUSH_A: DayTemplate = { name: 'Push A', kind: 'push', slots: ['hpush', 'vpush', 'incline'] }
-const PULL_A: DayTemplate = { name: 'Pull A', kind: 'pull', slots: ['vpull', 'hpull'] }
-const LEGS_A: DayTemplate = { name: 'Beine A', kind: 'legs', slots: ['squat', 'hinge', 'lunge'] }
-const PUSH_B: DayTemplate = { name: 'Push B', kind: 'push', slots: ['vpush', 'incline', 'hpush'] }
-const PULL_B: DayTemplate = { name: 'Pull B', kind: 'pull', slots: ['hpull', 'vpull'] }
-const LEGS_B: DayTemplate = { name: 'Beine B', kind: 'legs', slots: ['hinge', 'squat', 'hip'] }
-const UPPER_C: DayTemplate = { name: 'Oberkörper C', kind: 'upper', slots: ['incline', 'hpull', 'vpush', 'vpull'] }
-const LOWER_C: DayTemplate = { name: 'Unterkörper C', kind: 'lower', slots: ['squat', 'hip', 'lunge'] }
-const PUSH_C: DayTemplate = { name: 'Push C', kind: 'push', slots: ['incline', 'hpush', 'vpush'] }
+const FULL_A: DayTemplate = { name: 'Ganzkörper A', kind: 'full', anchors: ['squat', 'hpush', 'hpull', 'legcurl', 'lateral'] }
+const FULL_B: DayTemplate = { name: 'Ganzkörper B', kind: 'full', anchors: ['hinge', 'incline', 'vpull', 'legext', 'triceps'] }
+const FULL_C: DayTemplate = { name: 'Ganzkörper C', kind: 'full', anchors: ['lunge', 'hpush', 'hpull', 'hip', 'curl'] }
+const UPPER_A: DayTemplate = { name: 'Oberkörper A', kind: 'upper', anchors: ['hpush', 'hpull', 'vpush', 'vpull', 'lateral'] }
+const LOWER_A: DayTemplate = { name: 'Unterkörper A', kind: 'lower', anchors: ['squat', 'hinge', 'legext', 'legcurl', 'calves'] }
+const UPPER_B: DayTemplate = { name: 'Oberkörper B', kind: 'upper', anchors: ['incline', 'vpull', 'hpull', 'lateral', 'triceps', 'curl'] }
+const LOWER_B: DayTemplate = { name: 'Unterkörper B', kind: 'lower', anchors: ['hinge', 'lunge', 'hip', 'legcurl', 'calves'] }
+const PUSH_A: DayTemplate = { name: 'Push A', kind: 'push', anchors: ['hpush', 'vpush', 'fly', 'lateral', 'triceps'] }
+const PULL_A: DayTemplate = { name: 'Pull A', kind: 'pull', anchors: ['vpull', 'hpull', 'rear', 'curl'] }
+const LEGS_A: DayTemplate = { name: 'Beine A', kind: 'legs', anchors: ['squat', 'hinge', 'legext', 'legcurl', 'calves'] }
+const PUSH_B: DayTemplate = { name: 'Push B', kind: 'push', anchors: ['incline', 'vpush', 'lateral', 'triceps'] }
+const PULL_B: DayTemplate = { name: 'Pull B', kind: 'pull', anchors: ['hpull', 'vpull', 'rear', 'curl'] }
+const LEGS_B: DayTemplate = { name: 'Beine B', kind: 'legs', anchors: ['hinge', 'lunge', 'hip', 'legcurl', 'calves'] }
+const UPPER_C: DayTemplate = { name: 'Oberkörper C', kind: 'upper', anchors: ['incline', 'hpull', 'vpush', 'vpull', 'curl'] }
+const LOWER_C: DayTemplate = { name: 'Unterkörper C', kind: 'lower', anchors: ['squat', 'hip', 'legcurl', 'legext', 'calves'] }
+const PUSH_C: DayTemplate = { name: 'Push C', kind: 'push', anchors: ['hpush', 'incline', 'lateral', 'triceps'] }
 
 export const SPLITS: Record<number, { key: SplitKey; label: string; days: readonly DayTemplate[] }> = {
   1: { key: 'full-body', label: 'Ganzkörper', days: [{ ...FULL_A, name: 'Ganzkörper' }] },
@@ -267,8 +306,8 @@ export function splitFor(a: Pick<PlanAnswers, 'daysPerWeek' | 'exclude'>): Split
   return { ...SPLITS[a.daysPerWeek], weekdays: DEFAULT_WEEKDAYS[a.daysPerWeek] }
 }
 
-/** Which group a movement slot is for; a slot is skipped when its group is left out. */
-const SLOT_GROUP: Record<Slot, Group> = {
+/** Which group a movement is for; it is skipped when that group is left out. */
+const MOVEMENT_GROUP: Record<Movement, Group> = {
   squat: 'quads',
   lunge: 'quads',
   hinge: 'hamstrings',
@@ -278,26 +317,41 @@ const SLOT_GROUP: Record<Slot, Group> = {
   vpush: 'shoulders',
   hpull: 'back',
   vpull: 'back',
+  fly: 'chest',
+  lateral: 'shoulders',
+  rear: 'shoulders',
+  curl: 'biceps',
+  triceps: 'triceps',
+  legext: 'quads',
+  legcurl: 'hamstrings',
+  calves: 'calves',
+  abs: 'abs',
 }
 
-const KIND_GROUPS: Record<DayKind, ReadonlySet<Group>> = {
-  full: new Set(GROUPS),
-  upper: new Set(['chest', 'back', 'shoulders', 'biceps', 'triceps', 'abs']),
-  lower: new Set(['quads', 'hamstrings', 'glutes', 'calves', 'abs']),
-  push: new Set(['chest', 'shoulders', 'triceps', 'abs']),
-  pull: new Set(['back', 'biceps', 'shoulders', 'abs']),
-  legs: new Set(['quads', 'hamstrings', 'glutes', 'calves', 'abs']),
+const UPPER_MOVES: readonly Movement[] = ['hpush', 'incline', 'vpush', 'hpull', 'vpull', 'fly', 'lateral', 'rear', 'curl', 'triceps', 'abs']
+const LOWER_MOVES: readonly Movement[] = ['squat', 'lunge', 'hinge', 'hip', 'legext', 'legcurl', 'calves', 'abs']
+
+/** What may be added to a day beyond its anchors. */
+const KIND_MOVES: Record<DayKind, readonly Movement[]> = {
+  full: [...new Set([...LOWER_MOVES, ...UPPER_MOVES])],
+  upper: UPPER_MOVES,
+  lower: LOWER_MOVES,
+  push: ['hpush', 'incline', 'vpush', 'fly', 'lateral', 'triceps', 'abs'],
+  pull: ['hpull', 'vpull', 'rear', 'curl', 'abs'],
+  legs: LOWER_MOVES,
 }
 
 // ---- Exercise ranking -------------------------------------------------------------------
 
 const ids = (list: readonly string[]): readonly string[] => list.map((id) => (id.startsWith('ft:') ? id : `fedb:${id}`))
 
-/** Best first. A slot takes the first candidate that fits; later weeks' days rotate through. */
-const SLOT_CANDIDATES: Record<Slot, readonly string[]> = {
-  squat: ids(['Barbell_Squat', 'Hack_Squat', 'Leg_Press', 'Smith_Machine_Squat', 'Goblet_Squat', 'Dumbbell_Squat', 'Box_Squat', 'Front_Barbell_Squat', 'Squats_-_With_Bands', 'Bodyweight_Squat']),
+/** Best first. A movement takes the first exercise that fits; the week's days alternate. */
+const MOVEMENT_EXERCISES: Record<Movement, readonly string[]> = {
+  squat: ids(['Barbell_Squat', 'Leg_Press', 'Hack_Squat', 'Smith_Machine_Squat', 'Goblet_Squat', 'Dumbbell_Squat', 'Front_Barbell_Squat', 'Box_Squat', 'Squats_-_With_Bands', 'Bodyweight_Squat']),
   lunge: ids([
     'ft:bulgarian_split_squat',
+    'Leg_Press',
+    'Hack_Squat',
     'Split_Squat_with_Dumbbells',
     'Dumbbell_Rear_Lunge',
     'Dumbbell_Lunges',
@@ -308,20 +362,21 @@ const SLOT_CANDIDATES: Record<Slot, readonly string[]> = {
     'ft:bodyweight_split_squat',
     'ft:bodyweight_reverse_lunge',
   ]),
+  // Stretch under load and less fatigue than pulling from the floor.
   hinge: ids([
     'Romanian_Deadlift',
-    'Barbell_Deadlift',
     'Stiff-Legged_Dumbbell_Deadlift',
-    'Trap_Bar_Deadlift',
     'Stiff-Legged_Barbell_Deadlift',
     'Good_Morning',
-    'ft:kettlebell_swing',
     'Pull_Through',
-    'Hyperextensions_Back_Extensions',
+    'ft:kettlebell_swing',
     'ft:single_leg_rdl',
     'Band_Good_Morning',
+    'Hyperextensions_Back_Extensions',
+    'Barbell_Deadlift',
+    'Trap_Bar_Deadlift',
   ]),
-  hip: ids(['Barbell_Hip_Thrust', 'ft:machine_hip_thrust', 'ft:dumbbell_hip_thrust', 'Barbell_Glute_Bridge', 'Pull_Through', 'Butt_Lift_Bridge', 'Single_Leg_Glute_Bridge']),
+  hip: ids(['Barbell_Hip_Thrust', 'ft:machine_hip_thrust', 'ft:dumbbell_hip_thrust', 'Barbell_Glute_Bridge', 'Pull_Through', 'One-Legged_Cable_Kickback', 'Single_Leg_Glute_Bridge', 'Butt_Lift_Bridge']),
   hpush: ids([
     'Barbell_Bench_Press_-_Medium_Grip',
     'Dumbbell_Bench_Press',
@@ -341,9 +396,9 @@ const SLOT_CANDIDATES: Record<Slot, readonly string[]> = {
   incline: ids(['Incline_Dumbbell_Press', 'Barbell_Incline_Bench_Press_-_Medium_Grip', 'Leverage_Incline_Chest_Press', 'Smith_Machine_Incline_Bench_Press', 'Push-Ups_With_Feet_Elevated']),
   vpush: ids([
     'Dumbbell_Shoulder_Press',
-    'Standing_Military_Press',
     'Machine_Shoulder_Military_Press',
     'Seated_Barbell_Military_Press',
+    'Standing_Military_Press',
     'Smith_Machine_Overhead_Shoulder_Press',
     'Arnold_Dumbbell_Press',
     'Standing_Dumbbell_Press',
@@ -352,16 +407,17 @@ const SLOT_CANDIDATES: Record<Slot, readonly string[]> = {
     'Shoulder_Press_-_With_Bands',
     'Handstand_Push-Ups',
   ]),
+  // Supported rows first: the back works, not the lower back.
   hpull: ids([
     'Seated_Cable_Rows',
-    'Bent_Over_Barbell_Row',
     'Dumbbell_Incline_Row',
-    'One-Arm_Dumbbell_Row',
     'Leverage_Iso_Row',
     'Lying_T-Bar_Row',
+    'Bent_Over_Barbell_Row',
+    'One-Arm_Dumbbell_Row',
     'T-Bar_Row_with_Handle',
-    'ft:pendlay_row',
     'Seated_One-arm_Cable_Pulley_Rows',
+    'ft:pendlay_row',
     'Smith_Machine_Bent_Over_Row',
     'Inverted_Row_with_Straps',
     'ft:band_row',
@@ -371,21 +427,70 @@ const SLOT_CANDIDATES: Record<Slot, readonly string[]> = {
   vpull: ids([
     'Wide-Grip_Lat_Pulldown',
     'Pullups',
+    'Close-Grip_Front_Lat_Pulldown',
     'Chin-Up',
     'ft:assisted_pull_up_machine',
-    'Close-Grip_Front_Lat_Pulldown',
     'Underhand_Cable_Pulldowns',
     'V-Bar_Pulldown',
     'One_Arm_Lat_Pulldown',
     'Band_Assisted_Pull-Up',
     'ft:band_lat_pulldown',
     'Weighted_Pull_Ups',
+    'Straight-Arm_Pulldown',
   ]),
+  fly: ids(['Butterfly', 'Cable_Crossover', 'Incline_Cable_Flye', 'Dumbbell_Flyes', 'Low_Cable_Crossover', 'Incline_Dumbbell_Flyes', 'Flat_Bench_Cable_Flyes', 'Cross_Over_-_With_Bands']),
+  lateral: ids(['Side_Lateral_Raise', 'Cable_Seated_Lateral_Raise', 'ft:machine_lateral_raise', 'Lateral_Raise_-_With_Bands']),
+  rear: ids(['Reverse_Machine_Flyes', 'Cable_Rear_Delt_Fly', 'Face_Pull', 'Reverse_Flyes', 'ft:band_face_pull', 'Back_Flyes_-_With_Bands', 'Band_Pull_Apart']),
+  curl: ids([
+    'Incline_Dumbbell_Curl',
+    'Preacher_Curl',
+    'Machine_Preacher_Curls',
+    'Standing_Biceps_Cable_Curl',
+    'Dumbbell_Bicep_Curl',
+    'EZ-Bar_Curl',
+    'Hammer_Curls',
+    'Cable_Hammer_Curls_-_Rope_Attachment',
+    'Barbell_Curl',
+    'ft:band_curl',
+    'Concentration_Curls',
+    'Spider_Curl',
+  ]),
+  // Overhead first: the long head grew clearly more there than in pushdowns.
+  triceps: ids([
+    'Cable_Rope_Overhead_Triceps_Extension',
+    'Triceps_Pushdown_-_Rope_Attachment',
+    'Standing_Dumbbell_Triceps_Extension',
+    'EZ-Bar_Skullcrusher',
+    'Lying_Dumbbell_Tricep_Extension',
+    'Machine_Triceps_Extension',
+    'Triceps_Pushdown',
+    'ft:band_overhead_triceps',
+    'ft:band_pushdown',
+    'Tricep_Dumbbell_Kickback',
+    'Close-Grip_Barbell_Bench_Press',
+    'Dumbbell_Floor_Press',
+    'Floor_Press',
+    'Dips_-_Triceps_Version',
+    'Bench_Dips',
+  ]),
+  legext: ids(['Leg_Extensions']),
+  legcurl: ids(['Seated_Leg_Curl', 'Lying_Leg_Curls', 'Standing_Leg_Curl', 'Glute_Ham_Raise', 'ft:band_leg_curl', 'Natural_Glute_Ham_Raise']),
+  calves: ids([
+    'Standing_Calf_Raises',
+    'Calf_Press_On_The_Leg_Press_Machine',
+    'Standing_Dumbbell_Calf_Raise',
+    'Standing_Barbell_Calf_Raise',
+    'Seated_Calf_Raise',
+    'ft:single_leg_calf_raise',
+    'Calf_Raises_-_With_Bands',
+  ]),
+  abs: ids(['Cable_Crunch', 'Ab_Crunch_Machine', 'Hanging_Leg_Raise', 'Reverse_Crunch', 'Crunches', 'Plank', 'Dead_Bug', 'Ab_Roller', 'Side_Bridge']),
 }
 
 /** The heavy first lift of a strength-focus session: barbell lifts before the rest. */
-const STRENGTH_MAIN: Partial<Record<Slot, readonly string[]>> = {
+const STRENGTH_MAIN: Partial<Record<Movement, readonly string[]>> = {
   squat: ids(['Barbell_Squat', 'Box_Squat', 'Front_Barbell_Squat', 'Smith_Machine_Squat']),
+  lunge: ids(['Barbell_Squat', 'Box_Squat', 'Front_Barbell_Squat', 'Smith_Machine_Squat']),
   hinge: ids(['Barbell_Deadlift', 'Trap_Bar_Deadlift', 'Sumo_Deadlift']),
   hip: ids(['Barbell_Hip_Thrust']),
   hpush: ids(['Barbell_Bench_Press_-_Medium_Grip', 'Smith_Machine_Bench_Press']),
@@ -395,157 +500,99 @@ const STRENGTH_MAIN: Partial<Record<Slot, readonly string[]>> = {
   vpull: ids(['Weighted_Pull_Ups']),
 }
 
-/** When nothing in a slot fits, the next movement that trains the same muscles. */
-const FALLBACK: Record<Slot, readonly Slot[]> = {
-  squat: ['lunge'],
-  lunge: ['squat'],
-  hinge: ['hip'],
-  hip: ['hinge'],
-  hpush: ['incline'],
-  incline: ['hpush'],
-  vpush: ['incline', 'hpush'],
-  hpull: ['vpull'],
-  vpull: ['hpull'],
-}
+const HEAVY_LIFTS: ReadonlySet<string> = new Set(Object.values(STRENGTH_MAIN).flat())
 
-/** Extra work per group, isolation first, then compounds that suit a second exercise. */
-const ACCESSORIES: Record<Group, readonly string[]> = {
-  chest: ids([
-    'Cable_Crossover',
-    'Butterfly',
-    'Dumbbell_Flyes',
-    'Incline_Cable_Flye',
-    'Low_Cable_Crossover',
-    'Incline_Dumbbell_Flyes',
-    'Flat_Bench_Cable_Flyes',
-    'Cross_Over_-_With_Bands',
-    'Dumbbell_Bench_Press_with_Neutral_Grip',
-    'Pushups',
-    'Push-Ups_With_Feet_Elevated',
-    'Incline_Push-Up',
-  ]),
-  back: ids([
-    'Straight-Arm_Pulldown',
-    'Seated_One-arm_Cable_Pulley_Rows',
-    'One_Arm_Lat_Pulldown',
-    'Dumbbell_Incline_Row',
-    'One-Arm_Dumbbell_Row',
-    'Leverage_Iso_Row',
-    'Close-Grip_Front_Lat_Pulldown',
-    'Underhand_Cable_Pulldowns',
-    'Chin-Up',
-    'Inverted_Row_with_Straps',
-    'ft:band_row',
-    'ft:band_lat_pulldown',
-  ]),
-  shoulders: ids([
-    'Side_Lateral_Raise',
-    'Cable_Seated_Lateral_Raise',
-    'ft:machine_lateral_raise',
-    'Lateral_Raise_-_With_Bands',
-    'Reverse_Machine_Flyes',
-    'Face_Pull',
-    'Reverse_Flyes',
-    'Cable_Rear_Delt_Fly',
-    'ft:band_face_pull',
-    'Band_Pull_Apart',
-    'Back_Flyes_-_With_Bands',
-    'ft:landmine_press',
-  ]),
-  biceps: ids([
-    'Dumbbell_Bicep_Curl',
-    'Standing_Biceps_Cable_Curl',
-    'EZ-Bar_Curl',
-    'Hammer_Curls',
-    'Incline_Dumbbell_Curl',
-    'Preacher_Curl',
-    'Machine_Preacher_Curls',
-    'Cable_Hammer_Curls_-_Rope_Attachment',
-    'Barbell_Curl',
-    'ft:band_curl',
-    'Concentration_Curls',
-    'Spider_Curl',
-  ]),
-  triceps: ids([
-    'Triceps_Pushdown_-_Rope_Attachment',
-    'Cable_Rope_Overhead_Triceps_Extension',
-    'EZ-Bar_Skullcrusher',
-    'Standing_Dumbbell_Triceps_Extension',
-    'Lying_Dumbbell_Tricep_Extension',
-    'Machine_Triceps_Extension',
-    'Triceps_Pushdown',
-    'ft:band_pushdown',
-    'ft:band_overhead_triceps',
-    'Tricep_Dumbbell_Kickback',
-    'Dips_-_Triceps_Version',
-    'Bench_Dips',
-    'Close-Grip_Barbell_Bench_Press',
-    'Dumbbell_Floor_Press',
-    'Floor_Press',
-  ]),
-  quads: ids([
-    'Leg_Extensions',
-    'ft:bulgarian_split_squat',
-    'Leg_Press',
-    'Hack_Squat',
-    'Goblet_Squat',
-    'Split_Squat_with_Dumbbells',
-    'ft:leg_press_single_leg',
-    'Dumbbell_Step_Ups',
-    'Barbell_Lunge',
-    'ft:bodyweight_split_squat',
-    'Squats_-_With_Bands',
-    'Bodyweight_Squat',
-  ]),
-  hamstrings: ids([
-    'Seated_Leg_Curl',
-    'Lying_Leg_Curls',
-    'Standing_Leg_Curl',
-    'Glute_Ham_Raise',
-    'ft:band_leg_curl',
-    'Natural_Glute_Ham_Raise',
-    'Romanian_Deadlift',
-    'Stiff-Legged_Dumbbell_Deadlift',
-    'ft:single_leg_rdl',
-    'ft:kettlebell_swing',
-    'Band_Good_Morning',
-    'Good_Morning',
-  ]),
-  glutes: ids([
-    'Barbell_Hip_Thrust',
-    'ft:machine_hip_thrust',
-    'ft:dumbbell_hip_thrust',
-    'One-Legged_Cable_Kickback',
-    'Pull_Through',
-    'Barbell_Glute_Bridge',
-    'Butt_Lift_Bridge',
-    'Single_Leg_Glute_Bridge',
-  ]),
-  calves: ids([
-    'Standing_Calf_Raises',
-    'Seated_Calf_Raise',
-    'Calf_Press_On_The_Leg_Press_Machine',
-    'Standing_Dumbbell_Calf_Raise',
-    'Standing_Barbell_Calf_Raise',
-    'ft:single_leg_calf_raise',
-    'Calf_Raises_-_With_Bands',
-  ]),
-  abs: ids(['Cable_Crunch', 'Hanging_Leg_Raise', 'Ab_Crunch_Machine', 'Reverse_Crunch', 'Crunches', 'Plank', 'Dead_Bug', 'Ab_Roller', 'Side_Bridge']),
+/** When nothing fits a movement, the next one that trains the same muscle. */
+const FALLBACK: Record<Movement, readonly Movement[]> = {
+  squat: ['lunge', 'legext'],
+  lunge: ['squat', 'legext'],
+  hinge: ['legcurl', 'hip'],
+  hip: ['hinge'],
+  hpush: ['incline', 'fly'],
+  incline: ['hpush', 'fly'],
+  vpush: ['lateral', 'incline', 'hpush'],
+  hpull: ['vpull', 'rear'],
+  vpull: ['hpull', 'rear'],
+  fly: ['hpush', 'incline'],
+  lateral: ['vpush', 'rear'],
+  rear: ['hpull'],
+  curl: [],
+  triceps: [],
+  legext: ['lunge', 'squat'],
+  legcurl: ['hinge'],
+  calves: [],
+  abs: [],
 }
 
 /** Every ranked list, best first within each, for choosing replacements outside the generator. */
-export const RANKING: readonly string[] = [...new Set([...Object.values(SLOT_CANDIDATES).flat(), ...Object.values(ACCESSORIES).flat()])]
+export const RANKING: readonly string[] = [...new Set(Object.values(MOVEMENT_EXERCISES).flat())]
+
+const REAR_DELTS: ReadonlySet<string> = new Set(MOVEMENT_EXERCISES.rear)
+
+/**
+ * The groups that want two days before the next direct work. Rear delts are left out:
+ * they belong to the shoulders, but the presses of the day before did not tire them.
+ */
+export function groupsToRest(e: Pick<PlannerExercise, 'id' | 'primary'>): Group[] {
+  return REAR_DELTS.has(e.id) ? [] : primaryGroups(e)
+}
 
 const UPPER_GROUPS: ReadonlySet<Group> = new Set(['chest', 'back', 'shoulders', 'biceps', 'triceps'])
 const PUSH_GROUPS: ReadonlySet<Group> = new Set(['chest', 'shoulders', 'triceps'])
 
+/** How soon a beginner can push an exercise hard: guided ones first, barbells last. */
+const LEARNING: Record<Equipment, number> = {
+  machine: 0,
+  cable: 0,
+  dumbbell: 1,
+  smith: 1,
+  ezbar: 1,
+  bodyweight: 1,
+  band: 1,
+  other: 1,
+  barbell: 2,
+  trapbar: 2,
+  kettlebell: 2,
+}
+
+/**
+ * How much a muscle's growth counts when time is short. Calves and abs come last, a
+ * priority muscle first.
+ */
+const GROUP_WEIGHT: Record<Group, number> = {
+  chest: 1,
+  back: 1.1,
+  shoulders: 1,
+  quads: 1.05,
+  hamstrings: 0.95,
+  glutes: 0.7,
+  biceps: 0.7,
+  triceps: 0.7,
+  calves: 0.4,
+  abs: 0.35,
+}
+const PRIORITY_WEIGHT = 2.5
+
+/** Growth against weekly sets: steep at first, then flattening out (Pelland et al. 2025). */
+const growth = (sets: number) => Math.sqrt(sets + 2)
+
+/** Groups that get a hint when the plan leaves them short; calves and abs only as a priority. */
+const MINOR_GROUPS: ReadonlySet<Group> = new Set(['calves', 'abs'])
+
+/** Pressing and rowing always involve the shoulders, so assisting work may go a little over. */
+export const ASSISTED_CEILING = VOLUME_CEILING + 4
+
 // ---- Helpers ------------------------------------------------------------------------------
 
+/** Weekly sets per group the plan works towards; more would add little for the time it takes. */
 export function weeklyTargets(a: Pick<PlanAnswers, 'experience' | 'goal' | 'priority' | 'exclude'>): Volume {
-  const base = a.goal === 'cut' ? 10 : a.experience === 'beginner' ? 10 : a.experience === 'intermediate' ? 12 : 14
+  const base = a.goal === 'cut' ? 10 : a.experience === 'beginner' ? 10 : a.experience === 'intermediate' ? 12 : 16
   const out = excludedGroups(a.exclude)
   const v = emptyVolume()
-  for (const g of GROUPS) v[g] = out.has(g) ? 0 : Math.min(VOLUME_CEILING, base + (a.priority.includes(g) ? PRIORITY_EXTRA_SETS : 0))
+  for (const g of GROUPS) {
+    const own = g === 'calves' || g === 'abs' ? 6 : base
+    v[g] = out.has(g) ? 0 : Math.min(VOLUME_CEILING, own + (a.priority.includes(g) ? PRIORITY_EXTRA_SETS : 0))
+  }
   return v
 }
 
@@ -618,13 +665,23 @@ function loadable(e: PlannerExercise): boolean {
   return DEFAULT_LOAD_STEP[e.equipment] > 0 || e.id === 'fedb:Weighted_Pull_Ups'
 }
 
+const HIGH_REP_GROUPS: ReadonlySet<Group> = new Set(['calves', 'abs'])
+
+/** Small muscles moved with light weights: one load step is a big jump, so the range is wide. */
+function highRep(e: PlannerExercise): boolean {
+  if (countsAsCompound(e)) return false
+  return e.equipment === 'band' || e.equipment === 'bodyweight' || primaryGroups(e).some((g) => HIGH_REP_GROUPS.has(g) || g === 'shoulders')
+}
+
 export function prescriptionFor(e: PlannerExercise, role: Role, strength: boolean): Pick<PlannedExercise, 'repMin' | 'repMax' | 'targetRir' | 'restSec'> {
   const compound = countsAsCompound(e)
   if (e.unit === 'seconds') return { repMin: 30, repMax: 60, targetRir: 1, restSec: 60 }
   if (role === 'main' && strength && loadable(e)) return { repMin: 3, repMax: 6, targetRir: 2, restSec: 180 }
-  if (role === 'main') return { repMin: 6, repMax: 10, targetRir: 2, restSec: 180 }
-  if (compound) return { repMin: 8, repMax: 12, targetRir: 2, restSec: 150 }
-  return { repMin: 10, repMax: 15, targetRir: 1, restSec: 90 }
+  if (compound && !(DEFAULT_LOAD_STEP[e.equipment] > 0)) return { repMin: 8, repMax: 15, targetRir: 1, restSec: 120 }
+  if (role === 'main' && compound) return { repMin: 6, repMax: 10, targetRir: 2, restSec: 120 }
+  if (compound) return { repMin: 8, repMax: 12, targetRir: 2, restSec: 120 }
+  if (highRep(e)) return { repMin: 12, repMax: 20, targetRir: 1, restSec: 75 }
+  return { repMin: 10, repMax: 15, targetRir: 1, restSec: 75 }
 }
 
 const fmtSets = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1))
@@ -638,6 +695,8 @@ function listText(items: readonly string[]): string {
 
 interface WorkItem extends PlannedExercise {
   ex: PlannerExercise
+  credits: Credits
+  movement: Movement
 }
 
 interface WorkDay {
@@ -647,16 +706,16 @@ interface WorkDay {
   /** The time this day may take. */
   limit: number
   items: WorkItem[]
+  /** Sets per group in this session, kept in step with `items`. */
+  load: Volume
 }
-
-type Failure = 'time' | 'pool' | 'spacing' | 'ceiling' | 'session'
 
 export interface GenerateOptions {
   /** Shifts the choice among the top candidates, so "Regenerate" offers a different mix. */
   variant?: number
   /**
-   * Exercises to keep where they fit a slot (the ones of the plan in use), so a new week's
-   * plan keeps its lifts and their progression instead of starting over with new ones.
+   * Exercises to keep where they fit a movement (the ones of the plan in use), so a new
+   * week's plan keeps its lifts and their progression instead of starting over with new ones.
    */
   prefer?: readonly string[]
 }
@@ -666,81 +725,85 @@ export function generatePlan(input: PlanAnswers, library: readonly PlannerExerci
   const { minutes, experience, goal, priority } = answers
   const variant = Math.max(0, Math.floor(options.variant ?? 0))
   const strength = goal === 'strength'
+  const beginner = experience === 'beginner'
   const out = excludedGroups(answers.exclude)
-  // Nothing whose main muscle is left out, so no slot or accessory can bring it back.
+  // Nothing whose main muscle is left out, so no movement can bring it back.
   const pool = exercisePool(answers, library).filter((e) => !primaryGroups(e).some((g) => out.has(g)))
   const byId = new Map(pool.map((e) => [e.id, e]))
+  const creditsOf = new Map(pool.map((e) => [e.id, groupCredits(e)]))
   const split = splitFor(answers)
   const weekdays = answers.weekdays ?? [...split.weekdays]
   const targets = weeklyTargets(answers)
+  const weight = (g: Group) => (priority.includes(g) ? PRIORITY_WEIGHT : GROUP_WEIGHT[g])
+  const preferred = new Set(options.prefer ?? [])
   const usage = new Map<string, number>()
-  const rotate = experience !== 'beginner'
   let seq = 0
 
-  const days: WorkDay[] = split.days.map((t, i) => ({ name: t.name, kind: t.kind, weekday: weekdays[i], limit: answers.dayMinutes?.[i] ?? minutes, items: [] }))
-  const preferred = new Set(options.prefer ?? [])
+  const days: WorkDay[] = split.days.map((t, i) => ({ name: t.name, kind: t.kind, weekday: weekdays[i], limit: answers.dayMinutes?.[i] ?? minutes, items: [], load: emptyVolume() }))
 
-  const isStrengthMain = (it: WorkItem) => strength && it.role === 'main'
-  const timed = (d: WorkDay) => d.items.map((it) => ({ id: it.key, compound: countsAsCompound(it.ex), sets: it.sets, pairWith: it.pairWith }))
-  const minutesOf = (d: WorkDay) => sessionMinutes(timed(d))
-  const volume = () => {
-    const v = emptyVolume()
-    for (const d of days) for (const it of d.items) addCredits(v, groupCredits(it.ex), it.sets)
-    return v
-  }
-  const overCeiling = () => {
-    const v = volume()
-    return GROUPS.some((g) => v[g] > VOLUME_CEILING + 1e-9)
-  }
-  const directSets = (d: WorkDay, g: Group) => d.items.reduce((n, it) => n + (primaryGroups(it.ex).includes(g) ? it.sets : 0), 0)
-  const spacingOk = (d: WorkDay, g: Group) =>
-    directSets(d, g) > 0 || days.every((o) => o === d || directSets(o, g) === 0 || weekdayGap(o.weekday, d.weekday) >= 2)
+  // -- choosing an exercise ----------------------------------------------------------------
 
-  const makeItem = (ex: PlannerExercise, sets: number, role: Role): WorkItem => ({
-    key: `p${seq++}`,
-    exerciseId: ex.id,
-    ex,
-    sets,
-    ...prescriptionFor(ex, role, strength),
-    pairWith: null,
-    role,
-  })
-
-  /** First fitting candidate; non-beginners rotate to the least-used one for variety. */
-  const pick = (candidates: readonly string[], d: WorkDay, fixed: boolean): PlannerExercise | undefined => {
-    const list: PlannerExercise[] = []
-    for (const id of candidates) {
-      const e = byId.get(id)
-      if (e && !list.includes(e) && !d.items.some((it) => it.exerciseId === id)) list.push(e)
+  /** A movement's exercises that fit the answers, best first for this lifter. */
+  const candidatesFor = (() => {
+    const cache = new Map<string, PlannerExercise[]>()
+    return (m: Movement, heavy: boolean): PlannerExercise[] => {
+      const key = `${m}${heavy ? '!' : ''}`
+      let list = cache.get(key)
+      if (!list) {
+        const ranked = heavy ? [...(STRENGTH_MAIN[m] ?? []), ...MOVEMENT_EXERCISES[m]] : MOVEMENT_EXERCISES[m]
+        list = [...new Set(ranked)].flatMap((id) => byId.get(id) ?? [])
+        if (beginner && !strength) {
+          // No machine teaches the hip hinge; dumbbells are the easiest way in.
+          const order = (e: PlannerExercise) => (m === 'hinge' && e.equipment === 'dumbbell' ? -1 : LEARNING[e.equipment])
+          list.sort((a, b) => order(a) - order(b))
+        }
+        cache.set(key, list)
+      }
+      return list
     }
+  })()
+
+  /** First fitting exercise; the least used of the top choices wins, so days differ. */
+  const pick = (m: Movement, d: WorkDay, heavy: boolean): PlannerExercise | undefined => {
+    let list = candidatesFor(m, heavy).filter((e) => !d.items.some((it) => it.exerciseId === e.id))
     if (list.length === 0) return undefined
     // Lifts from the plan in use come first, and only they rotate among each other.
     const kept = list.filter((e) => preferred.has(e.id))
-    if (kept.length) list.splice(0, list.length, ...kept)
-    if (fixed) return list[0]
+    if (kept.length) list = kept
+    if (heavy) return list[0]
+    // A lift trained heavy is not also done for more reps: its progression needs one goal.
+    const others = strength ? list.filter((e) => !HEAVY_LIFTS.has(e.id)) : []
+    if (others.length) list = others
     if (variant > 0) {
-      const shift = variant % Math.min(3, list.length)
-      list.unshift(...list.splice(shift, 1))
+      list = [...list]
+      list.unshift(...list.splice(variant % Math.min(3, list.length), 1))
     }
-    if (!rotate) return list[0]
+    // Beginners repeat the same lifts: practice makes them stronger sooner.
+    if (beginner) return list[0]
     let best = list[0]
-    for (const e of list) if ((usage.get(e.id) ?? 0) < (usage.get(best.id) ?? 0)) best = e
+    for (const e of list.slice(0, 4)) if ((usage.get(e.id) ?? 0) < (usage.get(best.id) ?? 0)) best = e
     return best
   }
-  const countUse = (e: PlannerExercise) => usage.set(e.id, (usage.get(e.id) ?? 0) + 1)
 
-  const unlink = (d: WorkDay, it: WorkItem) => {
-    const partner = it.pairWith ? d.items.find((o) => o.key === it.pairWith) : undefined
-    if (partner) partner.pairWith = null
-    it.pairWith = null
+  const pickFor = (m: Movement, d: WorkDay, heavy: boolean): { ex: PlannerExercise; movement: Movement } | undefined => {
+    for (const move of [m, ...FALLBACK[m]]) {
+      if (out.has(MOVEMENT_GROUP[move])) continue
+      // A stand-in must not double a movement the day already has.
+      if (move !== m && d.items.some((it) => it.movement === move)) continue
+      const ex = pick(move, d, heavy)
+      if (ex) return { ex, movement: move }
+    }
+    return undefined
   }
-  const link = (a: WorkItem, b: WorkItem) => {
-    a.pairWith = b.key
-    b.pairWith = a.key
-  }
+
+  // -- time and supersets --------------------------------------------------------------------
+
+  const isHeavy = (it: WorkItem) => strength && it.role === 'main'
+  const minutesOf = (d: WorkDay) => sessionMinutes(d.items.map((it) => ({ id: it.key, compound: countsAsCompound(it.ex), sets: it.sets, pairWith: it.pairWith, restSec: it.restSec })))
+  const perSet = (it: WorkItem) => setMinutes({ compound: countsAsCompound(it.ex), restSec: it.restSec })
+
   const canPair = (a: WorkItem, b: WorkItem) => {
-    if (answers.noSupersets) return false
-    if (a === b || a.pairWith || b.pairWith || isStrengthMain(a) || isStrengthMain(b)) return false
+    if (a === b || a.pairWith || b.pairWith || isHeavy(a) || isHeavy(b)) return false
     const ga = primaryGroups(a.ex)
     const gb = primaryGroups(b.ex)
     if (countsAsCompound(a.ex) && countsAsCompound(b.ex)) {
@@ -752,248 +815,180 @@ export function generatePlan(input: PlanAnswers, library: readonly PlannerExerci
     }
     return ga.some((x) => gb.some((y) => OPPOSING[x].includes(y)))
   }
-  const saving = (a: WorkItem, b: WorkItem) => {
-    const per = (it: WorkItem) => (countsAsCompound(it.ex) ? 3 : 2)
-    return Math.min(a.sets, b.sets) * (Math.min(per(a), per(b)) - 1)
-  }
-  /** Pairs supersets until the day fits, preferring pairs with `prefer`, then the biggest saving. */
-  const fitByPairing = (d: WorkDay, prefer?: WorkItem) => {
+  const saving = (a: WorkItem, b: WorkItem) => Math.min(a.sets, b.sets) * (Math.min(perSet(a), perSet(b)) - 1)
+
+  /** Whether the day fits its time, pairing supersets on short days where that is needed. */
+  const fits = (d: WorkDay): boolean => {
     while (minutesOf(d) > d.limit) {
+      if (answers.noSupersets || d.limit > SUPERSET_MAX_MINUTES) return false
       let best: [WorkItem, WorkItem] | null = null
-      let bestScore = -1
-      for (let i = 0; i < d.items.length; i++) {
+      for (let i = 0; i < d.items.length; i++)
         for (let j = i + 1; j < d.items.length; j++) {
-          const a = d.items[i]
-          const b = d.items[j]
-          if (!canPair(a, b)) continue
-          const score = saving(a, b) * 10 + (prefer && (a === prefer || b === prefer) ? 100 : 0)
-          if (score > bestScore) {
-            best = [a, b]
-            bestScore = score
-          }
+          const pair: [WorkItem, WorkItem] = [d.items[i], d.items[j]]
+          if (canPair(...pair) && (!best || saving(...pair) > saving(...best))) best = pair
         }
-      }
-      if (!best || saving(best[0], best[1]) <= 0) return false
-      link(best[0], best[1])
+      if (!best || saving(...best) <= 0) return false
+      best[0].pairWith = best[1].key
+      best[1].pairWith = best[0].key
     }
     return true
   }
 
-  const notes: PlanNote[] = []
-  const trimmed = new Set<string>()
-  const dropped: string[] = []
-  const nonLoadableMain = new Set<string>()
+  // -- volume --------------------------------------------------------------------------------
 
-  // 1. Compounds, slot by slot.
+  const weekly = emptyVolume()
+  const restOf = new Map(pool.map((e) => [e.id, groupsToRest(e)]))
+  const trainsDirectly = (d: WorkDay, g: Group) => d.items.some((it) => restOf.get(it.exerciseId)!.includes(g))
+  /** A muscle trained yesterday gets no more direct work today. */
+  const rested = (d: WorkDay, g: Group) => trainsDirectly(d, g) || days.every((o) => o === d || !trainsDirectly(o, g) || weekdayGap(o.weekday, d.weekday) >= 2)
+
+  /** What more sets of an exercise add: the gain in √(weekly sets), up to each muscle's target. */
+  const gainOf = (credits: Credits, sets: number, d: WorkDay): number => {
+    let gain = 0
+    for (const g of GROUPS) {
+      const c = credits[g]
+      if (!c || weekly[g] >= targets[g]) continue
+      const before = growth(weekly[g])
+      const after = growth(Math.min(targets[g], weekly[g] + c * sets))
+      // Sets late in a session for the same muscle are worth less than on another day.
+      gain += weight(g) * (after - before) * (1 - d.load[g] / (2.2 * SESSION_SET_CAP))
+    }
+    return gain
+  }
+  const allowed = (ex: PlannerExercise, credits: Credits, sets: number, d: WorkDay): boolean =>
+    restOf.get(ex.id)!.every((g) => rested(d, g)) &&
+    GROUPS.every((g) => {
+      const c = credits[g]
+      if (!c) return true
+      return weekly[g] + c * sets <= (c < 1 ? ASSISTED_CEILING : VOLUME_CEILING) && d.load[g] + c * sets <= SESSION_SET_CAP
+    })
+
+  /** Applies a change to a day and keeps it only if the day still fits its time. */
+  const commit = (d: WorkDay, credits: Credits, sets: number, apply: () => void): boolean => {
+    const snapshot = d.items.map((it) => ({ ...it }))
+    apply()
+    if (!fits(d)) {
+      d.items = snapshot
+      return false
+    }
+    addCredits(weekly, credits, sets)
+    addCredits(d.load, credits, sets)
+    return true
+  }
+  const add = (d: WorkDay, ex: PlannerExercise, movement: Movement, sets: number, role: Role): boolean => {
+    const credits = creditsOf.get(ex.id)!
+    const ok = commit(d, credits, sets, () =>
+      d.items.push({ key: `p${seq++}`, exerciseId: ex.id, ex, credits, movement, sets, ...prescriptionFor(ex, role, strength), pairWith: null, role }),
+    )
+    if (ok) usage.set(ex.id, (usage.get(ex.id) ?? 0) + 1)
+    return ok
+  }
+
+  // 1. The anchors: two sets of each of the day's movements, the most important first.
+  // Three for a heavy lift, and for side delts, which no press or row trains fully.
+  const nonLoadable = new Set<string>()
   for (const [i, t] of split.days.entries()) {
     const d = days[i]
-    for (const slot of t.slots) {
-      if (out.has(SLOT_GROUP[slot])) continue
-      const main = d.items.length === 0
-      const heavy = main && strength
-      let ex: PlannerExercise | undefined
-      for (const s of [slot, ...FALLBACK[slot]].filter((x) => !out.has(SLOT_GROUP[x]))) {
-        ex = pick(heavy ? [...(STRENGTH_MAIN[s] ?? []), ...SLOT_CANDIDATES[s]] : SLOT_CANDIDATES[s], d, heavy)
-        if (ex) break
-      }
-      if (!ex) continue
-      d.items.push(makeItem(ex, 3, main ? 'main' : 'compound'))
-      countUse(ex)
-      if (heavy && !loadable(ex)) nonLoadableMain.add(d.name)
+    for (const m of t.anchors) {
+      if (out.has(MOVEMENT_GROUP[m]) || d.items.length >= maxExercises(d.limit)) continue
+      const heavy = strength && d.items.length === 0
+      const choice = pickFor(m, d, heavy)
+      if (!choice) continue
+      const compound = countsAsCompound(choice.ex)
+      const credits = creditsOf.get(choice.ex.id)!
+      const role: Role = d.items.length === 0 ? 'main' : compound ? 'compound' : 'accessory'
+      if (role !== 'main' && gainOf(credits, 2, d) <= 0 && m !== 'lateral' && m !== 'rear') continue
+      // Leaves room for the first lifts of the days still to come.
+      if (role !== 'main' && GROUPS.some((g) => credits[g] && weekly[g] + credits[g]! * 3 > ASSISTED_CEILING - 2)) continue
+      if (role === 'accessory' && !restOf.get(choice.ex.id)!.every((g) => rested(d, g))) continue
+      const sets = (heavy || m === 'lateral') && add(d, choice.ex, choice.movement, 3, role) ? 3 : 2
+      if (sets === 2) add(d, choice.ex, choice.movement, 2, role)
+      if (heavy && !loadable(choice.ex)) nonLoadable.add(d.name)
     }
   }
 
-  // 2. Compounds alone must not push any group over the ceiling.
-  for (let guard = 0; guard < 200; guard++) {
-    const v = volume()
-    const over = GROUPS.find((g) => v[g] > VOLUME_CEILING + 1e-9)
-    if (!over) break
-    let target: { d: WorkDay; it: WorkItem } | null = null
-    let targetScore = Infinity
+  // 2. The rest of the time, set by set, always where the next one adds the most per minute.
+  const blocked = new Set<string>()
+  for (let guard = 0; guard < 600; guard++) {
+    let best: { score: number; id: string; run: () => boolean } | null = null
     for (const [di, d] of days.entries()) {
-      for (const [ii, it] of d.items.entries()) {
-        const c = groupCredits(it.ex)[over]
-        if (!c) continue
-        // Assisting credit before primary, secondary lifts before the main one, later days first.
-        const score = (it.role === 'main' ? 1000 : 0) + (c === 1 ? 100 : 0) - di * 10 - ii
-        if (score < targetScore) {
-          targetScore = score
-          target = { d, it }
+      for (const it of d.items) {
+        const id = `${di}+${it.exerciseId}`
+        const max = priority.some((g) => it.credits[g] === 1) ? 4 : MAX_SETS[it.role]
+        if (blocked.has(id) || it.sets >= max || !allowed(it.ex, it.credits, 1, d)) continue
+        // A fourth set of the same exercise is worth less than one of a second exercise.
+        const score = (gainOf(it.credits, 1, d) / perSet(it)) * (it.sets >= 3 && !isHeavy(it) ? 0.75 : 1)
+        if (score > 0 && (!best || score > best.score + 1e-12)) {
+          best = {
+            score,
+            id,
+            run: () =>
+              commit(d, it.credits, 1, () => {
+                d.items.find((o) => o.key === it.key)!.sets++
+              }),
+          }
         }
       }
-    }
-    if (!target) break
-    const { d, it } = target
-    if (it.sets > 2) it.sets--
-    else {
-      unlink(d, it)
-      d.items.splice(d.items.indexOf(it), 1)
-      dropped.push(`${it.ex.name} (${d.name})`)
-    }
-    if (!notes.some((n) => n.kind === 'ceiling' && n.group === over))
-      notes.push({ kind: 'ceiling', group: over, text: `${GROUP_LABEL[over]} auf ${VOLUME_CEILING} Sätze pro Woche begrenzt, mehr bringt laut Studienlage nichts.` })
-  }
-
-  // 3. Compounds must fit the session: supersets first, then fewer sets, then fewer lifts.
-  for (const d of days) {
-    for (let guard = 0; guard < 60 && minutesOf(d) > d.limit; guard++) {
-      if (fitByPairing(d)) break
-      const fewer = [...d.items].reverse().find((it) => it.role === 'compound' && it.sets > 2) ?? d.items.find((it) => it.role === 'main' && it.sets > 2)
-      if (fewer) {
-        fewer.sets--
-        trimmed.add(d.name)
-        continue
-      }
-      const drop = [...d.items].reverse().find((it) => it.role === 'compound')
-      if (!drop) break
-      unlink(d, drop)
-      d.items.splice(d.items.indexOf(drop), 1)
-      dropped.push(`${drop.ex.name} (${d.name})`)
-    }
-  }
-
-  // 4. Isolation and second exercises where weekly sets fall short, priority groups first.
-  const accessoryCandidates = (g: Group): string[] => {
-    const ranked = ACCESSORIES[g].filter((id) => {
-      const e = byId.get(id)
-      return !!e && primaryGroups(e).includes(g)
-    })
-    const rest = pool
-      .filter((e) => primaryGroups(e).includes(g) && !ranked.includes(e.id))
-      .sort((a, b) => Number(countsAsCompound(a)) - Number(countsAsCompound(b)) || a.name.localeCompare(b.name))
-      .map((e) => e.id)
-    return [...ranked, ...rest]
-  }
-  const candidateCache = new Map<Group, string[]>()
-  const candidatesFor = (g: Group) => {
-    let c = candidateCache.get(g)
-    if (!c) candidateCache.set(g, (c = accessoryCandidates(g)))
-    return c
-  }
-
-  const tryChange = (d: WorkDay, g: Group, apply: () => WorkItem): 'ok' | Failure => {
-    const snapshot = d.items.map((it) => ({ ...it }))
-    const changed = apply()
-    let result: 'ok' | Failure = 'ok'
-    if (overCeiling()) result = 'ceiling'
-    else if (directSets(d, g) > MAX_DIRECT_SETS_PER_SESSION) result = 'session'
-    else if (!fitByPairing(d, changed)) result = 'time'
-    if (result !== 'ok') d.items = snapshot
-    return result
-  }
-
-  const placeSet = (g: Group, deficit: number): 'ok' | Failure => {
-    const candidates = candidatesFor(g)
-    if (candidates.length === 0) return 'pool'
-    const open = days
-      .map((d, i) => ({ d, i }))
-      .filter(({ d }) => KIND_GROUPS[d.kind].has(g))
-      .filter(({ d }) => spacingOk(d, g))
-    if (open.length === 0) return 'spacing'
-    open.sort((a, b) => directSets(a.d, g) - directSets(b.d, g) || b.d.limit - minutesOf(b.d) - (a.d.limit - minutesOf(a.d)) || a.i - b.i)
-    let failure: Failure = 'time'
-    const existingOn = (d: WorkDay) =>
-      d.items
-        .filter((it) => it.role === 'accessory' && primaryGroups(it.ex).includes(g) && it.sets < MAX_SETS_PER_EXERCISE)
-        .sort((a, b) => a.sets - b.sets)[0]
-    // A small gap is closed with one more set where an exercise for it already exists.
-    if (deficit <= 1) {
-      for (const { d } of open) {
-        const existing = existingOn(d)
-        if (!existing) continue
-        const r = tryChange(d, g, () => {
-          const it = d.items.find((o) => o.key === existing.key)!
-          it.sets++
-          return it
-        })
-        if (r === 'ok') return 'ok'
-        if (r !== 'time') failure = r
+      if (d.items.length >= maxExercises(d.limit)) continue
+      for (const m of KIND_MOVES[d.kind]) {
+        const id = `${di}*${m}`
+        const there = d.items.filter((it) => it.movement === m).length
+        if (blocked.has(id) || out.has(MOVEMENT_GROUP[m]) || there > 1) continue
+        const ex = pick(m, d, false)
+        if (!ex) continue
+        const credits = creditsOf.get(ex.id)!
+        if (!allowed(ex, credits, 2, d)) continue
+        const compound = countsAsCompound(ex)
+        // One extra minute to walk over and set up; a new movement beats a second similar one.
+        const score = (gainOf(credits, 2, d) / (2 * (compound ? 3 : 2) + 1)) * (there ? 0.7 : 1)
+        if (score > 0 && (!best || score > best.score + 1e-12)) best = { score, id, run: () => add(d, ex, m, 2, d.items.length === 0 ? 'main' : compound ? 'compound' : 'accessory') }
       }
     }
-    for (const { d } of open) {
-      const existing = existingOn(d)
-      if (existing) {
-        const r = tryChange(d, g, () => {
-          const it = d.items.find((o) => o.key === existing.key)!
-          it.sets++
-          return it
-        })
-        if (r === 'ok') return 'ok'
-        if (r !== 'time') failure = r
-      }
-      const ex = pick(candidates, d, false)
-      if (!ex) continue
-      const r = tryChange(d, g, () => {
-        const it = makeItem(ex, 2, 'accessory')
-        d.items.push(it)
-        return it
-      })
-      if (r === 'ok') {
-        countUse(ex)
-        return 'ok'
-      }
-      if (r !== 'time') failure = r
-    }
-    return failure
+    if (!best) break
+    if (!best.run()) blocked.add(best.id)
   }
 
-  const blocked = new Map<Group, Failure>()
-  for (let guard = 0; guard < 2000; guard++) {
-    const v = volume()
-    const need = GROUPS.filter((g) => !blocked.has(g) && v[g] < targets[g])
-    if (need.length === 0) break
-    need.sort(
-      (a, b) =>
-        Number(priority.includes(b)) - Number(priority.includes(a)) ||
-        v[a] / targets[a] - v[b] / targets[b] ||
-        GROUPS.indexOf(a) - GROUPS.indexOf(b),
-    )
-    const g = need[0]
-    const r = placeSet(g, targets[g] - v[g])
-    if (r !== 'ok') blocked.set(g, r)
-  }
-
-  // 5. Order supersets next to each other, then report.
-  for (const d of days) {
-    const ordered: WorkItem[] = []
+  // 3. An exercise done on several days keeps one rep range, so its progression has one goal.
+  const prescribed = new Map<string, WorkItem>()
+  for (const d of days)
     for (const it of d.items) {
+      const first = prescribed.get(it.exerciseId)
+      if (!first) prescribed.set(it.exerciseId, it)
+      else if (!isHeavy(first) && !isHeavy(it)) Object.assign(it, { repMin: first.repMin, repMax: first.repMax, targetRir: first.targetRir })
+    }
+
+  // 4. Compounds before isolation, superset partners next to each other.
+  for (const d of days) {
+    const rank: Record<Role, number> = { main: 0, compound: 1, accessory: 2 }
+    const sorted = [...d.items].sort((a, b) => rank[a.role] - rank[b.role])
+    const ordered: WorkItem[] = []
+    for (const it of sorted) {
       if (ordered.includes(it)) continue
       ordered.push(it)
-      const partner = it.pairWith ? d.items.find((o) => o.key === it.pairWith) : undefined
+      const partner = it.pairWith ? sorted.find((o) => o.key === it.pairWith) : undefined
       if (partner && !ordered.includes(partner)) ordered.push(partner)
     }
     d.items = ordered
-    for (const it of d.items) {
-      if (it.pairWith && !isStrengthMain(it)) {
-        const short = countsAsCompound(it.ex) ? 90 : 60
-        it.restSec = Math.min(it.restSec, short)
-      }
-    }
+    for (const it of d.items) if (it.pairWith) it.restSec = Math.min(it.restSec, 60)
   }
 
-  const sameTime = days.every((d) => d.limit === minutes)
-  const timeText = sameTime ? `${minutes} Minuten` : 'die geplante Zeit'
-  const finalVolume = volume()
+  // -- what the plan has to say about itself: only what the user can act on ------------------
+
+  const notes: PlanNote[] = []
   for (const g of GROUPS) {
-    if (finalVolume[g] >= targets[g]) continue
-    const reason = blocked.get(g) ?? 'time'
-    const head = `${GROUP_LABEL[g]}: ${fmtSets(finalVolume[g])} von ${targets[g]} Sätzen pro Woche.`
-    let tail: string
-    if (reason === 'pool') {
-      tail = answers.injuries.length ? ' Mit deinen Geräten trainiert sie nichts direkt, ohne ein markiertes Gelenk zu belasten.' : ' Mit deinen Geräten trainiert sie nichts direkt.'
-    } else if (reason === 'spacing') tail = ' Eine weitere Einheit dafür läge keine 48 Stunden nach der letzten.'
-    else if (reason === 'ceiling') tail = ` Mehr würde einen anderen Muskel über ${VOLUME_CEILING} Sätze pro Woche bringen.`
-    else if (reason === 'session') tail = ` Mehr hieße über ${MAX_DIRECT_SETS_PER_SESSION} Sätze davon in einer Einheit.`
-    else tail = ` Mehr passt nicht in ${timeText}. Mehr Zeit, ein Tag mehr oder als Schwerpunkt wählen hilft.`
-    notes.push({ kind: 'shortfall', group: g, text: head + tail })
+    if (targets[g] === 0 || weekly[g] >= Math.min(VOLUME_MINIMUM, targets[g])) continue
+    if (MINOR_GROUPS.has(g) && !priority.includes(g)) continue
+    const reachable = pool.some((e) => primaryGroups(e).includes(g))
+    const why = reachable
+      ? ' Mehr Zeit, ein Tag mehr oder als Schwerpunkt wählen hilft.'
+      : answers.injuries.length
+        ? ' Mit deinen Geräten trainiert sie nichts direkt, ohne ein markiertes Gelenk zu belasten.'
+        : ' Mit deinen Geräten trainiert sie nichts direkt.'
+    notes.push({ kind: 'shortfall', group: g, text: `${GROUP_LABEL[g]}: ${fmtSets(weekly[g])} Sätze pro Woche.${why}` })
   }
   if (split.note) notes.push({ kind: 'cut', text: split.note })
-  const supersetDays = days.filter((d) => d.items.some((it) => it.pairWith)).map((d) => d.name)
-  if (supersetDays.length) notes.push({ kind: 'superset', text: `Supersätze an ${listText(supersetDays)} halten die Einheiten ${sameTime ? `unter ${minutes} Minuten` : 'in der geplanten Zeit'}.` })
-  if (trimmed.size) notes.push({ kind: 'cut', text: `An ${listText([...trimmed])} auf 2 Sätze gekürzt, damit ${sameTime ? `${minutes} Minuten reichen` : 'die geplante Zeit reicht'}.` })
-  if (dropped.length) notes.push({ kind: 'cut', text: `Weggelassen wegen der Zeit oder der Obergrenze: ${listText(dropped)}.` })
-  if (nonLoadableMain.size)
-    notes.push({ kind: 'strength', text: 'Für Kraft braucht es eine Übung mit Zusatzgewicht. Mit Körpergewicht und Bändern bleibt die erste Übung bei 6–10 Wiederholungen.' })
+  if (days.some((d) => d.items.some((it) => it.pairWith))) notes.push({ kind: 'superset', text: 'Supersätze sparen Zeit: zwei Übungen im Wechsel, der Muskelaufbau bleibt gleich.' })
+  if (nonLoadable.size) notes.push({ kind: 'strength', text: 'Für Kraft braucht es eine Übung mit Zusatzgewicht. Mit Körpergewicht und Bändern steigerst du die Wiederholungen.' })
   if (answers.injuries.length)
     notes.push({
       kind: 'injury',
@@ -1001,7 +996,7 @@ export function generatePlan(input: PlanAnswers, library: readonly PlannerExerci
     })
 
   return {
-    name: `${split.label}, ${days.length} Tage`,
+    name: `${split.label}, ${days.length} ${days.length === 1 ? 'Tag' : 'Tage'}`,
     split: split.key,
     daysPerWeek: days.length,
     answers,
@@ -1023,7 +1018,7 @@ export function generatePlan(input: PlanAnswers, library: readonly PlannerExerci
         role: it.role,
       })),
     })),
-    volume: finalVolume,
+    volume: weekly,
     targets,
     notes,
   }
@@ -1036,9 +1031,9 @@ export interface PlanFix {
 }
 
 /**
- * The smallest change to the answers that brings every muscle up to its weekly target:
- * 15 more minutes, then one more day, then 30 more minutes, then two more days.
- * Null when the plan already meets its targets or none of these would.
+ * The smallest change to the answers that gives every muscle enough weekly sets to
+ * grow: 15 more minutes, then one more day, then 30 more minutes, then two more days.
+ * Null when the plan already does or none of these would.
  */
 export function suggestFix(plan: GeneratedPlan, library: readonly PlannerExercise[], options: GenerateOptions = {}): PlanFix | null {
   if (!plan.notes.some((n) => n.kind === 'shortfall')) return null

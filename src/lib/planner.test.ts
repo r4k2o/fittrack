@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest'
 import library from '../data/exercises.json'
 import type { Equipment, Experience, Joint, Muscle, Pattern } from '../db'
 import {
+  ASSISTED_CEILING,
   DAYS_OPTIONS,
   DEFAULT_WEEKDAYS,
   EQUIPMENT_CHOICES,
   generatePlan,
+  groupsToRest,
   JOINTS,
+  maxExercises,
   MINUTES_OPTIONS,
   normalizeAnswers,
   splitFor,
@@ -19,7 +22,7 @@ import {
   type PlanGoal,
   type PlannerExercise,
 } from './planner'
-import { GROUPS, primaryGroups, sessionMinutes, spacingIssues, countsAsCompound, VOLUME_CEILING, type Group } from './volume'
+import { GROUPS, groupCredits, primaryGroups, sessionMinutes, spacingIssues, countsAsCompound, VOLUME_CEILING, VOLUME_MINIMUM, type Group } from './volume'
 
 const EXERCISES: PlannerExercise[] = library.exercises.map((x) => ({
   id: x.id,
@@ -49,11 +52,17 @@ function check(plan: GeneratedPlan, a: PlanAnswers): string[] {
   if (plan.days.length !== expectedDays) problems.push(`${label}: ${plan.days.length} days`)
   const out = new Set((a.exclude ?? []).flatMap((r) => ({ legs: ['quads', 'hamstrings', 'glutes', 'calves'], chest: ['chest'], back: ['back'], shoulders: ['shoulders'], arms: ['biceps', 'triceps'], abs: ['abs'] })[r]))
   for (const day of plan.days) {
-    const timed = day.exercises.map((x) => ({ id: x.key, compound: countsAsCompound(BY_ID.get(x.exerciseId)!), sets: x.sets, pairWith: x.pairWith }))
+    const timed = day.exercises.map((x) => ({ id: x.key, compound: countsAsCompound(BY_ID.get(x.exerciseId)!), sets: x.sets, pairWith: x.pairWith, restSec: x.restSec }))
     const minutes = sessionMinutes(timed)
     if (minutes > a.minutes) problems.push(`${label}: ${day.name} takes ${minutes} min`)
     if (minutes !== day.minutes) problems.push(`${label}: ${day.name} reports ${day.minutes} min, is ${minutes}`)
     if (day.exercises.length === 0) problems.push(`${label}: ${day.name} is empty`)
+    if (day.exercises.length > maxExercises(a.minutes)) problems.push(`${label}: ${day.name} has ${day.exercises.length} exercises`)
+    if (a.minutes > 45 && day.exercises.some((x) => x.pairWith)) problems.push(`${label}: ${day.name} has supersets despite enough time`)
+    for (const g of GROUPS) {
+      const sets = day.exercises.reduce((n, x) => n + (groupCredits(BY_ID.get(x.exerciseId)!)[g] ?? 0) * x.sets, 0)
+      if (sets > 11) problems.push(`${label}: ${day.name} has ${sets} sets for ${g}`)
+    }
     const seen = new Set<string>()
     for (const x of day.exercises) {
       const e = BY_ID.get(x.exerciseId)
@@ -67,7 +76,7 @@ function check(plan: GeneratedPlan, a: PlanAnswers): string[] {
       if (!allowed.has(e.equipment)) problems.push(`${label}: ${e.name} needs ${e.equipment}`)
       for (const j of e.jointStress) if (a.injuries.includes(j)) problems.push(`${label}: ${e.name} loads the ${j}`)
       if (a.experience === 'beginner' && e.level === 'expert') problems.push(`${label}: ${e.name} is an expert lift`)
-      if (x.sets < 1 || x.sets > 4) problems.push(`${label}: ${e.name} has ${x.sets} sets`)
+      if (x.sets < 2 || x.sets > 4) problems.push(`${label}: ${e.name} has ${x.sets} sets`)
       if (x.repMin > x.repMax) problems.push(`${label}: ${e.name} rep range ${x.repMin}-${x.repMax}`)
       if (x.pairWith) {
         const partner = day.exercises.find((o) => o.key === x.pairWith)
@@ -79,14 +88,17 @@ function check(plan: GeneratedPlan, a: PlanAnswers): string[] {
     }
   }
   for (const g of GROUPS) {
-    if (plan.volume[g] > VOLUME_CEILING) problems.push(`${label}: ${g} at ${plan.volume[g]} sets`)
-    if (plan.volume[g] < plan.targets[g] && !plan.notes.some((n) => n.kind === 'shortfall' && n.group === g))
+    if (plan.volume[g] > ASSISTED_CEILING) problems.push(`${label}: ${g} at ${plan.volume[g]} sets`)
+    const direct = plan.days.reduce((n, d) => n + d.exercises.reduce((m, x) => m + (primaryGroups(BY_ID.get(x.exerciseId)!).includes(g) ? x.sets : 0), 0), 0)
+    if (direct > VOLUME_CEILING) problems.push(`${label}: ${g} at ${direct} direct sets`)
+    const minor = (g === 'calves' || g === 'abs') && !a.priority.includes(g)
+    if (!minor && plan.volume[g] < Math.min(VOLUME_MINIMUM, plan.targets[g]) && !plan.notes.some((n) => n.kind === 'shortfall' && n.group === g))
       problems.push(`${label}: ${g} short (${plan.volume[g]}/${plan.targets[g]}) without a note`)
   }
   const spacing = spacingIssues(
     plan.days.map((d) => ({
       weekday: d.weekday,
-      groups: new Set(d.exercises.flatMap((x) => primaryGroups(BY_ID.get(x.exerciseId)!))),
+      groups: new Set(d.exercises.flatMap((x) => groupsToRest(BY_ID.get(x.exerciseId)!))),
     })),
   )
   for (const s of spacing) problems.push(`${label}: ${s.group} on ${plan.days[s.days[0]].name} and ${plan.days[s.days[1]].name} under 48 h apart`)
@@ -130,20 +142,34 @@ describe('plan generator (gate 2)', () => {
     expect(problems.slice(0, 15)).toEqual([])
   }, 60_000)
 
-  it('reaches the weekly target for every group on 4 × 60 minutes in a full gym', () => {
+  it('gives every large muscle about 10 weekly sets on 4 × 60 minutes in a full gym', () => {
     const plan = generatePlan(answers(), EXERCISES)
-    for (const g of GROUPS) {
-      expect(plan.volume[g], g).toBeGreaterThanOrEqual(12)
-      expect(plan.volume[g], g).toBeLessThanOrEqual(20)
-    }
-    expect(plan.notes.filter((n) => n.kind === 'shortfall')).toEqual([])
+    for (const g of ['chest', 'back', 'shoulders', 'quads', 'hamstrings', 'glutes', 'biceps'] as Group[]) expect(plan.volume[g], g).toBeGreaterThanOrEqual(10)
+    expect(plan.volume.triceps).toBeGreaterThanOrEqual(8)
+    expect(plan.notes).toEqual([])
     expect(plan.days.map((d) => d.name)).toEqual(['Oberkörper A', 'Unterkörper A', 'Oberkörper B', 'Unterkörper B'])
     expect(plan.days.map((d) => d.weekday)).toEqual([0, 1, 3, 4])
   })
 
-  it('reaches the targets with 3 × 75 minutes of full body for a beginner', () => {
-    const plan = generatePlan(answers({ daysPerWeek: 3, minutes: 75, experience: 'beginner' }), EXERCISES)
-    for (const g of GROUPS) expect(plan.volume[g], g).toBeGreaterThanOrEqual(10)
+  it('gives a beginner about 10 sets for the large muscles with 3 × 60 minutes of full body', () => {
+    const plan = generatePlan(answers({ daysPerWeek: 3, experience: 'beginner' }), EXERCISES)
+    for (const g of ['chest', 'back', 'shoulders', 'quads', 'hamstrings'] as Group[]) expect(plan.volume[g], g).toBeGreaterThanOrEqual(10)
+  })
+
+  it('trains every large muscle directly at least twice a week from two days up', () => {
+    for (const daysPerWeek of DAYS_OPTIONS) {
+      const plan = generatePlan(answers({ daysPerWeek }), EXERCISES)
+      for (const g of ['chest', 'back', 'quads', 'hamstrings'] as Group[]) {
+        const times = plan.days.filter((d) => d.exercises.some((x) => primaryGroups(BY_ID.get(x.exerciseId)!).includes(g))).length
+        expect(times, `${daysPerWeek} days, ${g}`).toBeGreaterThanOrEqual(2)
+      }
+    }
+  })
+
+  it('starts beginners on guided or dumbbell lifts and others on barbells', () => {
+    const first = (experience: Experience) => BY_ID.get(generatePlan(answers({ experience }), EXERCISES).days[0].exercises[0].exerciseId)!
+    expect(first('beginner').equipment).toBe('machine')
+    expect(first('intermediate').equipment).toBe('barbell')
   })
 
   it('maps days to splits and default weekdays', () => {
@@ -158,10 +184,10 @@ describe('plan generator (gate 2)', () => {
   it('sets weekly targets by experience, goal and priority', () => {
     expect(weeklyTargets({ experience: 'beginner', goal: 'muscle', priority: [] }).chest).toBe(10)
     expect(weeklyTargets({ experience: 'intermediate', goal: 'muscle', priority: [] }).chest).toBe(12)
-    expect(weeklyTargets({ experience: 'advanced', goal: 'strength', priority: [] }).chest).toBe(14)
+    expect(weeklyTargets({ experience: 'advanced', goal: 'strength', priority: [] }).chest).toBe(16)
     expect(weeklyTargets({ experience: 'advanced', goal: 'cut', priority: [] }).chest).toBe(10)
     const t = weeklyTargets({ experience: 'intermediate', goal: 'muscle', priority: ['glutes'] })
-    expect(t.glutes).toBe(15)
+    expect(t.glutes).toBe(16)
     expect(t.chest).toBe(12)
   })
 
@@ -178,21 +204,25 @@ describe('plan generator (gate 2)', () => {
     expect(plan.days[1].exercises[0].exerciseId).toBe('fedb:Barbell_Squat')
   })
 
-  it('uses 6–10 reps for main lifts, 8–12 for other compounds and 10–15 for isolation', () => {
+  it('prescribes reps, effort and rest by the kind of exercise', () => {
     const plan = generatePlan(answers(), EXERCISES)
     for (const d of plan.days)
       for (const x of d.exercises) {
         const e = BY_ID.get(x.exerciseId)!
         if (e.unit === 'seconds') continue
-        if (x.role === 'main') expect([x.repMin, x.repMax]).toEqual([6, 10])
-        else if (countsAsCompound(e)) expect([x.repMin, x.repMax]).toEqual([8, 12])
-        else expect([x.repMin, x.repMax]).toEqual([10, 15])
+        const compound = countsAsCompound(e)
+        const loaded = e.equipment !== 'bodyweight' && e.equipment !== 'band'
+        if (compound && !loaded) expect([x.repMin, x.repMax], e.name).toEqual([8, 15])
+        else if (x.role === 'main') expect([x.repMin, x.repMax], e.name).toEqual([6, 10])
+        else if (compound) expect([x.repMin, x.repMax], e.name).toEqual([8, 12])
+        else expect([[10, 15], [12, 20]], e.name).toContainEqual([x.repMin, x.repMax])
         expect(x.targetRir).toBeGreaterThanOrEqual(1)
-        expect(x.targetRir).toBeLessThanOrEqual(3)
+        expect(x.targetRir).toBeLessThanOrEqual(2)
+        expect(x.restSec).toBe(compound ? 120 : 75)
       }
   })
 
-  it('pairs supersets and says what it cut when time is short', () => {
+  it('pairs supersets on short days and names what stays short', () => {
     const plan = generatePlan(answers({ daysPerWeek: 2, minutes: 30, experience: 'advanced' }), EXERCISES)
     expect(plan.days.some((d) => d.exercises.some((x) => x.pairWith))).toBe(true)
     expect(plan.notes.some((n) => n.kind === 'superset')).toBe(true)
@@ -225,7 +255,6 @@ describe('plan generator (gate 2)', () => {
     for (const d of without.days) expect(d.minutes).toBeLessThanOrEqual(30)
     const sets = (pl: GeneratedPlan) => pl.days.reduce((n, d) => n + d.exercises.reduce((m, x) => m + x.sets, 0), 0)
     expect(sets(without)).toBeLessThan(sets(withSupersets))
-    expect(without.notes.some((n) => n.kind === 'shortfall')).toBe(true)
     expect(normalizeAnswers({ ...base, noSupersets: true }).noSupersets).toBe(true)
     expect(normalizeAnswers(base).noSupersets).toBeUndefined()
   })
@@ -242,7 +271,7 @@ describe('plan generator (gate 2)', () => {
     const plan = generatePlan(answers({ equipment: 'bodyweight', daysPerWeek: 3, minutes: 60 }), EXERCISES)
     const all = plan.days.flatMap((d) => d.exercises.map((x) => BY_ID.get(x.exerciseId)!))
     expect(all.every((e) => e.equipment === 'bodyweight' || e.equipment === 'band')).toBe(true)
-    for (const g of ['chest', 'back', 'quads', 'hamstrings', 'glutes'] as Group[]) expect(plan.volume[g], g).toBeGreaterThanOrEqual(10)
+    for (const g of ['chest', 'back', 'quads', 'hamstrings'] as Group[]) expect(plan.volume[g], g).toBeGreaterThanOrEqual(10)
   })
 
   it('warns when chosen weekdays put the same muscle on back-to-back days', () => {
@@ -264,8 +293,8 @@ describe('plan generator (gate 2)', () => {
   it('keeps beginners on the same lifts and rotates for intermediates', () => {
     const lifts = (experience: Experience) => {
       const p = generatePlan(answers({ daysPerWeek: 3, experience }), EXERCISES)
-      const squat = (i: number) => p.days[i].exercises.find((x) => x.role !== 'accessory' && BY_ID.get(x.exerciseId)!.pattern === 'squat')!.exerciseId
-      return [squat(0), squat(2)]
+      const press = (i: number) => p.days[i].exercises.find((x) => BY_ID.get(x.exerciseId)!.pattern === 'hpush')!.exerciseId
+      return [press(0), press(2)]
     }
     const [aBeg, cBeg] = lifts('beginner')
     expect(aBeg).toBe(cBeg)
@@ -295,7 +324,7 @@ describe('plan generator (gate 2)', () => {
     }
     const four = generatePlan(answers({ daysPerWeek: 4, exclude: ['legs'] }), EXERCISES)
     expect(four.days.map((d) => d.name)).toEqual(['Push A', 'Pull A', 'Push B', 'Pull B'])
-    for (const g of ['chest', 'back', 'shoulders', 'biceps', 'triceps'] as Group[]) expect(four.volume[g], g).toBeGreaterThanOrEqual(12)
+    for (const g of ['chest', 'back', 'shoulders', 'biceps', 'triceps'] as Group[]) expect(four.volume[g], g).toBeGreaterThanOrEqual(10)
   })
 
   it('caps a legs-only plan at three days and says why', () => {

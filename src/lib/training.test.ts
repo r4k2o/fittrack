@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { SetLog } from '../db'
 import { addDays, ageOn, isoWeek, weekStart } from './dates'
 import { parseDecimal } from './format'
-import { defaultRepRange, defaultRestSec, findRecords, nextTarget, sessionStats } from './training'
+import { defaultRepRange, defaultRestSec, findRecords, sessionStats } from './training'
 
 const set = (exerciseId: string, weightKg: number, reps: number, kind: SetLog['kind'] = 'work'): SetLog => ({
   id: crypto.randomUUID(),
@@ -17,42 +17,14 @@ const set = (exerciseId: string, weightKg: number, reps: number, kind: SetLog['k
   updatedAt: '',
 })
 
-describe('progression', () => {
-  it('adds the smallest load step once every work set reaches the top of the range', () => {
-    const p = nextTarget(
-      [
-        { weightKg: 72.5, reps: 10 },
-        { weightKg: 72.5, reps: 10 },
-        { weightKg: 72.5, reps: 10 },
-      ],
-      [6, 10],
-      2.5,
-    )
-    expect(p).toEqual({ increased: true, sets: Array(3).fill({ weightKg: 75, reps: 6 }) })
-  })
-
-  it('repeats last time when any set fell short', () => {
-    const last = [
-      { weightKg: 72.5, reps: 8 },
-      { weightKg: 72.5, reps: 8 },
-      { weightKg: 72.5, reps: 7 },
-    ]
-    expect(nextTarget(last, [6, 10], 2.5)).toEqual({ increased: false, sets: last })
-    expect(nextTarget([], [6, 10], 2.5)).toBeNull()
-  })
-
-  it('progresses by reps when there is no load step', () => {
-    const last = [{ weightKg: 0, reps: 15 }]
-    expect(nextTarget(last, [10, 15], 0)?.increased).toBe(false)
-  })
-
+describe('training rules', () => {
   it('picks rep ranges and rest by exercise type', () => {
     expect(defaultRepRange({ compound: true, equipment: 'barbell', pattern: 'squat' })).toEqual([6, 10])
     expect(defaultRepRange({ compound: true, equipment: 'dumbbell', pattern: 'hpush' })).toEqual([8, 12])
     expect(defaultRepRange({ compound: false, equipment: 'cable', pattern: 'isolation' })).toEqual([10, 15])
     expect(defaultRepRange({ compound: false, equipment: 'bodyweight', pattern: 'isolation', unit: 'seconds' })).toEqual([30, 60])
-    expect(defaultRestSec({ compound: true, pattern: 'hinge' })).toBe(150)
-    expect(defaultRestSec({ compound: false, pattern: 'isolation' })).toBe(90)
+    expect(defaultRestSec({ compound: true, pattern: 'hinge' })).toBe(120)
+    expect(defaultRestSec({ compound: false, pattern: 'isolation' })).toBe(75)
   })
 
   it('sums volume over work sets and finds new records', () => {

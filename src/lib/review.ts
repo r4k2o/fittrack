@@ -7,7 +7,7 @@ import type { GoalType } from '../db'
 import { calculateTargets, GOALS, type TargetInputs, type TargetResult } from './nutrition'
 import { KCAL_PER_KG, ratePctPerWeek, valueOn, type DayValue } from './trends'
 import { addDays } from './dates'
-import { GROUP_LABEL, GROUPS, VOLUME_FLOOR, type Group, type Volume } from './volume'
+import { GROUPS, VOLUME_MINIMUM, type Group, type Volume } from './volume'
 
 export interface ReviewInput {
   /** Monday of the week under review. */
@@ -17,7 +17,8 @@ export interface ReviewInput {
   adherence: { logged: number; onTarget: number } | null
   /** Hard sets per group that week, when any training was logged. */
   sets: Volume | null
-  sleepMin: readonly DayValue[]
+  /** The plan's weekly sets per group; what it leaves out on purpose is not called low. */
+  planned?: Volume | null
   steps: readonly DayValue[]
   cardioMin: number
 }
@@ -41,7 +42,6 @@ export interface WeeklyReview {
   /** Whether any training was logged that week; lowGroups is only meaningful then. */
   trained: boolean
   lowGroups: { group: Group; sets: number }[]
-  avgSleepMin: number | null
   avgSteps: number | null
   cardioMin: number
   suggestion: Suggestion | null
@@ -78,7 +78,7 @@ export function weeklyReview(input: ReviewInput): WeeklyReview {
   const weightChangeKg = tEnd != null && tStart != null ? tEnd - tStart : null
   const status = rateStatus(rate, band)
   const inWeek = (p: DayValue) => p.date >= input.week && p.date <= end
-  const lowGroups = input.sets ? GROUPS.filter((g) => input.sets![g] < VOLUME_FLOOR).map((g) => ({ group: g, sets: input.sets![g] })) : []
+  const lowGroups = input.sets ? GROUPS.filter((g) => input.sets![g] < Math.min(VOLUME_MINIMUM, input.planned?.[g] ?? VOLUME_MINIMUM)).map((g) => ({ group: g, sets: input.sets![g] })) : []
 
   let suggestion: Suggestion | null = null
   if (rate != null && band && tEnd != null && status && status !== 'on') {
@@ -92,10 +92,6 @@ export function weeklyReview(input: ReviewInput): WeeklyReview {
         kcalDelta: delta,
       }
   }
-  if (!suggestion && input.sets && lowGroups.length && lowGroups.length < GROUPS.length) {
-    const worst = [...lowGroups].sort((a, b) => a.sets - b.sets)[0]
-    suggestion = { text: `${GROUP_LABEL[worst.group]}: nur ${worst.sets.toFixed(1).replace('.', ',').replace(/,0$/, '')} harte Sätze, unter 10. Im Plan-Editor siehst du, wo ein, zwei mehr passen.` }
-  }
 
   return {
     week: input.week,
@@ -106,7 +102,6 @@ export function weeklyReview(input: ReviewInput): WeeklyReview {
     adherence: input.adherence,
     trained: !!input.sets,
     lowGroups,
-    avgSleepMin: mean(input.sleepMin.filter(inWeek).map((p) => p.value)),
     avgSteps: mean(input.steps.filter(inWeek).map((p) => p.value)),
     cardioMin: input.cardioMin,
     suggestion,

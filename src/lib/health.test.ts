@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseHealthDate, parseHealthLines, sleepNights, sleepScore, sleepStage, workoutType, type Night } from './health'
+import { parseHealthDate, parseHealthLines, workoutType } from './health'
 
 const local = (y: number, mo: number, d: number, h = 0, mi = 0) => new Date(y, mo - 1, d, h, mi).getTime()
 
@@ -17,12 +17,7 @@ describe('health dates', () => {
     expect(parseHealthDate('yesterday')).toBeNull()
   })
 
-  it('recognises sleep stages and workout types in English and German', () => {
-    expect(sleepStage('Core')).toBe('core')
-    expect(sleepStage('HKCategoryValueSleepAnalysisAsleepDeep')).toBe('deep')
-    expect(sleepStage('Wach')).toBe('awake')
-    expect(sleepStage('Im Bett')).toBe('inBed')
-    expect(sleepStage('Asleep (Unspecified)')).toBe('asleep')
+  it('recognises workout types in English and German', () => {
     expect(workoutType('HKWorkoutActivityTypeRunning')).toBe('run')
     expect(workoutType('Radfahren')).toBe('cycle')
     expect(workoutType('Traditional Strength Training')).toBe('strength')
@@ -45,7 +40,6 @@ describe('health lines', () => {
         'weight;2026-11-17;176 lb',
         'bodyfat;2026-11-16 07:00;0.182',
         'bodyfat;2026-11-16 21:00;18.6 %',
-        'sleepscore;2026-11-16;84',
       ].join('\n'),
     )
     const get = (type: string, date: string) => p.metrics.find((m) => m.type === type && m.date === date)?.value
@@ -54,7 +48,6 @@ describe('health lines', () => {
     expect(get('weight', '2026-11-16')).toBe(80.4) // first reading of the day
     expect(get('weight', '2026-11-17')).toBeCloseTo(79.83, 2)
     expect(get('bodyFat', '2026-11-16')).toBe(18.6) // latest reading of the day
-    expect(get('sleepScore', '2026-11-16')).toBe(84)
     expect(p.fromDate).toBe('2026-11-16')
     expect(p.toDate).toBe('2026-11-17')
     expect(p.skipped).toEqual([])
@@ -70,29 +63,10 @@ describe('health lines', () => {
     ])
   })
 
-  it('files sleep under the wake-up date and sums the asleep stages', () => {
-    const p = parseHealthLines(
-      [
-        'sleep;2026-11-15 23:30;2026-11-16 07:00;In Bed',
-        'sleep;2026-11-15 23:40;2026-11-16 02:00;Core',
-        'sleep;2026-11-16 02:00;2026-11-16 02:20;Awake',
-        'sleep;2026-11-16 02:20;2026-11-16 04:00;Deep',
-        'sleep;2026-11-16 04:00;2026-11-16 06:40;REM',
-        // the same stretch recorded twice must not count twice
-        'sleep;2026-11-16 04:00;2026-11-16 06:40;REM',
-      ].join('\n'),
-    )
-    expect(p.nights).toHaveLength(1)
-    const n = p.nights[0]
-    expect(n.date).toBe('2026-11-16')
-    expect(n.asleepMin).toBe(140 + 100 + 160)
-    expect(n.interruptions).toBe(1)
-    expect(p.metrics).toEqual([{ type: 'sleepMin', date: '2026-11-16', value: 400 }])
-  })
-
-  it('uses time in bed when a night has nothing else', () => {
-    const nights = sleepNights([{ start: new Date(local(2026, 11, 16, 23)), end: new Date(local(2026, 11, 17, 6, 30)), stage: 'inBed' }])
-    expect(nights.map((n) => [n.date, n.asleepMin])).toEqual([['2026-11-17', 450]])
+  it('passes over sleep lines without calling them errors', () => {
+    const p = parseHealthLines('sleep;2026-11-15 23:30;2026-11-16 07:00;Core\nsleepscore;2026-11-16;84\nsteps;2026-11-16;8000')
+    expect(p.metrics).toEqual([{ type: 'steps', date: '2026-11-16', value: 8000 }])
+    expect(p.skipped).toEqual([])
   })
 
   it('keeps cardio workouts with a stable id and leaves strength workouts out', () => {
@@ -102,22 +76,5 @@ describe('health lines', () => {
     expect(p.workouts[0]).toMatchObject({ type: 'run', durationMin: 45, kcal: 420, distanceKm: 8.1, date: '2026-11-16' })
     expect(p.strengthWorkouts).toBe(1)
     expect(parseHealthLines(text).workouts[0].externalId).toBe(p.workouts[0].externalId)
-  })
-})
-
-describe('sleep score', () => {
-  const night = (date: string, h: number, m: number, asleepMin: number, interruptions = 0): Night => {
-    const [y, mo, d] = date.split('-').map(Number)
-    const start = new Date(y, mo - 1, d - 1, h, m)
-    return { date, asleepMin, sleepStart: start, sleepEnd: new Date(start.getTime() + asleepMin * 60000), interruptions }
-  }
-  it('gives full marks for 7.5 hours at the usual bedtime without interruptions', () => {
-    const prev = ['2026-11-13', '2026-11-14', '2026-11-15'].map((d) => night(d, 23, 0, 450))
-    expect(sleepScore(night('2026-11-16', 23, 0, 450), prev)).toBe(100)
-  })
-  it('takes points off for short, late and broken nights', () => {
-    const prev = ['2026-11-13', '2026-11-14', '2026-11-15'].map((d) => night(d, 23, 0, 450))
-    // 6 h → 48; bedtime 45 min late → 10; two interruptions → 10
-    expect(sleepScore(night('2026-11-16', 23, 45, 360, 2), prev)).toBe(68)
   })
 })

@@ -1,33 +1,64 @@
 import Dexie from 'dexie'
 import { db, newRow, type Exercise, type Plan, type PlanDay, type PlanExercise, type Session, type SetKind, type SetLog } from '../db'
 import { localDay } from '../lib/dates'
-import { bestE1rm, defaultRepRange, defaultRestSec } from '../lib/training'
+import { homeReps } from '../lib/home'
+import { nextTarget, type NextTarget, type PastWorkout } from '../lib/progression'
+import { ASSISTED, bestE1rm, defaultRepRange, defaultRestSec, loadStep } from '../lib/training'
 
-export interface LastTime {
-  sessionId: string
-  date: string
-  sets: SetLog[]
-}
+/** Enough workouts to see a stall and the last lighter restart. */
+const HISTORY_WORKOUTS = 12
 
-/**
- * The work sets of the most recent earlier session with this exercise, ordered by
- * set. `excludeSessionId` keeps the workout in progress out of its own "last time".
- */
-export async function lastTime(exerciseId: string, excludeSessionId?: string): Promise<LastTime | null> {
-  const latest = await db.setLogs
+/** The latest workouts with an exercise, oldest first, work sets in order. */
+export async function exerciseHistory(exerciseId: string, excludeSessionId?: string): Promise<(PastWorkout & { sessionId: string })[]> {
+  const bySession = new Map<string, SetLog[]>()
+  await db.setLogs
     .where('[exerciseId+date]')
     .between([exerciseId, Dexie.minKey], [exerciseId, Dexie.maxKey])
     .reverse()
-    .filter((s) => s.kind === 'work' && s.sessionId !== excludeSessionId)
-    .first()
-  if (!latest) return null
-  const sets = await db.setLogs
-    .where('sessionId')
-    .equals(latest.sessionId)
-    .filter((s) => s.exerciseId === exerciseId && s.kind === 'work')
-    .toArray()
-  sets.sort((a, b) => a.setIndex - b.setIndex)
-  return { sessionId: latest.sessionId, date: latest.date, sets }
+    .filter((s) => s.kind === 'work' && s.reps > 0 && s.sessionId !== excludeSessionId)
+    .until((s) => bySession.size >= HISTORY_WORKOUTS && !bySession.has(s.sessionId))
+    .each((s) => {
+      bySession.set(s.sessionId, [...(bySession.get(s.sessionId) ?? []), s])
+    })
+  return [...bySession.entries()]
+    .map(([sessionId, sets]) => ({ sessionId, date: sets[0].date, at: sets.map((s) => s.createdAt).sort()[0], sets: sets.sort((a, b) => a.setIndex - b.setIndex) }))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.at.localeCompare(b.at))
+    .map(({ sessionId, date, sets }) => ({ sessionId, date, sets: sets.map((s) => ({ weightKg: s.weightKg, reps: s.reps })) }))
+}
+
+export interface Prescribed {
+  sets: number
+  repMin: number
+  repMax: number
+}
+
+/** The targets for an exercise's next workout, read off everything logged so far. */
+export async function nextTargetFor(ex: Exercise, prescription: Prescribed | undefined, opts: { excludeSessionId?: string; today?: string } = {}): Promise<NextTarget | null> {
+  return nextTarget(await exerciseHistory(ex.id, opts.excludeSessionId), {
+    range: prescription ? [prescription.repMin, prescription.repMax] : defaultRepRange(ex),
+    step: loadStep(ex),
+    sets: prescription?.sets,
+    unit: ex.unit,
+    today: opts.today ?? localDay(),
+    bodyweight: ex.equipment === 'bodyweight' || ex.equipment === 'band',
+    assisted: ASSISTED.has(ex.id),
+  })
+}
+
+/**
+ * The plan's prescription for every exercise of a workout: its own row, or the row of the
+ * exercise it stands in for (a swap, or the home version with its higher reps).
+ */
+export function sessionPrescriptions(session: Pick<Session, 'exerciseIds' | 'swaps' | 'home'>, rows: readonly PlanExercise[], exercises: ReadonlyMap<string, Exercise>): Map<string, PlanExercise> {
+  const planned = new Map(rows.map((p) => [p.exerciseId, p]))
+  const out = new Map<string, PlanExercise>()
+  for (const id of session.exerciseIds) {
+    const from = session.swaps?.[id]
+    const p = planned.get(id) ?? (from ? planned.get(from) : undefined)
+    const ex = exercises.get(id)
+    if (p) out.set(id, session.home && ex && p.exerciseId !== id ? { ...p, ...homeReps(p, ex) } : p)
+  }
+  return out
 }
 
 /** Best estimated 1RM per exercise over all sessions other than `excludeSessionId`. */
@@ -165,7 +196,7 @@ export async function listRoutines(): Promise<Routine[]> {
 }
 
 /** Saves a finished workout as a routine: same exercises, same number of work sets. */
-export async function saveRoutineFromSession(sessionId: string, name: string, restCompoundSec = 150, restIsolationSec = 90): Promise<PlanDay> {
+export async function saveRoutineFromSession(sessionId: string, name: string, restCompoundSec = 120, restIsolationSec = 75): Promise<PlanDay> {
   return db.transaction('rw', [db.plans, db.planDays, db.planExercises, db.sessions, db.setLogs, db.exercises], async () => {
     const session = await db.sessions.get(sessionId)
     if (!session) throw new Error('Training nicht gefunden')

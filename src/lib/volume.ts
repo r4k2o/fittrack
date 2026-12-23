@@ -3,7 +3,7 @@
 // A set counts 1 for each group its exercise mainly trains and 0.5 for each group that
 // assists: a bench press set is 1 for chest and 0.5 each for triceps and shoulders.
 // Counting assisting sets as half fitted the data best in Pelland et al., Sports
-// Medicine 2026. Calves and abs get no half credit: squats and presses list them as
+// Medicine 2025. Calves and abs get no half credit: squats and presses list them as
 // helpers, but nobody trains them there.
 
 import type { Exercise, Muscle } from '../db'
@@ -26,9 +26,10 @@ export const GROUP_LABEL: Record<Group, string> = {
   abs: 'Bauch',
 }
 
-/** The weekly band: 10 hard sets is where the benefit is clear (ACSM 2026), 20 the ceiling. */
-export const VOLUME_FLOOR = 10
+/** Hard sets per muscle and week past which more adds little. */
 export const VOLUME_CEILING = 20
+/** Fewer weekly sets still build muscle, only slower; below this it is worth a hint. */
+export const VOLUME_MINIMUM = 5
 
 const MUSCLE_GROUP: Partial<Record<Muscle, Group>> = {
   chest: 'chest',
@@ -92,14 +93,6 @@ export function volumeOf(items: Iterable<{ exercise: Pick<Exercise, 'primary' | 
   return v
 }
 
-export type VolumeStatus = 'low' | 'ok' | 'high'
-
-export function volumeStatus(sets: number): VolumeStatus {
-  if (sets < VOLUME_FLOOR) return 'low'
-  if (sets > VOLUME_CEILING) return 'high'
-  return 'ok'
-}
-
 /** Groups that make sensible superset partners: antagonists, or muscles that do not compete. */
 export const OPPOSING: Record<Group, readonly Group[]> = {
   chest: ['back'],
@@ -148,13 +141,12 @@ export function spacingIssues(days: readonly { weekday?: number | null; groups: 
 
 // ---- Time ---------------------------------------------------------------------------
 //
-// The plan's time model: 3 minutes per compound set and 2 per isolation set, rests
-// included, plus 5 minutes of warm-up. A superset round costs the longer of its two
-// sets plus one minute, because the rest between them overlaps the other exercise.
+// The plan's time model: a compound set takes 3 minutes (about 40 seconds of work, 2
+// minutes of rest and a share of the set-up), an isolation set 2, a heavy set with 3
+// minutes of rest 4, plus 5 minutes of warm-up. A superset round costs the longer of its
+// two sets plus one minute, because the rest between them overlaps the other exercise.
 
 export const WARM_UP_MIN = 5
-export const COMPOUND_SET_MIN = 3
-export const ISOLATION_SET_MIN = 2
 
 export function countsAsCompound(ex: Pick<Exercise, 'compound' | 'pattern'>): boolean {
   return ex.compound && ex.pattern !== 'isolation'
@@ -165,6 +157,12 @@ export interface TimedItem {
   compound: boolean
   sets: number
   pairWith?: string | null
+  restSec?: number
+}
+
+/** Minutes one set takes, rest included. */
+export function setMinutes(it: Pick<TimedItem, 'compound' | 'restSec'>): number {
+  return !it.compound ? 2 : (it.restSec ?? 0) >= 180 ? 4 : 3
 }
 
 export function sessionMinutes(items: readonly TimedItem[]): number {
@@ -175,11 +173,11 @@ export function sessionMinutes(items: readonly TimedItem[]): number {
   for (const it of items) {
     if (done.has(it.id)) continue
     done.add(it.id)
-    const per = it.compound ? COMPOUND_SET_MIN : ISOLATION_SET_MIN
+    const per = setMinutes(it)
     const partner = it.pairWith ? byId.get(it.pairWith) : undefined
     if (partner && !done.has(partner.id) && partner.pairWith === it.id) {
       done.add(partner.id)
-      const perB = partner.compound ? COMPOUND_SET_MIN : ISOLATION_SET_MIN
+      const perB = setMinutes(partner)
       const rounds = Math.min(it.sets, partner.sets)
       total += rounds * (Math.max(per, perB) + 1) + (it.sets - rounds) * per + (partner.sets - rounds) * perB
     } else {

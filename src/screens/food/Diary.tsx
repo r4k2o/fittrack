@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState, type CSSProperties } from 'react'
+import { useCallback, useState, type CSSProperties } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { db, type DiaryEntry, type Food, type Meal } from '../../db'
 import { useToday } from '../../hooks'
@@ -8,11 +8,11 @@ import { fmt1, fmtInt } from '../../lib/format'
 import { copyEntries, deleteEntries, foodFromEntry, MEAL_LABEL, MEALS, restoreEntries } from '../../store/diary'
 import { deleteMealTemplate, recipeFood, saveMealTemplate } from '../../store/recipes'
 import { IconCalendar, IconCopy, IconDots, IconPlus, IconStar, IconTrash } from '../../ui/icons'
+import { CalendarDialog } from '../../ui/Calendar'
 import { Button, Group, IconButton, ListRow, Screen, Sheet, SwipeRow, TextInput, TodayButton } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
 import { AdaptiveCard } from '../shared/AdaptiveCard'
-import { FoodTabs } from './FoodTabs'
 import { NutritionCard } from '../shared/NutritionCard'
 import { WeekStrip } from '../shared/WeekStrip'
 import { PortionSheet } from './PortionSheet'
@@ -24,7 +24,7 @@ function dayInSentence(day: string, today: string): string {
 }
 
 function entryAmount(e: DiaryEntry): string {
-  const amount = e.servingName && e.servingCount ? `${fmt1(e.servingCount)} × ${e.servingName}` : e.grams ? `${fmt1(e.grams)} g` : e.source === 'quick' ? 'Schnell erfasst' : ''
+  const amount = e.servingName && e.servingCount ? `${fmt1(e.servingCount)} × ${e.servingName}` : e.grams ? `${fmt1(e.grams)} g` : e.source === 'quick' ? 'Quick-Add' : ''
   // Entries from a meal photo stay marked, since their grams started as a model's guess.
   return e.source === 'photo' ? `${amount} · vom Foto` : amount
 }
@@ -45,8 +45,14 @@ export default function Diary() {
   }, [week])
   const [editing, setEditing] = useState<{ entry: DiaryEntry; food: Food } | null>(null)
   const [mealMenu, setMealMenu] = useState<Meal | null>(null)
-  const [copyDate, setCopyDate] = useState('')
+  const [copyMeal, setCopyMeal] = useState<Meal | null>(null)
   const [pickDay, setPickDay] = useState(false)
+  // the days with entries in the calendar's month
+  const [month, setMonth] = useState<[string, string]>([date, date])
+  const monthDays = useLiveQuery(async () => new Set((await db.diaryEntries.where('date').between(month[0], month[1], true, true).uniqueKeys()) as string[]), [month])
+  const showMonth = useCallback((from: string, to: string) => setMonth([from, to]), [])
+  const closePick = useCallback(() => setPickDay(false), [])
+  const closeCopy = useCallback(() => setCopyMeal(null), [])
   const [saving, setSaving] = useState<{ meal: Meal; name: string } | null>(null)
 
   const sorted = (entries ?? []).slice().sort((a, b) => a.createdAt.localeCompare(b.createdAt))
@@ -101,7 +107,6 @@ export default function Diary() {
         </>
       }
     >
-      <FoodTabs current="diary" className="mb-4" />
       <WeekStrip selected={date} today={today} onSelect={setDate} onWeek={(monday) => setDate(monday)} marked={logged} />
 
       <NutritionCard date={date} className="mt-4" />
@@ -192,6 +197,15 @@ export default function Diary() {
                 />
               )}
               <ListRow
+                icon={<IconCalendar size={18} />}
+                iconTone="body"
+                title="Auf anderen Tag kopieren"
+                onClick={() => {
+                  setCopyMeal(mealMenu)
+                  setMealMenu(null)
+                }}
+              />
+              <ListRow
                 icon={<IconStar size={18} />}
                 iconTone="amber"
                 title="Als Mahlzeit speichern"
@@ -215,23 +229,6 @@ export default function Diary() {
                 }}
               />
             </Group>
-            <div className="flex items-end gap-2">
-              <label className="flex-1">
-                <span className="mb-1.5 block px-1 text-[15px] font-semibold text-ink-2">Auf anderen Tag kopieren</span>
-                <TextInput type="date" value={copyDate} onChange={(e) => setCopyDate(e.target.value)} />
-              </label>
-              <Button
-                variant="secondary"
-                className="min-h-[52px]"
-                disabled={!copyDate}
-                onClick={() => {
-                  void copy(byMeal(mealMenu), copyDate, MEAL_LABEL[mealMenu])
-                  setMealMenu(null)
-                }}
-              >
-                Kopieren
-              </Button>
-            </div>
           </div>
         )}
       </Sheet>
@@ -254,29 +251,17 @@ export default function Diary() {
         )}
       </Sheet>
 
-      <Sheet open={pickDay} onClose={() => setPickDay(false)} title="Tag wählen">
-        <div className="space-y-3 pb-1">
-          <TextInput
-            type="date"
-            value={date}
-            onChange={(e) => {
-              if (e.target.value) setDate(e.target.value)
-            }}
-          />
-          {date !== today && (
-            <Button
-              block
-              variant="secondary"
-              onClick={() => {
-                setDate(today)
-                setPickDay(false)
-              }}
-            >
-              Zurück zu heute
-            </Button>
-          )}
-        </div>
-      </Sheet>
+      <CalendarDialog open={pickDay} onClose={closePick} value={date} today={today} onSelect={setDate} marked={monthDays} onMonth={showMonth} />
+      <CalendarDialog
+        open={!!copyMeal}
+        onClose={closeCopy}
+        title={copyMeal ? `${MEAL_LABEL[copyMeal]} kopieren auf` : undefined}
+        value={date}
+        today={today}
+        onSelect={(d) => copyMeal && void copy(byMeal(copyMeal), d, MEAL_LABEL[copyMeal])}
+        marked={monthDays}
+        onMonth={showMonth}
+      />
     </Screen>
   )
 }
