@@ -106,6 +106,8 @@ export interface AiInput {
   image?: { data: string; mime: string }
   /** One image, or several in order. */
   images?: { data: string; mime: string }[]
+  /** Base64 WAV; only Gemini takes it this way. */
+  audio?: string
   /** Ask for a JSON reply. */
   json: boolean
 }
@@ -115,6 +117,7 @@ export function buildRequest(i: AiInput): AiRequest {
   if (i.provider === 'gemini') {
     const parts: unknown[] = [{ text: i.prompt }]
     for (const img of imgs) parts.push({ inline_data: { mime_type: img.mime, data: img.data } })
+    if (i.audio) parts.push({ inline_data: { mime_type: 'audio/wav', data: i.audio } })
     return {
       url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(i.model)}:generateContent`,
       init: {
@@ -148,6 +151,29 @@ export function buildRequest(i: AiInput): AiRequest {
   }
 }
 
+// ---- speech to text ------------------------------------------------------------------------
+
+/** Providers that turn a recording into text with the user's key. */
+export const TRANSCRIBES: Record<AiProvider, boolean> = { gemini: true, mistral: true, openrouter: false }
+
+export const TRANSCRIBE_PROMPT = `Schreib wörtlich auf, was in der Aufnahme gesagt wird. Die Person spricht Deutsch (Österreich) über Essen, Mengen, Training oder ihr Gewicht.
+Zahlen als Ziffern. Antworte nur mit dem Gesagten, ohne Anführungszeichen. Wird nichts gesagt, antworte nur mit: -`
+
+/** The spoken words out of a transcription, "" when nothing was said. */
+export const spokenText = (answer: string): string => {
+  const t = answer.trim().replace(/^["„“]+|["”“]+$/g, '').trim()
+  return /[\p{L}\p{N}]/u.test(t) ? t : ''
+}
+
+/** Mistral has its own address for recordings. */
+export function buildMistralTranscription(key: string, wav: Blob): AiRequest {
+  const body = new FormData()
+  body.append('model', 'voxtral-mini-latest')
+  body.append('language', 'de')
+  body.append('file', wav, 'sprache.wav')
+  return { url: 'https://api.mistral.ai/v1/audio/transcriptions', init: { method: 'POST', headers: { Authorization: `Bearer ${key}` }, body } }
+}
+
 /** The reply text from each provider's response body. */
 export function replyText(provider: AiProvider, body: unknown): string {
   const b = body as {
@@ -170,8 +196,8 @@ export function describeHttpError(status: number, body: string): string {
   if (status === 400 && /api key|API_KEY/i.test(body)) return 'Der Schlüssel wurde abgelehnt. Prüf ihn unter Account → KI-Funktionen.'
   if (status === 401 || status === 403) return 'Der Schlüssel wurde abgelehnt. Prüf ihn unter Account → KI-Funktionen.'
   if (status === 404) return 'Modell nicht gefunden. Prüf den Modellnamen in den Einstellungen.'
-  if (status === 429) return 'Das Limit des Anbieters ist gerade erreicht. Trag die Mahlzeit über die Suche ein.'
-  if (status >= 500) return 'Der Anbieter hat gerade Probleme. Später erneut versuchen oder über die Suche eintragen.'
+  if (status === 429) return 'Das Limit des Anbieters ist gerade erreicht. Versuch es in einer Minute noch einmal.'
+  if (status >= 500) return 'Der Anbieter hat gerade Probleme. Versuch es gleich noch einmal.'
   return `Der Anbieter hat die Anfrage abgelehnt (${status}).`
 }
 

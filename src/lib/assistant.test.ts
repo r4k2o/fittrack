@@ -33,11 +33,26 @@ describe('assistant reply', () => {
     )
     expect(r.reply).toBe('Mach ich.')
     expect(r.actions).toEqual([{ type: 'move_workout', from: '2026-12-21', to: '2026-12-22' }])
+    expect(r.unread).toBe(3)
   })
 
   it('reads food and weight actions', () => {
     const r = parseAssistantReply('{"reply":"Eingetragen.","actions":[{"type":"log_food","text":"zwei Eier und ein Toast","meal":"breakfast"},{"type":"log_weight","kg":81.2}]}')
     expect(r.actions.map((a) => a.type)).toEqual(['log_food', 'log_weight'])
+  })
+
+  it('reads foods with their grams, however the model writes them', () => {
+    const r = parseAssistantReply('{"reply":"Ich trage ein.","actions":[{"type":"log_food","items":[{"name":"Ei","grams":"120"},{"name":"Vollkornbrot","grams":50.5}],"text":null,"meal":"Frühstück","date":""},{"type":"log_weight","kg":"81,4 kg"},{"type":"log_food","meal":"lunch"}]}')
+    expect(r.actions).toEqual([
+      { type: 'log_food', items: [{ name: 'Ei', grams: 120 }, { name: 'Vollkornbrot', grams: 50.5 }], meal: 'breakfast' },
+      { type: 'log_weight', kg: 81.4 },
+    ])
+    expect(r.unread).toBe(1)
+  })
+
+  it('reads changes for one week, for good and the undo', () => {
+    const r = parseAssistantReply('{"reply":"Ok.","actions":[{"type":"undo"},{"type":"move_workout","from":"2026-12-21","to":"2026-12-22","always":true},{"type":"short_week","days":["2026-12-22"],"minutes":10},{"type":"remove_workout","date":"2026-12-22","always":null}]}')
+    expect(r.actions).toEqual([{ type: 'undo' }, { type: 'move_workout', from: '2026-12-21', to: '2026-12-22', always: true }, { type: 'short_week', days: ['2026-12-22'], minutes: 15 }, { type: 'remove_workout', date: '2026-12-22' }])
   })
 
   it('reads plan actions', () => {
@@ -60,7 +75,7 @@ describe('assistant reply', () => {
   })
 
   it('falls back to plain text and never throws', () => {
-    expect(parseAssistantReply('Klar, gerne!')).toEqual({ reply: 'Klar, gerne!', actions: [] })
+    expect(parseAssistantReply('Klar, gerne!')).toEqual({ reply: 'Klar, gerne!', actions: [], unread: 0 })
     expect(parseAssistantReply('{kaputt').actions).toEqual([])
     expect(parseAssistantReply('{"actions":[{"type":"log_weight","kg":80}]}').reply).toBe('Erledigt.')
   })

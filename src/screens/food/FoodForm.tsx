@@ -14,26 +14,28 @@ import { IconChevronDown } from '../../ui/icons'
 import { Button, cx, Field, Notice, NumberInput, Screen, TextInput } from '../../ui/kit'
 import { useToast } from '../../ui/toast'
 import { PortionSheet } from './PortionSheet'
+import type { FormStart } from './Scanner'
 
 type Values = Record<keyof Nutrients, number | null>
 
 const EMPTY: Values = { kcal: null, protein: null, carbs: null, fat: null, fibre: null, sugar: null, satFat: null, salt: null }
 
-export default function FoodForm() {
+/** As a page it takes its start values from the address; a recipe opens it on top with `overlay`. */
+export default function FoodForm({ overlay }: { overlay?: { start: FormStart; onSaved: (food: Food) => void; onBack: () => void } }) {
   const navigate = useNavigate()
   const toast = useToast()
   const today = useToday()
   const { foodId } = useParams()
   const [params] = useSearchParams()
   const location = useLocation()
-  const draft = (location.state as { draft?: NewFood } | null)?.draft
-  const meal = params.get('meal') as Meal | null
+  const draft = overlay ? overlay.start.draft : (location.state as { draft?: NewFood } | null)?.draft
+  const meal = overlay ? null : (params.get('meal') as Meal | null)
   const date = params.get('d') ?? today
 
   const [existing, setExisting] = useState<Food | null>(null)
-  const [name, setName] = useState(draft?.name ?? params.get('name') ?? '')
-  const [brand, setBrand] = useState(draft?.brand ?? params.get('brand') ?? '')
-  const [barcode, setBarcode] = useState(draft?.barcode ?? params.get('barcode') ?? '')
+  const [name, setName] = useState(draft?.name ?? overlay?.start.name ?? params.get('name') ?? '')
+  const [brand, setBrand] = useState(draft?.brand ?? overlay?.start.brand ?? params.get('brand') ?? '')
+  const [barcode, setBarcode] = useState(draft?.barcode ?? overlay?.start.barcode ?? params.get('barcode') ?? '')
   const [v, setV] = useState<Values>(draft ? { ...EMPTY, ...draft.per100 } : EMPTY)
   const [servingName, setServingName] = useState(draft?.servings?.[0]?.name ?? '')
   const [servingG, setServingG] = useState<number | null>(draft?.servings?.[0]?.grams ?? null)
@@ -93,7 +95,8 @@ export default function FoodForm() {
       per100,
       servings,
     })
-    if (meal) setSaved(food)
+    if (overlay) overlay.onSaved(food)
+    else if (meal) setSaved(food)
     else {
       toast({ message: `${food.name} gespeichert` })
       navigate(-1)
@@ -108,7 +111,7 @@ export default function FoodForm() {
   }
 
   return (
-    <Screen back title={existing ? 'Lebensmittel bearbeiten' : 'Neues Lebensmittel'} subtitle={existing ? undefined : 'Werte pro 100 g vom Etikett'}>
+    <Screen back={overlay?.onBack ?? true} title={existing ? 'Lebensmittel bearbeiten' : 'Neues Lebensmittel'} subtitle={existing ? undefined : 'Werte pro 100 g vom Etikett'}>
       <div className="space-y-4">
         <Field label="Name">
           <TextInput value={name} autoFocus={!foodId && !name} onChange={(e) => setName(e.target.value)} placeholder="z. B. Skyr natur" />
@@ -183,7 +186,7 @@ export default function FoodForm() {
             </Button>
           )}
           <Button className="flex-1" size="lg" disabled={!valid} onClick={save}>
-            {existing ? 'Speichern' : meal ? 'Speichern und eintragen' : 'Speichern'}
+            {meal && !existing ? 'Speichern und eintragen' : 'Speichern'}
           </Button>
         </div>
       </div>

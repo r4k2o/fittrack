@@ -5,6 +5,7 @@ import { generatePlan, type PlannerExercise } from '../lib/planner'
 import { assistantContext, runAction } from './assistant'
 import { adoptDraft, createDraft, draftPlan } from './ownplan'
 import { activePlan, addPlanExercise, saveGeneratedPlan, type PlanBundle } from './plans'
+import { saveFood } from './foods'
 import { seedExercises } from './seed'
 
 const EXERCISES = library.exercises.map((x) => ({ ...x, jointStress: x.joints })) as unknown as PlannerExercise[]
@@ -13,6 +14,8 @@ const answers = { daysPerWeek: 4, minutes: 60, experience: 'intermediate' as con
 // Saturday 2026-12-19; the plan trains Mon, Tue, Thu, Fri (weekdays 0, 1, 3, 4).
 const TODAY = '2026-12-19'
 const MON = '2026-12-21'
+
+const FOOD = { name: '', source: 'custom' as const, per100: { kcal: 138, protein: 12, carbs: 1, fat: 9 }, servings: [] }
 
 const plan = async () => (await activePlan(TODAY)) as PlanBundle
 const weekdays = async () => (await plan()).days.map((d) => d.weekday).sort()
@@ -27,8 +30,8 @@ beforeEach(async () => {
 })
 
 describe('moving workouts', () => {
-  it('moves a workout to a free day, and back on undo', async () => {
-    const r = await runAction({ type: 'move_workout', from: MON, to: '2026-12-23' }, TODAY)
+  it('moves a workout to a free day for good, and back on undo', async () => {
+    const r = await runAction({ type: 'move_workout', from: MON, to: '2026-12-23', always: true }, TODAY)
     expect(r.ok).toBe(true)
     expect(await weekdays()).toEqual([1, 2, 3, 4])
     expect((await plan()).plan.answers).toMatchObject({ weekdays: [1, 2, 3, 4] })
@@ -39,7 +42,7 @@ describe('moving workouts', () => {
   it('swaps two workouts when the target day is taken', async () => {
     const mon = (await dayOn(0)).name
     const tue = (await dayOn(1)).name
-    const r = await runAction({ type: 'move_workout', from: MON, to: '2026-12-22' }, TODAY)
+    const r = await runAction({ type: 'move_workout', from: MON, to: '2026-12-22', always: true }, TODAY)
     expect(r.ok).toBe(true)
     expect((await dayOn(1)).name).toBe(mon)
     expect((await dayOn(0)).name).toBe(tue)
@@ -51,6 +54,61 @@ describe('moving workouts', () => {
     expect((await runAction({ type: 'move_workout', from: '2026-12-23', to: '2026-12-24' }, TODAY)).ok).toBe(false)
     expect((await runAction({ type: 'move_workout', from: MON, to: '2026-12-28' }, TODAY)).ok).toBe(false)
     expect((await runAction({ type: 'move_workout', from: '2026-12-14', to: '2026-12-16' }, TODAY)).ok).toBe(false)
+  })
+})
+
+describe('one week alone', () => {
+  const daysOf = async (date: string) => (await activePlan(date))!.days.map((d) => d.weekday).sort()
+
+  it('moves a workout this once and leaves the plan as it is', async () => {
+    const r = await runAction({ type: 'move_workout', from: MON, to: '2026-12-23' }, TODAY)
+    expect(r.label).toContain('nur diese Woche')
+    expect(await daysOf(MON)).toEqual([1, 2, 3, 4])
+    expect(await daysOf('2026-12-28')).toEqual([0, 1, 3, 4])
+    // moved again, now for good: both the week and the plan follow
+    const again = await runAction({ type: 'move_workout', from: '2026-12-23', to: '2026-12-26', always: true }, TODAY)
+    expect(again.ok).toBe(true)
+    expect(await daysOf(MON)).toEqual([1, 3, 4, 5])
+    expect(await daysOf('2026-12-28')).toEqual([1, 3, 4, 5])
+    await again.undo!()
+    expect(await daysOf(MON)).toEqual([1, 2, 3, 4])
+    expect(await daysOf('2026-12-28')).toEqual([0, 1, 3, 4])
+    await r.undo!()
+    expect(await daysOf(MON)).toEqual([0, 1, 3, 4])
+  })
+
+  it('drops a workout, even the last one', async () => {
+    for (const date of [MON, '2026-12-22', '2026-12-24', '2026-12-25']) expect((await runAction({ type: 'remove_workout', date }, TODAY)).ok).toBe(true)
+    expect(await daysOf(MON)).toEqual([])
+    expect(await daysOf('2026-12-28')).toEqual([0, 1, 3, 4])
+  })
+
+  it('shortens a week with less time', async () => {
+    const r = await runAction({ type: 'short_week', days: ['2026-12-23', '2026-12-26'], minutes: 30 }, TODAY)
+    expect(r.ok).toBe(true)
+    expect(r.label).toMatch(/^Woche gekürzt: Mi .+, \d+ Min · Sa .+ Danach wie geplant$/)
+    expect(await daysOf(MON)).toEqual([2, 5])
+    expect(await daysOf('2026-12-28')).toEqual([0, 1, 3, 4])
+    await r.undo!()
+    expect(await daysOf(MON)).toEqual([0, 1, 3, 4])
+    expect((await runAction({ type: 'short_week', days: ['2026-12-16'] }, TODAY)).ok).toBe(false)
+  })
+})
+
+describe('logging food', () => {
+  it('logs named foods with their grams, without asking a model again', async () => {
+    await saveFood({ ...FOOD, name: 'Ei' })
+    await saveFood({ ...FOOD, name: 'Vollkornbrot', per100: { ...FOOD.per100, kcal: 220 } })
+    const r = await runAction({ type: 'log_food', items: [{ name: 'Ei', grams: 120 }, { name: 'Vollkornbrot', grams: 50 }, { name: 'Zzyzx', grams: 10 }], meal: 'breakfast' }, TODAY)
+    expect(r).toMatchObject({ ok: true, label: 'Frühstück: Ei 120 g, Vollkornbrot 50 g · 276 kcal (nicht gefunden: Zzyzx)' })
+    expect((await db.diaryEntries.toArray()).map((e) => [e.meal, e.date])).toEqual([['breakfast', TODAY], ['breakfast', TODAY]])
+    await r.undo!()
+    expect(await db.diaryEntries.count()).toBe(0)
+  })
+
+  it('says so when nothing was found', async () => {
+    expect(await runAction({ type: 'log_food', items: [{ name: 'Zzyzx', grams: 10 }] }, TODAY)).toMatchObject({ ok: false })
+    expect(await db.diaryEntries.count()).toBe(0)
   })
 })
 
@@ -72,7 +130,7 @@ describe('building the plan', () => {
   })
 
   it('removes a workout from the plan and brings it back', async () => {
-    const r = await runAction({ type: 'remove_workout', date: '2026-12-24' }, TODAY)
+    const r = await runAction({ type: 'remove_workout', date: '2026-12-24', always: true }, TODAY)
     expect(r.ok).toBe(true)
     expect(await weekdays()).toEqual([0, 1, 4])
     await r.undo!()
@@ -107,7 +165,7 @@ describe('a plan by hand', () => {
     const id = (await plan()).plan.id
     expect((await runAction({ type: 'plan_week', days: [{ date: MON }, { date: '2026-12-23' }] }, TODAY)).ok).toBe(false)
     expect((await plan()).plan.id).toBe(id)
-    expect((await runAction({ type: 'move_workout', from: MON, to: '2026-12-22' }, TODAY)).ok).toBe(true)
+    expect((await runAction({ type: 'move_workout', from: MON, to: '2026-12-22', always: true }, TODAY)).ok).toBe(true)
     expect(await weekdays()).toEqual([1, 3])
   })
 })

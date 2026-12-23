@@ -10,15 +10,16 @@ import { useNavigate } from 'react-router-dom'
 import { db, type Exercise, type PlanExercise } from '../../../db'
 import { alternativesFor, GENERATOR_VERSION, groupsToRest, weeklyTargets } from '../../../lib/planner'
 import { ownDayNames } from '../../../lib/ownplan'
-import { countsAsCompound, GROUP_LABEL, primaryGroups, sessionMinutes, spacingIssues, volumeOf, WEEKDAY_LONG, WEEKDAY_SHORT } from '../../../lib/volume'
+import { dayMinutes } from '../../../lib/shortweek'
+import { GROUP_LABEL, primaryGroups, spacingIssues, volumeOf, WEEKDAY_LONG, WEEKDAY_SHORT } from '../../../lib/volume'
 import {
-  activePlan,
   addPlanDay,
   addPlanExercise,
   deletePlan,
   movePlanDay,
   movePlanExercise,
   planAnswers,
+  regularPlan,
   removePlanDay,
   removePlanExercise,
   renamePlan,
@@ -28,7 +29,6 @@ import {
   toggleSuperset,
   updatePlanDay,
   updatePlanExercise,
-  type PlanDayFull,
 } from '../../../store/plans'
 import { adoptDraft, discardDraft, draftPlan, isOwnPlan } from '../../../store/ownplan'
 import { count } from '../../../lib/format'
@@ -43,19 +43,10 @@ import { VolumeBars } from './VolumeBars'
 import { PlanAssistant } from './PlanAssistant'
 import { useSetting } from '../../../hooks'
 
-function dayMinutes(day: PlanDayFull, exercises: ReadonlyMap<string, Exercise>): number {
-  return sessionMinutes(
-    day.exercises.map((x) => {
-      const e = exercises.get(x.exerciseId)
-      return { id: x.id, compound: e ? countsAsCompound(e) : true, sets: x.sets, pairWith: x.supersetWith, restSec: x.restSec }
-    }),
-  )
-}
-
 export default function PlanEditor({ draft = false }: { draft?: boolean }) {
   const navigate = useNavigate()
   const toast = useToast()
-  const bundle = useLiveQuery(async () => (await (draft ? draftPlan() : activePlan())) ?? null, [draft])
+  const bundle = useLiveQuery(async () => (await (draft ? draftPlan() : regularPlan())) ?? null, [draft])
   const all = useLiveQuery(() => db.exercises.toArray(), [])
   const exercises = useMemo(() => new Map((all ?? []).map((e) => [e.id, e])), [all])
   const [daySheet, setDaySheet] = useState<string | null>(null)

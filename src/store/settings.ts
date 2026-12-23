@@ -1,4 +1,5 @@
 import { db } from '../db'
+import type { WeekChange } from '../lib/shortweek'
 import type { WeekSlot } from '../lib/weekplan'
 
 /** What the user entered in a weekly review, filed under the Monday of the week reviewed. */
@@ -15,6 +16,12 @@ export interface WeekCheckin {
   plannedWeek: string | null
   slots: WeekSlot[] | null
   savedAt: string
+}
+
+export interface WeekText {
+  key: string
+  text: string
+  quote: string
 }
 
 export interface DeviceCheckResult {
@@ -56,6 +63,10 @@ export interface SettingsMap {
   baseFoodsVersion: number
   /** A week's training plan built ahead: it takes over on `from` (a Monday). */
   scheduledPlan: { planId: string; from: string } | null
+  /** Weeks that differ from the plan (moved, fewer or shorter sessions), by their Monday. */
+  weekChanges: Record<string, WeekChange>
+  /** The weekly summary's text by week; `key` is what it was written from. */
+  weekTexts: Record<string, WeekText>
   /** A plan being put together by hand, not in use yet. */
   planDraft: string | null
   /** Weekly reviews the user filled in, by the Monday of the week reviewed. */
@@ -83,6 +94,8 @@ export const SETTING_DEFAULTS: SettingsMap = {
   aiUsage: null,
   baseFoodsVersion: 0,
   scheduledPlan: null,
+  weekChanges: {},
+  weekTexts: {},
   planDraft: null,
   weekCheckins: {},
 }

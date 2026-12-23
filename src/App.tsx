@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { createHashRouter, Navigate, NavLink, Outlet, RouterProvider, useLocation, useNavigate } from 'react-router-dom'
+import { createHashRouter, Navigate, NavLink, Outlet, RouterProvider, useLocation } from 'react-router-dom'
 import { useBackupDue, useSetting, useToday } from './hooks'
+import { AssistantLayer } from './screens/assistant/AssistantLayer'
 import Onboarding from './screens/onboarding/Onboarding'
 import Today from './screens/Today'
 import AddFood from './screens/food/AddFood'
@@ -22,8 +23,6 @@ import { getSetting, setSetting } from './store/settings'
 import { TabAccount, TabFood, TabHome, TabProgress, TabTrain } from './ui/icons'
 import { cx, Spinner } from './ui/kit'
 import { haptic } from './ui/motion'
-import { Orb } from './ui/Orb'
-import { unlockSpeech } from './ui/speech'
 import { ToastProvider } from './ui/toast'
 
 // Heavier screens load on first use: the barcode decoder, charts and zip handling.
@@ -46,7 +45,6 @@ const CardioForm = lazy(() => import('./screens/train/CardioForm'))
 const PlanEditor = lazy(() => import('./screens/train/plan/PlanEditor'))
 const VoiceLog = lazy(() => import('./screens/food/VoiceLog'))
 const WeekReview = lazy(() => import('./screens/progress/WeekReview'))
-const Assistant = lazy(() => import('./screens/Assistant'))
 
 const TABS = [
   { to: '/today', label: 'Heute', Icon: TabHome },
@@ -59,7 +57,7 @@ const TABS = [
 const TAB_ROOTS: string[] = TABS.map((t) => t.to)
 
 /** Full-screen flows hide the tab bar. */
-const NO_TABS = [/^\/welcome/, /^\/food\/scan/, /^\/train\/session\//, /^\/train\/plan\/(new|own)/, /^\/food\/recipe\//, /^\/train\/cardio\/./, /^\/progress\/photos\/new/, /^\/food\/photo/, /^\/food\/voice/, /^\/progress\/review/, /^\/more\/targets/, /^\/assistant/]
+const NO_TABS = [/^\/welcome/, /^\/food\/scan/, /^\/train\/session\//, /^\/train\/plan\/(new|own)/, /^\/food\/recipe\//, /^\/train\/cardio\/./, /^\/progress\/photos\/new/, /^\/food\/photo/, /^\/food\/voice/, /^\/progress\/review/, /^\/more\/targets/]
 
 /**
  * Symbols only, on a bar of Liquid Glass: the page shows through, and a soft lens
@@ -107,26 +105,6 @@ function TabBar() {
   )
 }
 
-/** The assistant's glowing dot, floating above the tab bar; not on Account, where it would cover the settings. */
-function AssistantButton() {
-  const navigate = useNavigate()
-  return (
-    <button
-      type="button"
-      aria-label="Assistent"
-      onClick={() => {
-        haptic()
-        // iOS lets the page speak later only if speaking began inside a tap: this one.
-        unlockSpeech()
-        navigate('/assistant')
-      }}
-      className="press orb-halo animate-pop fixed right-5 z-30 rounded-full bottom-[calc(max(env(safe-area-inset-bottom),0.75rem)+5rem)]"
-    >
-      <Orb size={56} />
-    </button>
-  )
-}
-
 function Splash() {
   return (
     <div className="flex min-h-dvh items-center justify-center text-ink-2">
@@ -137,7 +115,7 @@ function Splash() {
 
 function Root() {
   const onboardingDone = useSetting('onboardingDone')
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
 
   useEffect(() => {
     void (async () => {
@@ -166,8 +144,8 @@ function Root() {
   if (onboardingDone === undefined) return <Splash />
   const onWelcome = pathname.startsWith('/welcome')
   if (!onboardingDone && !onWelcome) return <Navigate to="/welcome" replace />
-  // The preview build keeps the welcome screens reachable (Account → Onboarding ansehen).
-  if (onboardingDone && onWelcome && import.meta.env.VITE_DEMO !== '1') return <Navigate to="/today" replace />
+  // Account → Onboarding shows the welcome screens again, without saving anything.
+  if (onboardingDone && onWelcome && !new URLSearchParams(search).has('preview')) return <Navigate to="/today" replace />
   const showTabs = onboardingDone && !NO_TABS.some((r) => r.test(pathname))
   return (
     <>
@@ -178,7 +156,8 @@ function Root() {
         </div>
       </Suspense>
       {showTabs && <TabBar />}
-      {showTabs && pathname !== '/more' && TAB_ROOTS.includes(pathname) && <AssistantButton />}
+      {/* not on Account, where it would cover the settings */}
+      <AssistantLayer button={showTabs && pathname !== '/more' && TAB_ROOTS.includes(pathname)} />
     </>
   )
 }
@@ -225,7 +204,6 @@ const router = createHashRouter([
       { path: 'more/device-check', element: <DeviceCheck /> },
       { path: 'more/about', element: <About /> },
       { path: 'more/ai', element: <AiSettings /> },
-      { path: 'assistant', element: <Assistant /> },
       { path: '*', element: <Navigate to="/today" replace /> },
     ],
   },

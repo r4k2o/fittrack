@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adjustTargets, calculateTargets, katchMcArdle, mifflinStJeor, type TargetInputs } from './nutrition'
+import { activityFor, adjustTargets, calculateTargets, katchMcArdle, mifflinStJeor, type TargetInputs } from './nutrition'
 
 const man: TargetInputs = {
   sex: 'male',
@@ -116,5 +116,16 @@ describe('setting one value by hand', () => {
     expect(i.kcalOverride).toBeUndefined()
     expect(i.fatPerKg).toBeUndefined()
     expect(calculateTargets(i).setByYou).toEqual({ goalAdjustPct: false, proteinPerKg: true, fatPerKg: false, kcal: false })
+  })
+})
+
+describe('activity from everyday life and training', () => {
+  it('adds the training to the day', () => {
+    expect(activityFor(0, 0)).toBe(1.2)
+    expect(activityFor(0, 3)).toBe(1.375)
+    expect(activityFor(0, 5)).toBe(1.55)
+    expect(activityFor(1, 3)).toBe(1.55)
+    expect(activityFor(2, 0)).toBe(1.55)
+    expect(activityFor(2, 6)).toBe(1.9)
   })
 })

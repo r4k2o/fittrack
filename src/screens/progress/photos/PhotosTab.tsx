@@ -3,29 +3,15 @@
 
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router-dom'
-import type { Photo } from '../../../db'
-import { useObjectUrl, useToday } from '../../../hooks'
-import { formatDayShort, isoWeek, localDay } from '../../../lib/dates'
+import { useToday } from '../../../hooks'
+import { isoWeek } from '../../../lib/dates'
 import { fmt1 } from '../../../lib/format'
-import { listPhotos, POSE_LABEL, POSES } from '../../../store/photos'
-import { IconCamera, IconLock, IconPlus, IconStar } from '../../../ui/icons'
+import { listPhotos, POSE_LABEL, POSES, type Pose } from '../../../store/photos'
+import { IconCamera, IconLock } from '../../../ui/icons'
 import { Button } from '../../../ui/kit'
+import { PhotoCell, photoOf } from './PhotoCell'
 
 const TIPS = ['Morgens vor dem Frühstück', 'Gleicher Ort, gleiches Licht', 'iPhone auf Brusthöhe, 2,5 m entfernt', 'Locker stehen, gleiche Kleidung']
-
-function Thumb({ photo, onOpen }: { photo: Photo; onOpen: () => void }) {
-  const url = useObjectUrl(photo.thumbnail)
-  return (
-    <button type="button" onClick={onOpen} className="press relative block aspect-[3/4] w-full overflow-hidden rounded-2xl bg-fill" aria-label={`${POSE_LABEL[photo.pose]}, ${formatDayShort(localDay(new Date(photo.takenAt)))}`}>
-      {url && <img src={url} alt="" className="size-full object-cover" />}
-      {photo.starred && (
-        <span className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full bg-black/45 text-amber-300">
-          <IconStar size={14} fill="currentColor" />
-        </span>
-      )}
-    </button>
-  )
-}
 
 export default function PhotosTab() {
   const navigate = useNavigate()
@@ -33,7 +19,7 @@ export default function PhotosTab() {
   const photos = useLiveQuery(() => listPhotos(), [])
   const thisWeek = isoWeek(today)
   const weeks = [...new Set([thisWeek, ...(photos ?? []).map((p) => p.isoWeek)])].sort().reverse()
-  const cell = (week: string, pose: Photo['pose']) => (photos ?? []).filter((p) => p.isoWeek === week && p.pose === pose).sort((a, b) => Number(b.starred) - Number(a.starred) || b.takenAt.localeCompare(a.takenAt))[0]
+  const cell = (week: string, pose: Pose) => photoOf(photos ?? [], week, pose)
 
   return (
     <>
@@ -64,18 +50,8 @@ export default function PhotosTab() {
                 </div>
                 {POSES.map((p) => {
                   const ph = cell(w, p)
-                  return ph ? (
-                    <Thumb key={p} photo={ph} onOpen={() => navigate(`/progress/photos/${ph.id}`)} />
-                  ) : w === thisWeek ? (
-                    <button
-                      key={p}
-                      type="button"
-                      aria-label={`Foto ${POSE_LABEL[p]} machen`}
-                      onClick={() => navigate(`/progress/photos/new?pose=${p}`)}
-                      className="press flex aspect-[3/4] items-center justify-center rounded-2xl border-2 border-dashed border-line text-ink-3"
-                    >
-                      <IconPlus size={22} />
-                    </button>
+                  return ph || w === thisWeek ? (
+                    <PhotoCell key={p} photo={ph} pose={p} />
                   ) : (
                     <span key={p} className="aspect-[3/4] rounded-2xl bg-fill" />
                   )

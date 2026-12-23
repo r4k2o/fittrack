@@ -1,428 +1,442 @@
-// Onboarding, seven short screens: install and welcome, about you, goal and activity,
-// targets, training questions (skippable), plan preview and optional extras.
-// One decision per screen, progress dots, back everywhere, no account, no email,
-// no "calculating" interstitials.
+// Onboarding in about a minute: a welcome, one question per page with a sensible answer
+// already chosen, and at the end what it was for: the calorie target and the first
+// workout. It asks only what those two need; details have their place under Account, and
+// camera or microphone are asked for when they are first used. Nothing is saved before the
+// last tap. Opened from Account it is a preview that saves nothing at all.
 
-import { useState, type CSSProperties } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { adoptPlan } from '../../store/plans'
-import { PlanPreview } from '../train/plan/PlanPreview'
-import { PlanQuestions } from '../train/plan/PlanQuestions'
-import { usePlanDraft } from '../train/plan/usePlanDraft'
-import type { GoalType, Sex } from '../../db'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import type { Experience, GoalType, Sex } from '../../db'
 import { isIos, isStandalone } from '../../hooks'
 import { DISCLAIMER } from '../../lib/copy'
-import { ageOn, localDay } from '../../lib/dates'
-import { ACTIVITY_LEVELS, GOALS, type TargetInputs } from '../../lib/nutrition'
-import { validateAbout, type AboutDraft } from '../../lib/validate'
+import { addDays, localDay, relativeDay, weekStart } from '../../lib/dates'
+import { fmt1, fmtInt } from '../../lib/format'
+import { activityFor, calculateTargets, EVERYDAY } from '../../lib/nutrition'
+import { EQUIPMENT_CHOICES, EXPERIENCE_OPTIONS, generatePlan, MINUTES_OPTIONS, type EquipmentChoice } from '../../lib/planner'
+import { WEEKDAY_LONG, WEEKDAY_SHORT } from '../../lib/volume'
+import { applyRestore, readBackup } from '../../store/backup'
+import { adoptPlan, libraryExercises } from '../../store/plans'
 import { buildInputs, completeOnboarding, saveProfileAndTargets, type AboutYou } from '../../store/profile'
-import { IconCamera, IconChevronDown, IconChevronLeft, IconFood, IconPhone, IconPlus, IconRepeat, IconScale, IconShare, IconShield, IconTrain, IconTrendDown, IconTrendFlat, IconTrendUp } from '../../ui/icons'
-import { Button, CheckMark, cx, Dots, Field, Group, IconButton, IconTile, ListRow, Notice, NumberInput, Segmented, Spinner, TextInput } from '../../ui/kit'
+import { IconChevronLeft, IconFood, IconTrain, IconTrendDown, IconTrendFlat, IconTrendUp, IconX } from '../../ui/icons'
+import { AnimatedNumber, Button, CardTitle, CheckMark, cx, IconButton, Notice, Sheet, Spinner, StickyFooter } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
-import { TargetsEditor } from '../shared/TargetsEditor'
+import { useToast } from '../../ui/toast'
+import { Wheel, WheelFrame } from '../../ui/Wheel'
+import { ExerciseIcon } from '../shared/ExerciseIcon'
+import { InstallCard } from './InstallCard'
 
-type Overrides = Pick<TargetInputs, 'goalAdjustPct' | 'proteinPerKg' | 'fatPerKg' | 'kcalOverride' | 'useLeanMass'>
+const PAGES = ['goal', 'sex', 'year', 'height', 'weight', 'everyday', 'days', 'place', 'time', 'experience', 'result'] as const
+type Page = (typeof PAGES)[number]
+/** The questions about training; without them there is no plan yet, and the rest works. */
+const TRAINING: readonly Page[] = ['days', 'place', 'time', 'experience']
 
-function InstallCard() {
-  const steps = [
-    {
-      icon: <IconShare size={18} />,
-      text: (
-        <>
-          In Safari unten auf <b>Teilen</b> tippen.
-        </>
-      ),
-    },
-    {
-      icon: <IconPlus size={18} />,
-      text: (
-        <>
-          <b>Zum Home-Bildschirm</b> wählen. Ab iOS 26 „Als Web-App öffnen“ eingeschaltet lassen.
-        </>
-      ),
-    },
-    { icon: <IconPhone size={18} />, text: <>Balance über das neue Symbol öffnen und dort starten.</> },
-  ]
+const GOAL_OPTIONS: { value: GoalType; label: string; detail: string; icon: typeof IconTrendUp }[] = [
+  { value: 'bulk', label: 'Muskeln aufbauen', detail: 'Langsam zunehmen, möglichst wenig Fett', icon: IconTrendUp },
+  { value: 'cut', label: 'Abnehmen', detail: 'Fett verlieren und Muskeln behalten', icon: IconTrendDown },
+  { value: 'maintain', label: 'Gewicht halten', detail: 'Fit bleiben und stärker werden', icon: IconTrendFlat },
+]
+const PLACES: EquipmentChoice[] = ['full', 'machines', 'barbell', 'dumbbell', 'bodyweight']
+
+/** Where the wheels start; the first turn replaces it. */
+const TYPICAL: Record<Sex, { heightCm: number; weightKg: number }> = { male: { heightCm: 180, weightKg: 80 }, female: { heightCm: 167, weightKg: 65 } }
+
+const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
+const HEIGHTS = range(130, 220)
+const KILOS = range(35, 220)
+const TENTHS = range(0, 9)
+
+function Question({ title, why, children }: { title: string; why?: string; children: ReactNode }) {
   return (
-    <div className="relative flex min-h-dvh flex-col justify-center px-5 pb-10 pt-[env(safe-area-inset-top)]">
-      <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" className="mx-auto size-20 rounded-2xl shadow-float" />
-      <h1 className="mt-6 text-center text-title">Balance installieren</h1>
-      <p className="mt-2 text-center text-base text-ink-2">Sie läuft vom Home-Bildschirm wie jede andere App.</p>
-      <div className="card mx-auto mt-8 w-full max-w-sm space-y-4 p-5">
-        {steps.map((s, i) => (
-          <div key={i} className="flex items-start gap-3">
-            <IconTile tone="brand">
-              {s.icon}
-            </IconTile>
-            <p className="pt-2.5 text-subhead leading-snug">{s.text}</p>
-          </div>
-        ))}
-      </div>
-      <p className="mx-auto mt-5 max-w-sm text-center text-subhead text-ink-2">Deine Daten liegen in der installierten App, die ihren eigenen Speicher hat, getrennt von Safari.</p>
+    <section className="animate-rise pt-3">
+      <h1 className="text-title">{title}</h1>
+      {why && <p className="mt-1.5 text-base text-ink-2">{why}</p>}
+      <div className="mt-7">{children}</div>
+    </section>
+  )
+}
+
+function Options<T extends string | number>({ label, value, options, onChange }: { label: string; value: T | null; options: readonly { value: T; label: string; detail?: string; icon?: typeof IconTrendUp }[]; onChange: (v: T) => void }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="space-y-2.5">
+      {options.map((o) => {
+        const on = o.value === value
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => {
+              haptic()
+              onChange(o.value)
+            }}
+            className={cx('card press flex min-h-[68px] w-full items-center gap-4 px-5 py-3.5 text-left transition-shadow', on && 'ring-2 ring-ink')}
+          >
+            {o.icon && <o.icon size={24} className="shrink-0" />}
+            <span className="min-w-0 flex-1">
+              <span className="block text-headline">{o.label}</span>
+              {o.detail && <span className="block text-subhead text-ink-2">{o.detail}</span>}
+            </span>
+            <CheckMark on={on} />
+          </button>
+        )
+      })}
     </div>
   )
 }
 
-const FEATURES = [
-  { icon: <IconFood size={18} />, tone: 'food' as const, title: 'Essen und Kalorien festhalten' },
-  { icon: <IconTrain size={18} />, tone: 'train' as const, title: 'Training planen und Sätze loggen' },
-  { icon: <IconScale size={18} />, tone: 'body' as const, title: 'Gewicht und Fortschritt verfolgen' },
-]
+function Welcome({ preview, onStart }: { preview: boolean; onStart: () => void }) {
+  const toast = useToast()
+  const file = useRef<HTMLInputElement>(null)
+  const [notice, setNotice] = useState(false)
+  const [busy, setBusy] = useState(false)
 
-const GOAL_ICON: Record<GoalType, { icon: typeof IconTrendUp; tone: 'train' | 'body' | 'food' }> = {
-  bulk: { icon: IconTrendUp, tone: 'train' },
-  maintain: { icon: IconTrendFlat, tone: 'body' },
-  cut: { icon: IconTrendDown, tone: 'food' },
-}
+  /** A new phone or a freshly added icon: everything comes back from the file, without questions. */
+  const restore = async (f: File | undefined) => {
+    if (!f) return
+    setBusy(true)
+    try {
+      const r = await readBackup(f)
+      if (!r.ok) return toast({ message: r.errors[0] })
+      await applyRestore(r.content, 'replace')
+    } catch (e) {
+      toast({ message: `Das Backup ließ sich nicht laden: ${(e as Error).message}` })
+    } finally {
+      setBusy(false)
+    }
+  }
 
-function Intensity({ level }: { level: number }) {
   return (
-    <span className="flex h-5 items-end gap-[3px]" aria-hidden>
-      {[1, 2, 3, 4, 5].map((i) => (
-        <span key={i} className={cx('w-1.5 rounded-full', i <= level ? 'bg-ink' : 'bg-fill-strong')} style={{ height: 4 + i * 3 }} />
-      ))}
-    </span>
+    <div className="grad-card grad-violet !fixed inset-0 z-10 flex flex-col !rounded-none px-6 pb-[max(env(safe-area-inset-bottom),1.25rem)] pt-[env(safe-area-inset-top)]">
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center text-center">
+        <span aria-hidden className="welcome-dot size-28 rounded-full bg-white" />
+        <h1 style={{ fontFamily: "'Unbounded', var(--font-sans)" }} className="mt-12 text-title uppercase leading-none">
+          Balance
+        </h1>
+        <p className="mt-4 max-w-xs text-base text-white/90">Consistency is not based on your willpower, it is based on your system. This app gives you exactly that system.</p>
+      </div>
+      <div className="mx-auto w-full max-w-xl text-center">
+        <button type="button" disabled={busy} onClick={onStart} className="btn-on-color press min-h-[52px] w-full rounded-full text-headline">
+          Los geht's
+        </button>
+        <button type="button" disabled={busy} onClick={() => (preview ? toast({ message: 'In der Vorschau wird nichts geladen.' }) : file.current?.click())} className="press mt-1 min-h-11 rounded-full px-4 text-subhead font-semibold">
+          {busy ? 'Backup wird geladen …' : 'Ich habe ein Backup'}
+        </button>
+        <input ref={file} type="file" accept=".zip,application/zip" className="hidden" onChange={(e) => void restore(e.target.files?.[0])} />
+        <p className="mx-auto mt-1 max-w-sm text-footnote text-white/80">
+          Mit dem Start bestätigst du, dass du mindestens 18 bist und den{' '}
+          <button type="button" onClick={() => setNotice(true)} className="font-semibold text-white underline underline-offset-2">
+            Gesundheitshinweis
+          </button>{' '}
+          gelesen hast.
+        </p>
+      </div>
+      <Sheet open={notice} onClose={() => setNotice(false)} title="Gesundheitshinweis">
+        <p className="pb-2 text-left text-base text-ink-2">{DISCLAIMER}</p>
+      </Sheet>
+    </div>
   )
 }
 
-const STEPS = 7
-
 export default function Onboarding() {
   const navigate = useNavigate()
-  const draft = usePlanDraft()
-  const [step, setStep] = useState(0)
-  const [planSaved, setPlanSaved] = useState(false)
-  const [adult, setAdult] = useState(false)
-  const [about, setAbout] = useState<AboutDraft>({ sex: null, birthDate: '', heightCm: null, weightKg: null, bodyFatPct: null })
+  const preview = useSearchParams()[0].has('preview')
+  const library = useLiveQuery(() => libraryExercises(), [])
+  const today = localDay()
+  const thisYear = Number(today.slice(0, 4))
+
+  const [step, setStep] = useState(-1)
   const [goal, setGoal] = useState<GoalType>('bulk')
-  const [activity, setActivity] = useState(1.55)
-  const [overrides, setOverrides] = useState<Overrides>({ useLeanMass: false })
-  const [showErrors, setShowErrors] = useState(false)
+  const [sex, setSex] = useState<Sex | null>(null)
+  const [year, setYear] = useState(thisYear - 30)
+  const [height, setHeight] = useState<number | null>(null)
+  const [weight, setWeight] = useState<number | null>(null)
+  const [everyday, setEveryday] = useState(0)
+  const [withPlan, setWithPlan] = useState(true)
+  const [weekdays, setWeekdays] = useState([0, 2, 4])
+  const [place, setPlace] = useState<EquipmentChoice>('full')
+  const [minutes, setMinutes] = useState(60)
+  const [experience, setExperience] = useState<Experience>('beginner')
   const [saving, setSaving] = useState(false)
-  const [noticeOpen, setNoticeOpen] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  if (isIos() && !isStandalone()) return <InstallCard />
+  const typical = TYPICAL[sex ?? 'male']
+  // Only the year is asked: a few months change the calories by two or three a day.
+  const about: AboutYou = { sex: sex ?? 'male', birthDate: `${year}-07-01`, heightCm: height ?? typical.heightCm, weightKg: weight ?? typical.weightKg, bodyFatPct: null }
+  const activity = activityFor(everyday, withPlan ? weekdays.length : 0)
+  const usual = buildInputs(about, activity, goal)
+  // Someone who sits all day gets a gentler diet, so nobody starts below the resting need.
+  const inputs = goal === 'cut' && calculateTargets(usual).kcal < calculateTargets(usual).restingKcal ? { ...usual, goalAdjustPct: -15 } : usual
+  const targets = calculateTargets(inputs)
 
-  const check = validateAbout(about)
-  const aboutYou: AboutYou | null = check.ok
-    ? { sex: about.sex as Sex, birthDate: about.birthDate, heightCm: about.heightCm as number, weightKg: about.weightKg as number, bodyFatPct: about.bodyFatPct }
-    : null
-  const inputs = aboutYou ? buildInputs(aboutYou, activity, goal, overrides) : null
+  const page = PAGES[step]
+  const plan = useMemo(
+    () =>
+      page === 'result' && withPlan && library?.length
+        ? generatePlan({ daysPerWeek: weekdays.length, weekdays, minutes, experience, equipment: place, injuries: [], goal: goal === 'cut' ? 'cut' : 'muscle', priority: [] }, library)
+        : null,
+    [page, withPlan, library, weekdays, minutes, experience, place, goal],
+  )
 
-  const next = () => {
-    if (step === 1 && !check.ok) {
-      setShowErrors(true)
-      return
-    }
-    haptic()
-    setStep(step + 1)
-    window.scrollTo(0, 0)
-  }
+  if (isIos() && !isStandalone() && !preview) return <InstallCard />
 
   const go = (n: number) => {
     haptic()
     setStep(n)
     window.scrollTo(0, 0)
   }
+  const back = () => go(page === 'result' && !withPlan ? PAGES.indexOf('days') : step - 1)
+  const close = () => navigate('/more', { replace: true })
 
-  /** Saves the targets, then moves on to the training questions with the goal carried over. */
-  const saveTargets = async () => {
-    if (!aboutYou || !inputs) return
+  if (step < 0)
+    return (
+      <>
+        <Welcome preview={preview} onStart={() => go(0)} />
+        {preview && (
+          <IconButton label="Vorschau schließen" onClick={close} className="glass-on-color !fixed right-4 top-[calc(env(safe-area-inset-top)+0.75rem)] z-20 !text-white">
+            <IconX />
+          </IconButton>
+        )}
+      </>
+    )
+
+  const finish = async () => {
+    if (preview) return close()
     setSaving(true)
-    await saveProfileAndTargets(aboutYou, inputs)
-    setSaving(false)
-    if (draft.answers && !planSaved) draft.setAnswers({ ...draft.answers, goal: goal === 'cut' ? 'cut' : draft.answers.goal === 'cut' ? 'muscle' : draft.answers.goal })
-    go(4)
+    setError(null)
+    try {
+      await saveProfileAndTargets(about, inputs)
+      if (plan) await adoptPlan(plan)
+      haptic('success')
+      // the app shell leaves the welcome flow once this is stored
+      await completeOnboarding(new Date().toISOString())
+    } catch (e) {
+      setSaving(false)
+      setError(`Das Speichern hat nicht geklappt: ${(e as Error).message}`)
+    }
   }
 
-  const adoptDraft = async () => {
-    if (!draft.plan) return
-    setSaving(true)
-    await adoptPlan(draft.plan)
-    setSaving(false)
-    setPlanSaved(true)
-    go(6)
-  }
-
-  /** Finishes onboarding; the app shell then leaves the welcome flow (or `to` takes over). */
-  const finish = async (to?: string) => {
-    setSaving(true)
-    haptic('success')
-    await completeOnboarding(new Date().toISOString())
-    if (to) navigate(to)
-  }
-
-  const footer = (
-    <div className="fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(env(safe-area-inset-bottom),1rem)] pt-10" style={{ background: 'linear-gradient(to top, var(--page) 58%, transparent)' }}>
-      <div className="mx-auto max-w-xl">
-        {step === 0 && (
-          <Button block size="lg" disabled={!adult} onClick={next}>
-            Los geht's
-          </Button>
-        )}
-        {(step === 1 || step === 2) && (
-          <Button block size="lg" onClick={next}>
-            Weiter
-          </Button>
-        )}
-        {step === 3 && (
-          <Button block size="lg" disabled={saving} onClick={() => void saveTargets()}>
-            Ziele speichern
-          </Button>
-        )}
-        {step === 4 && (
-          <div className="flex gap-2">
-            <Button size="lg" variant="secondary" onClick={() => go(6)}>
-              Später
-            </Button>
-            <Button
-              size="lg"
-              className="flex-1"
-              disabled={!draft.plan}
-              onClick={() => {
-                draft.resetVariant()
-                go(5)
-              }}
-            >
-              Plan erstellen
-            </Button>
-          </div>
-        )}
-        {step === 5 && (
-          <div className="flex gap-2">
-            <Button size="lg" variant="secondary" aria-label="Mit anderen Übungen neu erstellen" onClick={() => draft.regenerate()}>
-              <IconRepeat size={20} />
-            </Button>
-            <Button size="lg" className="flex-1" disabled={saving || !draft.plan} onClick={() => void adoptDraft()}>
-              Plan übernehmen
-            </Button>
-          </div>
-        )}
-        {step === 6 && (
-          <Button block size="lg" disabled={saving} onClick={() => void finish()}>
-            Fertig
-          </Button>
-        )}
-      </div>
-    </div>
-  )
+  const monday = weekStart(today)
+  const first = plan?.days
+    .map((d) => {
+      const day = addDays(monday, d.weekday)
+      return { day: day < today ? addDays(day, 7) : day, plan: d }
+    })
+    .sort((a, b) => a.day.localeCompare(b.day))[0]
+  const byId = new Map(library?.map((e) => [e.id, e]))
+  const kgPerWeek = ((targets.kcal - targets.maintenanceKcal) * 7) / 7700
 
   return (
     <div className="relative mx-auto min-h-dvh max-w-xl px-4 pb-32 pt-[env(safe-area-inset-top)]">
-      <div className="flex min-h-14 items-center">
-        {step > 0 || import.meta.env.VITE_DEMO === '1' ? (
-          <IconButton label="Zurück" onClick={() => (step > 0 ? setStep(step - 1) : navigate('/more'))}>
-            <IconChevronLeft />
+      <div className="flex min-h-14 items-center gap-2">
+        <IconButton label="Zurück" onClick={back}>
+          <IconChevronLeft />
+        </IconButton>
+        <div role="progressbar" aria-label="Fortschritt" aria-valuemin={1} aria-valuemax={PAGES.length} aria-valuenow={step + 1} className="h-1.5 flex-1 overflow-hidden rounded-full bg-fill-strong">
+          <div className="h-full rounded-full bg-ink transition-[width] duration-500 ease-[var(--ease-out)]" style={{ width: `${((step + 1) / PAGES.length) * 100}%` }} />
+        </div>
+        {preview ? (
+          <IconButton label="Vorschau schließen" onClick={close}>
+            <IconX />
           </IconButton>
         ) : (
           <span className="size-11" />
         )}
-        <div className="flex-1">
-          <Dots count={STEPS} active={step} />
-        </div>
-        <span className="size-11" />
       </div>
 
-      {step === 0 && (
-        <section className="pt-4">
-          <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" className="animate-pop mx-auto size-[72px] rounded-2xl shadow-float" />
-          <h1 style={{ fontFamily: "'Unbounded', var(--font-sans)" }} className="mt-6 text-center text-title uppercase leading-none">Balance</h1>
-          <p className="mt-3 text-center text-title3 leading-snug text-ink-2">Consistency is not based on your willpower, it is based on your system. This app gives you exactly that system.</p>
-
-          <div className="mx-auto mt-8 w-fit space-y-3.5">
-            {FEATURES.map((f, i) => (
-              <div key={f.title} className="animate-rise flex items-center gap-3.5" style={{ '--i': i + 1 } as CSSProperties}>
-                <IconTile tone={f.tone}>
-                  {f.icon}
-                </IconTile>
-                <p className="text-headline">{f.title}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="card mt-8 p-4">
-            <button type="button" className="flex w-full items-center justify-between text-left" onClick={() => setNoticeOpen(!noticeOpen)} aria-expanded={noticeOpen}>
-              <span className="text-subhead font-semibold">Gesundheitshinweis</span>
-              <IconChevronDown size={18} className={cx('text-ink-2 transition-transform duration-300', noticeOpen && 'rotate-180')} />
-            </button>
-            <p className={cx('mt-2 text-subhead leading-relaxed text-ink-2', !noticeOpen && 'line-clamp-3')}>{DISCLAIMER}</p>
-          </div>
-
-          <label className="card press mt-3 flex min-h-[60px] cursor-pointer items-center gap-3 px-4">
-            <input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} className="peer sr-only" />
-            <CheckMark on={adult} />
-            <span className="text-subhead">Ich bin mindestens 18 und habe den Hinweis gelesen</span>
-          </label>
-        </section>
+      {page === 'goal' && (
+        <Question title="Was ist dein Ziel?">
+          <Options label="Ziel" value={goal} options={GOAL_OPTIONS} onChange={setGoal} />
+        </Question>
       )}
 
-      {step === 1 && (
-        <section className="space-y-5 pt-2">
-          <div>
-            <h1 className="text-title">Über dich</h1>
-            <p className="mt-1.5 text-base text-ink-2">Daraus berechnet die App deinen Kalorienbedarf.</p>
-          </div>
-          <div className="card space-y-5 p-4">
-            <Field group label="Geschlecht" error={showErrors && check.errors.sex}>
-              <Segmented
-                value={about.sex ?? ('' as Sex)}
-                options={[
-                  { value: 'male' as Sex, label: 'Männlich' },
-                  { value: 'female' as Sex, label: 'Weiblich' },
-                ]}
-                onChange={(sex) => setAbout({ ...about, sex })}
-              />
-            </Field>
-            <Field label="Geburtsdatum" error={showErrors && check.errors.birthDate}>
-              <TextInput type="date" value={about.birthDate} max={localDay()} onChange={(e) => setAbout({ ...about, birthDate: e.target.value })} />
-            </Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Größe" error={showErrors && check.errors.heightCm}>
-                <NumberInput value={about.heightCm} unit="cm" ariaLabel="Größe" onChange={(heightCm) => setAbout({ ...about, heightCm })} />
-              </Field>
-              <Field label="Gewicht" error={showErrors && check.errors.weightKg}>
-                <NumberInput value={about.weightKg} unit="kg" ariaLabel="Gewicht" onChange={(weightKg) => setAbout({ ...about, weightKg })} />
-              </Field>
-            </div>
-            <Field label="Körperfett (optional)" error={showErrors && check.errors.bodyFatPct}>
-              <NumberInput value={about.bodyFatPct} unit="%" ariaLabel="Körperfett" onChange={(bodyFatPct) => setAbout({ ...about, bodyFatPct })} />
-            </Field>
-          </div>
-          {about.birthDate && ageOn(about.birthDate, localDay()) < 18 && (
-            <Notice tone="warn">Unter 18 setzt die App kein Defizit. Bitte sprich mit einer Ärztin, einem Arzt oder einer Ernährungsfachkraft, bevor du deine Ernährung umstellst.</Notice>
-          )}
-        </section>
+      {page === 'sex' && (
+        <Question title="Dein Geschlecht?" why="Davon hängt ab, wie viel Energie dein Körper braucht.">
+          <Options
+            label="Geschlecht"
+            value={sex}
+            options={[
+              { value: 'male' as Sex, label: 'Männlich' },
+              { value: 'female' as Sex, label: 'Weiblich' },
+            ]}
+            onChange={(v) => {
+              setSex(v)
+              setStep(step + 1)
+            }}
+          />
+        </Question>
       )}
 
-      {step === 2 && (
-        <section className="space-y-6 pt-2">
-          <div>
-            <h1 className="text-title">Dein Ziel</h1>
-            <p className="mt-1.5 text-base text-ink-2">Jederzeit unter Account änderbar.</p>
-          </div>
-          <div className="space-y-2.5" role="radiogroup" aria-label="Ziel">
-            {(Object.keys(GOALS) as GoalType[]).map((g) => {
-              const { icon: Icon, tone } = GOAL_ICON[g]
-              const sel = goal === g
-              return (
-                <button
-                  key={g}
-                  type="button"
-                  role="radio"
-                  aria-checked={sel}
-                  onClick={() => {
-                    haptic()
-                    setGoal(g)
-                    setOverrides({ ...overrides, goalAdjustPct: undefined })
-                  }}
-                  className={cx('card press flex w-full items-center gap-4 p-4 text-left transition-shadow', sel && 'ring-2 ring-ink')}
-                >
-                  <IconTile tone={tone}>
-                    <Icon size={24} />
-                  </IconTile>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-title3">{GOALS[g].label}</span>
-                    <span className="block text-subhead text-ink-2">{GOALS[g].blurb}</span>
-                  </span>
-                  <CheckMark on={sel} />
-                </button>
-              )
-            })}
-          </div>
-          <div>
-            <h2 className="px-1 text-title3">Wie aktiv bist du?</h2>
-            <p className="mb-2.5 px-1 text-subhead text-ink-2">Training eingerechnet.</p>
-            <div className="card divide-y divide-line overflow-hidden" role="radiogroup" aria-label="Aktivität">
-              {ACTIVITY_LEVELS.map((l, i) => {
-                const sel = activity === l.factor
+      {page === 'year' && (
+        <Question title="In welchem Jahr bist du geboren?">
+          <WheelFrame>
+            <Wheel label="Geburtsjahr" values={range(thisYear - 90, thisYear - 18)} value={year} onChange={setYear} className="w-40" />
+          </WheelFrame>
+        </Question>
+      )}
+
+      {page === 'height' && (
+        <Question title="Wie groß bist du?">
+          <WheelFrame unit="cm">
+            <Wheel label="Größe in Zentimetern" values={HEIGHTS} value={about.heightCm} onChange={setHeight} className="w-28" />
+          </WheelFrame>
+        </Question>
+      )}
+
+      {page === 'weight' && (
+        <Question title="Wie viel wiegst du?" why="Ungefähr reicht. Du kannst dich später wiegen.">
+          <WheelFrame unit="kg">
+            <Wheel label="Kilogramm" values={KILOS} value={Math.floor(about.weightKg)} onChange={(kg) => setWeight(kg + (Math.round(about.weightKg * 10) % 10) / 10)} className="w-20" />
+            <span className="text-title">,</span>
+            <Wheel label="Zehntel" values={TENTHS} value={Math.round(about.weightKg * 10) % 10} onChange={(n) => setWeight(Math.floor(about.weightKg) + n / 10)} className="w-14" />
+          </WheelFrame>
+        </Question>
+      )}
+
+      {page === 'everyday' && (
+        <Question title="Wie sieht dein Alltag aus?" why="Ohne Training, das kommt extra dazu.">
+          <Options label="Alltag" value={everyday} options={EVERYDAY} onChange={setEveryday} />
+        </Question>
+      )}
+
+      {page === 'days' && (
+        <Question title="Wann willst du trainieren?" why="Am besten mit einem Tag Pause dazwischen.">
+          <div className="card px-4 py-6">
+            <div role="group" aria-label="Trainingstage" className="flex justify-between gap-1">
+              {WEEKDAY_SHORT.map((label, d) => {
+                const on = weekdays.includes(d)
                 return (
                   <button
-                    key={l.factor}
+                    key={label}
                     type="button"
-                    role="radio"
-                    aria-checked={sel}
+                    aria-label={WEEKDAY_LONG[d]}
+                    aria-pressed={on}
                     onClick={() => {
+                      const next = on ? weekdays.filter((x) => x !== d) : [...weekdays, d].sort((a, b) => a - b)
+                      if (next.length < 2 || next.length > 6) return
                       haptic()
-                      setActivity(l.factor)
+                      setWeekdays(next)
                     }}
-                    className={cx('flex min-h-16 w-full items-center gap-3.5 px-4 py-3 text-left transition-colors', 'active:bg-fill')}
+                    className={cx('press flex aspect-square w-full max-w-12 items-center justify-center rounded-full text-subhead font-semibold transition-colors', on ? 'text-white [background:var(--violet-base)]' : 'bg-fill text-ink-2')}
                   >
-                    <Intensity level={i + 1} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-headline">{l.label}</span>
-                      <span className="block text-subhead text-ink-2">{l.detail}</span>
-                    </span>
-                    <CheckMark on={sel} />
+                    {label}
                   </button>
                 )
               })}
             </div>
+            <p aria-live="polite" className="mt-5 text-center text-headline">
+              {weekdays.length} Tage pro Woche
+            </p>
           </div>
-        </section>
+        </Question>
       )}
 
-      {step === 3 && inputs && (
-        <section className="space-y-4 pt-2">
-          <div>
-            <h1 className="text-title">Deine Ziele</h1>
-            <p className="mt-1.5 text-base text-ink-2">Jederzeit änderbar.</p>
-          </div>
-          <TargetsEditor
-            inputs={inputs}
-            onChange={(i) => {
-              setActivity(i.activityFactor)
-              setOverrides({ goalAdjustPct: i.goalAdjustPct, proteinPerKg: i.proteinPerKg, fatPerKg: i.fatPerKg, kcalOverride: i.kcalOverride, useLeanMass: i.useLeanMass })
-            }}
-          />
-        </section>
+      {page === 'place' && (
+        <Question title="Wo trainierst du?">
+          <Options label="Ort" value={place} options={PLACES.map((k) => ({ value: k, label: EQUIPMENT_CHOICES[k].label, detail: EQUIPMENT_CHOICES[k].hint }))} onChange={setPlace} />
+        </Question>
       )}
 
-      {step === 4 && (
-        <section className="space-y-4 pt-2">
-          <div>
-            <h1 className="text-title">Dein Training</h1>
-            <p className="mt-1.5 text-base text-ink-2">Ein paar Fragen, dann steht deine Trainingswoche. Du kannst das auch später unter Training machen.</p>
-          </div>
-          {draft.answers ? (
-            <PlanQuestions value={draft.answers} onChange={draft.setAnswers} />
-          ) : (
-            <div className="flex justify-center py-10 text-ink-2">
-              <Spinner />
+      {page === 'time' && (
+        <Question title="Wie viel Zeit hast du pro Training?">
+          <Options label="Zeit" value={minutes} options={MINUTES_OPTIONS.map((m) => ({ value: m as number, label: `${m} Minuten` }))} onChange={setMinutes} />
+        </Question>
+      )}
+
+      {page === 'experience' && (
+        <Question title="Wie lange trainierst du schon?">
+          <Options label="Erfahrung" value={experience} options={EXPERIENCE_OPTIONS} onChange={setExperience} />
+        </Question>
+      )}
+
+      {page === 'result' && (
+        <Question title="Alles bereit." why="Das passt sich an, sobald du trainierst und dich wiegst.">
+          <div className="space-y-4">
+            <div className="grad-card grad-coral p-5">
+              <CardTitle onColor icon={<IconFood size={18} />}>
+                Dein Kalorienziel
+              </CardTitle>
+              <p className="mt-2 flex items-baseline gap-2">
+                <AnimatedNumber value={targets.kcal} className="text-hero" />
+                <span className="text-headline">kcal pro Tag</span>
+              </p>
+              <p className="mt-1 text-base text-white/90">
+                {Math.abs(kgPerWeek) < 0.05 ? 'Damit bleibt dein Gewicht gleich.' : `Damit ${kgPerWeek > 0 ? 'nimmst du etwa' : 'verlierst du etwa'} ${fmt1(Math.abs(kgPerWeek))} kg pro Woche${kgPerWeek > 0 ? ' zu' : ''}.`}
+              </p>
+              <div className="mt-4 grid grid-cols-3 gap-3">
+                {[
+                  ['Eiweiß', targets.proteinG],
+                  ['Kohlenh.', targets.carbsG],
+                  ['Fett', targets.fatG],
+                ].map(([name, g]) => (
+                  <div key={name}>
+                    <p className="text-subhead text-white/90">{name}</p>
+                    <p className="text-title3">{fmtInt(g as number)} g</p>
+                  </div>
+                ))}
+              </div>
             </div>
-          )}
-        </section>
-      )}
+            {targets.warnings
+              .filter((w) => w.code === 'minorNoDeficit' || w.code === 'belowResting')
+              .map((w) => (
+                <Notice key={w.code} tone="warn">
+                  {w.message}
+                </Notice>
+              ))}
 
-      {step === 5 && (
-        <section className="space-y-4 pt-2">
-          <div>
-            <h1 className="text-title">Deine erste Woche</h1>
-            <p className="mt-1.5 text-base text-ink-2">Passt so? Mit den Pfeilen bekommst du andere Übungen.</p>
+            {withPlan && !first && (
+              <div className="grad-card grad-violet flex h-40 items-center justify-center">
+                <Spinner />
+              </div>
+            )}
+            {first && (
+              <div className="grad-card grad-violet animate-rise p-5" style={{ '--i': 2 } as CSSProperties}>
+                <CardTitle onColor icon={<IconTrain size={18} />}>
+                  Dein erstes Training
+                </CardTitle>
+                <p className="mt-2 text-title1">{first.plan.name}</p>
+                <p className="mt-0.5 text-base text-white/90">
+                  {first.day <= addDays(today, 1) ? relativeDay(first.day, today) : WEEKDAY_LONG[first.plan.weekday]} · {first.plan.minutes} Min · {first.plan.exercises.length} Übungen
+                </p>
+                <div className="mt-4 flex gap-2">
+                  {first.plan.exercises.slice(0, 5).map((x) => (
+                    <ExerciseIcon key={x.key} ex={byId.get(x.exerciseId)} size={52} onColor />
+                  ))}
+                </div>
+              </div>
+            )}
+            {error && <Notice tone="danger">{error}</Notice>}
           </div>
-          {draft.plan ? <PlanPreview plan={draft.plan} exercises={draft.exercises} fix={draft.fix} onFix={(f) => draft.setAnswers(f.answers)} /> : <Spinner />}
-        </section>
+        </Question>
       )}
 
-      {step === 6 && (
-        <section className="space-y-4 pt-2">
-          <div>
-            <h1 className="text-title">Optionale Extras</h1>
-            <p className="mt-1.5 text-base text-ink-2">Alles kann warten. Tippe auf eins, um es jetzt einzurichten, oder auf Fertig.</p>
-          </div>
-          {planSaved && <Notice tone="ok">Dein Plan ist gespeichert. „Heute“ zeigt das nächste Training.</Notice>}
-          <Group>
-            <ListRow icon={<IconCamera size={20} />} title="KI-Funktionen" subtitle="Essen per Foto und Sprache" onClick={() => void finish('/more/ai')} />
-            <ListRow
-              icon={<IconShield size={20} />}
-              title="Backups"
-              subtitle="Nach 7 Tagen ohne Backup kommt eine Erinnerung"
-              onClick={() => void finish('/more/backup')}
-            />
-          </Group>
-        </section>
-      )}
-
-      {footer}
+      <StickyFooter>
+        {TRAINING.includes(page) && (
+          <Button
+            size="lg"
+            variant="secondary"
+            onClick={() => {
+              setWithPlan(false)
+              go(PAGES.indexOf('result'))
+            }}
+          >
+            Überspringen
+          </Button>
+        )}
+        <Button
+          size="lg"
+          className="flex-1"
+          disabled={saving || (page === 'sex' && !sex) || (page === 'result' && withPlan && !plan)}
+          onClick={() => {
+            if (page === 'result') return void finish()
+            if (TRAINING.includes(page)) setWithPlan(true)
+            go(step + 1)
+          }}
+        >
+          {saving ? <Spinner /> : page === 'result' ? 'App starten' : 'Weiter'}
+        </Button>
+      </StickyFooter>
     </div>
   )
 }

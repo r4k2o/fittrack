@@ -105,16 +105,31 @@ export async function setSessionExercises(sessionId: string, exerciseIds: string
   await db.sessions.update(sessionId, { exerciseIds, updatedAt: new Date().toISOString() })
 }
 
-/** Swaps one exercise in a running workout; the new one keeps the planned prescription. */
-export async function swapSessionExercise(session: Session, index: number, newId: string): Promise<void> {
-  const oldId = session.exerciseIds[index]
+/**
+ * Swaps one exercise in a running workout; the new one keeps the planned prescription.
+ * Sets already ticked belong to the old exercise and go with it. Returns the undo.
+ */
+export async function swapSessionExercise(session: Session, oldId: string, newId: string): Promise<{ dropped: number; undo: () => Promise<void> }> {
+  const index = session.exerciseIds.indexOf(oldId)
+  if (index < 0) return { dropped: 0, undo: async () => undefined }
   const exerciseIds = [...session.exerciseIds]
   exerciseIds[index] = newId
   const swaps = { ...(session.swaps ?? {}) }
   const planned = swaps[oldId] ?? oldId
   delete swaps[oldId]
   if (planned !== newId) swaps[newId] = planned
-  await db.sessions.update(session.id, { exerciseIds, swaps, updatedAt: new Date().toISOString() })
+  const sets = await db.setLogs.where('sessionId').equals(session.id).filter((s) => s.exerciseId === oldId).toArray()
+  await db.transaction('rw', db.sessions, db.setLogs, async () => {
+    await db.setLogs.bulkDelete(sets.map((s) => s.id))
+    await db.sessions.update(session.id, { exerciseIds, swaps, updatedAt: new Date().toISOString() })
+  })
+  const undo = () =>
+    db.transaction('rw', db.sessions, db.setLogs, async () => {
+      await db.setLogs.where('sessionId').equals(session.id).filter((s) => s.exerciseId === newId).delete()
+      await db.setLogs.bulkPut(sets)
+      await db.sessions.update(session.id, { exerciseIds: session.exerciseIds, swaps: session.swaps, updatedAt: new Date().toISOString() })
+    })
+  return { dropped: sets.length, undo }
 }
 
 export async function renameSession(sessionId: string, name: string): Promise<void> {

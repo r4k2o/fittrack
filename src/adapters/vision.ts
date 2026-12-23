@@ -1,9 +1,10 @@
 // Calls to the user's own model provider, straight from the browser. Only what a
 // feature needs is sent: a meal photo (about 1,024 px), a spoken sentence with the names
-// of foods logged often, or the plan's JSON. Every call counts
-// toward today's limit; when it is spent the feature steps aside for manual entry.
+// of foods logged often, a recording where the phone cannot write down speech itself, the
+// week's figures or the plan's JSON. Every call counts toward today's limit; when it is
+// spent the feature steps aside for manual entry.
 
-import { buildRequest, describeHttpError, PHOTO_PROMPT, PROVIDERS, parseItems, replyText, type AiProvider, type SeenItem } from '../lib/ai'
+import { buildMistralTranscription, buildRequest, describeHttpError, PHOTO_PROMPT, PROVIDERS, parseItems, replyText, spokenText, TRANSCRIBE_PROMPT, type AiProvider, type AiRequest, type SeenItem } from '../lib/ai'
 import { localDay } from '../lib/dates'
 import { getSetting, setSetting } from '../store/settings'
 import { toJpeg } from './camera'
@@ -37,30 +38,44 @@ export class AiError extends Error {}
 
 type Img = { data: string; mime: string }
 
-async function call(cfg: AiConfig, prompt: string, json: boolean, image?: Img | Img[]): Promise<string> {
-  if ((await usedToday()) >= cfg.limit) throw new AiError(`Die ${cfg.limit} Anfragen für heute sind verbraucht. Trag über die Suche ein; um Mitternacht geht es weiter.`)
-  const { url, init } = buildRequest({ provider: cfg.provider, model: cfg.model, key: cfg.key, prompt, json, ...(Array.isArray(image) ? { images: image } : { image }) })
-  const ctrl = new AbortController()
-  const timer = window.setTimeout(() => ctrl.abort(), Array.isArray(image) ? 90_000 : 45_000)
-  let res: Response
-  try {
-    await countRequest()
-    res = await fetch(url, { ...init, signal: ctrl.signal })
-  } catch (e) {
-    throw new AiError(
-      e instanceof DOMException && e.name === 'AbortError'
-        ? 'Der Anbieter hat zu lange gebraucht.'
-        : 'Keine Verbindung zum Anbieter, oder er nimmt keine Aufrufe aus dem Browser an. Netz prüfen oder anderen Anbieter wählen.',
-    )
-  } finally {
-    window.clearTimeout(timer)
+const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms))
+
+/** One request, sent a second time when the provider is overloaded or the line drops. */
+async function send(cfg: AiConfig, { url, init }: AiRequest, timeout: number): Promise<unknown> {
+  if ((await usedToday()) >= cfg.limit) throw new AiError(`Die ${cfg.limit} Anfragen für heute sind verbraucht. Um Mitternacht geht es weiter.`)
+  await countRequest()
+  for (let attempt = 0; ; attempt++) {
+    const ctrl = new AbortController()
+    const timer = window.setTimeout(() => ctrl.abort(), timeout)
+    try {
+      const res = await fetch(url, { ...init, signal: ctrl.signal })
+      if (res.ok) return await res.json()
+      if (res.status < 500 || attempt) throw new AiError(describeHttpError(res.status, await res.text().catch(() => '')))
+    } catch (e) {
+      if (e instanceof AiError) throw e
+      if (e instanceof SyntaxError) throw new AiError('Die Antwort war nicht lesbar.')
+      if (ctrl.signal.aborted) throw new AiError('Der Anbieter hat zu lange gebraucht.')
+      if (attempt) throw new AiError('Keine Verbindung zum Anbieter, oder er nimmt keine Aufrufe aus dem Browser an. Netz prüfen oder anderen Anbieter wählen.')
+    } finally {
+      window.clearTimeout(timer)
+    }
+    await wait(900)
   }
-  if (!res.ok) throw new AiError(describeHttpError(res.status, await res.text().catch(() => '')))
+}
+
+async function call(cfg: AiConfig, prompt: string, json: boolean, input: { image?: Img; audio?: string } = {}): Promise<string> {
+  const body = await send(cfg, buildRequest({ provider: cfg.provider, model: cfg.model, key: cfg.key, prompt, json, ...input }), 45_000)
   try {
-    return replyText(cfg.provider, await res.json())
+    return replyText(cfg.provider, body)
   } catch (e) {
     throw new AiError(e instanceof Error ? e.message : 'Die Antwort war nicht lesbar.')
   }
+}
+
+/** What was said in a recording, "" when nothing was. */
+export async function transcribe(cfg: AiConfig, wav: Blob): Promise<string> {
+  if (cfg.provider === 'mistral') return spokenText(String(((await send(cfg, buildMistralTranscription(cfg.key, wav), 45_000)) as { text?: string }).text ?? ''))
+  return spokenText(await call(cfg, TRANSCRIBE_PROMPT, false, { audio: await blobToBase64(wav) }))
 }
 
 function blobToBase64(blob: Blob): Promise<string> {
@@ -77,7 +92,7 @@ export async function analyzeMealPhoto(cfg: AiConfig, photo: Blob): Promise<{ it
   const bmp = await createImageBitmap(photo)
   const preview = await toJpeg(bmp, bmp.width, bmp.height, 1024, 0.8)
   bmp.close()
-  const text = await call(cfg, PHOTO_PROMPT, true, { data: await blobToBase64(preview), mime: 'image/jpeg' })
+  const text = await call(cfg, PHOTO_PROMPT, true, { image: { data: await blobToBase64(preview), mime: 'image/jpeg' } })
   try {
     return { items: parseItems(text), preview }
   } catch {

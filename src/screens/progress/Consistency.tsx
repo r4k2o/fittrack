@@ -8,7 +8,7 @@ import { useToday } from '../../hooks'
 import { consistency, heatGrid, type DayLoad, type HeatLevel } from '../../lib/consistency'
 import { addDays, formatDayLong, weekStart } from '../../lib/dates'
 import { count, fmt1 } from '../../lib/format'
-import { activePlan } from '../../store/plans'
+import { regularPlan } from '../../store/plans'
 import { dayLoads } from '../../store/progress'
 import { CardTitle, cx } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
@@ -41,7 +41,7 @@ export function ConsistencyCard() {
   const today = useToday()
   const from = addDays(weekStart(today), -7 * (WEEKS - 1))
   const loads = useLiveQuery(() => dayLoads(from, today), [from, today])
-  const planDays = useLiveQuery(async () => (await activePlan())?.days.length ?? null, [])
+  const planDays = useLiveQuery(async () => (await regularPlan())?.days.length ?? null, [])
   const [picked, setPicked] = useState<string | null>(null)
   const [hovered, setHovered] = useState<string | null>(null)
 

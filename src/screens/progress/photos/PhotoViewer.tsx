@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { db } from '../../../db'
 import { useObjectUrl } from '../../../hooks'
 import { formatDayLong, localDay } from '../../../lib/dates'
@@ -12,25 +12,26 @@ import { useToast } from '../../../ui/toast'
 export default function PhotoViewer() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
+  const back = useSearchParams()[0].get('back') ?? '/progress/photos'
   const toast = useToast()
   const photo = useLiveQuery(async () => (await db.photos.get(id)) ?? null, [id])
   const url = useObjectUrl(photo?.image)
   if (photo === undefined) return null
   if (photo === null)
     return (
-      <Screen back="/progress/photos" title="Foto">
+      <Screen back={back} title="Foto">
         <EmptyState title="Foto nicht gefunden">Vielleicht wurde es gelöscht oder durch ein neues ersetzt.</EmptyState>
       </Screen>
     )
   const day = localDay(new Date(photo.takenAt))
   const remove = async () => {
     const row = await deletePhoto(photo.id)
-    navigate('/progress/photos', { replace: true })
+    navigate(back, { replace: true })
     if (row) toast({ message: 'Foto gelöscht', action: { label: 'Rückgängig', onClick: () => restorePhotos([row]) } })
   }
   return (
     <Screen
-      back="/progress/photos"
+      back={back}
       title={`${POSE_LABEL[photo.pose]} · ${formatDayLong(day)}`}
       actions={
         <>

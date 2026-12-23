@@ -1,4 +1,4 @@
-// The glowing dot from the logo, alive: its colours turn slowly, faster while it listens
+// The assistant's glowing dot: its colours turn slowly, faster while it listens
 // or thinks, and the white core breathes while it listens or speaks.
 
 import { useId } from 'react'

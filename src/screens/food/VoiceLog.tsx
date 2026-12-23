@@ -6,10 +6,10 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { aiConfig } from '../../adapters/vision'
+import { aiConfig, transcribe } from '../../adapters/vision'
 import type { Food, Meal } from '../../db'
 import { useToday } from '../../hooks'
-import type { MatchedItem } from '../../lib/ai'
+import { TRANSCRIBES, type MatchedItem } from '../../lib/ai'
 import { relativeDay } from '../../lib/dates'
 import { count, fmtInt } from '../../lib/format'
 import { deleteEntries, logFood, mealForNow } from '../../store/diary'
@@ -17,7 +17,7 @@ import { readSpoken } from '../../store/spoken'
 import { IconMic, IconTrash } from '../../ui/icons'
 import { Button, cx, IconButton, Notice, NumberInput, Screen, Spinner, StickyFooter } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
-import { speechApi, type Recognition } from '../../ui/speech'
+import { canHear, hear, type Ear } from '../../ui/speech'
 import { useToast } from '../../ui/toast'
 import { FoodSearchSheet } from './FoodSearchSheet'
 import { MealChoice } from './MealChoice'
@@ -80,14 +80,14 @@ export default function VoiceLog() {
   const [error, setError] = useState<string | null>(null)
   const [rows, setRows] = useState<Row[] | null>(null)
   const [pick, setPick] = useState<number | null>(null)
-  const rec = useRef<Recognition | null>(null)
+  const ear = useRef<Ear | null>(null)
   const textRef = useRef('')
   const field = useRef<HTMLTextAreaElement>(null)
-  const Api = speechApi()
+  const hears = canHear(!!cfg && TRANSCRIBES[cfg.provider])
   const back = `/food${date !== today ? `?d=${date}` : ''}`
   const phase: Phase = busy ? 'busy' : listening ? 'listening' : rows ? 'done' : 'idle'
 
-  useEffect(() => () => rec.current?.stop(), [])
+  useEffect(() => () => ear.current?.cancel(), [])
 
   const changeText = (t: string) => {
     textRef.current = t
@@ -96,7 +96,6 @@ export default function VoiceLog() {
 
   const read = async (spoken = textRef.current) => {
     if (!cfg || !spoken.trim()) return
-    rec.current?.stop()
     setBusy(true)
     setError(null)
     try {
@@ -112,38 +111,45 @@ export default function VoiceLog() {
   }
 
   const listen = () => {
-    if (!Api) {
-      // No speech recognition in this browser: the keyboard's microphone dictates into the field below.
+    if (!cfg) return
+    if (!hears) {
+      // No way to listen here: the keyboard's microphone dictates into the field below.
       if (textRef.current.trim()) void read()
       else field.current?.focus()
       return
     }
-    if (listening) {
-      rec.current?.stop()
-      return
-    }
-    const r = new Api()
-    r.lang = 'de-AT'
-    r.interimResults = true
-    r.continuous = false
-    r.onresult = (e) => changeText(Array.from(e.results, (res) => res[0]?.transcript ?? '').join(' '))
-    r.onend = () => {
-      setListening(false)
-      // Spoken and finished: read it right away; the result can still be corrected.
-      if (textRef.current.trim()) void read(textRef.current)
-    }
-    r.onerror = (e) => {
-      setListening(false)
-      if (e.error === 'not-allowed') setError('Mikrofon nicht erlaubt. Erlaube es, wenn das iPhone danach fragt.')
-      else if (e.error === 'no-speech') setError('Nichts gehört. Tippe auf den Knopf und sprich gleich los.')
-    }
-    rec.current = r
+    if (listening) return ear.current?.finish()
     changeText('')
     setRows(null)
     setError(null)
     setListening(true)
-    haptic()
-    r.start()
+    const stopped = () => {
+      ear.current = null
+      setListening(false)
+    }
+    ear.current = hear({
+      transcribe: TRANSCRIBES[cfg.provider] ? (wav) => transcribe(cfg, wav) : null,
+      onLive: () => haptic(),
+      onText: changeText,
+      onReading: () => {
+        setListening(false)
+        setBusy(true)
+      },
+      onDone: (said) => {
+        stopped()
+        setBusy(false)
+        // Spoken and finished: read it right away; the result can still be corrected.
+        if (said) {
+          changeText(said)
+          void read(said)
+        } else setError('Nichts gehört. Tippe auf den Knopf und sprich gleich los.')
+      },
+      onError: (m) => {
+        stopped()
+        setBusy(false)
+        setError(m)
+      },
+    })
   }
 
   const ready = (rows ?? []).filter((r) => r.food && r.grams > 0)
@@ -177,12 +183,12 @@ export default function VoiceLog() {
         <div className={cx('mt-4 flex h-12 items-center', phase !== 'listening' && 'hidden')}>
           <Levels />
         </div>
-        {text && Api && (
+        {text && hears && (
           <p className={cx('mt-4 max-w-sm px-4 text-center font-semibold leading-snug', found ? 'text-base text-ink-2' : 'text-title2')} aria-live="polite">
             „{text}“
           </p>
         )}
-        {!Api && !found && (
+        {cfg && !hears && !found && (
           <textarea
             ref={field}
             aria-label="Was hast du gegessen?"

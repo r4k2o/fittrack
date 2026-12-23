@@ -1,18 +1,23 @@
-// Build a dish: ingredients with raw weights, the servings it makes and, once cooked,
-// the dish's weight. Per-serving and per-100 g values follow every change.
+// Build a dish: ingredients by search or barcode with their grams, and the servings it
+// makes. The values per serving follow every change.
 
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { db, type Food } from '../../db'
 import { fmt1, fmtInt } from '../../lib/format'
 import { recipeTotals } from '../../lib/recipes'
 import { deleteRecipe, restoreRecipe, saveRecipe, type RecipeDraft } from '../../store/recipes'
-import { IconFood, IconPlus, IconTrash } from '../../ui/icons'
+import { IconBarcode, IconFood, IconPlus, IconTrash } from '../../ui/icons'
 import { Button, Card, CardTitle, EmptyState, Field, IconButton, Notice, NumberInput, Screen, Spinner, Stepper, StickyFooter, TextInput } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
+import FoodForm from './FoodForm'
 import { FoodSearchSheet } from './FoodSearchSheet'
+import type { FormStart } from './Scanner'
+
+// the barcode decoder is only loaded once somebody scans
+const ScanView = lazy(() => import('./Scanner').then((m) => ({ default: m.ScanView })))
 
 export default function RecipeEditor() {
   const { id } = useParams()
@@ -21,6 +26,9 @@ export default function RecipeEditor() {
   const existing = useLiveQuery(async () => (id ? ((await db.recipes.get(id)) ?? null) : null), [id])
   const [draft, setDraft] = useState<RecipeDraft | null>(id ? null : { name: '', servings: 4, cookedWeightG: null, ingredients: [] })
   const [adding, setAdding] = useState(false)
+  const [scanning, setScanning] = useState(false)
+  /** An unknown product, typed in from its label on top of the recipe. */
+  const [form, setForm] = useState<FormStart | null>(null)
 
   useEffect(() => {
     if (id && existing && !draft) setDraft({ id: existing.id, name: existing.name, servings: existing.servings, cookedWeightG: existing.cookedWeightG ?? null, ingredients: existing.ingredients })
@@ -50,7 +58,16 @@ export default function RecipeEditor() {
 
   const t = recipeTotals(draft, foods)
   const set = (patch: Partial<RecipeDraft>) => setDraft({ ...draft, ...patch })
-  const setGrams = (i: number, grams: number | null) => set({ ingredients: draft.ingredients.map((x, j) => (j === i ? { ...x, grams: grams ?? 0 } : x)) })
+  // a weight taken after cooking belongs to the ingredients it was cooked with
+  const setIngredients = (ingredients: RecipeDraft['ingredients']) => set({ ingredients, cookedWeightG: null })
+  const add = (f: Food) => {
+    haptic()
+    setIngredients([...draft.ingredients, { foodId: f.id, grams: f.lastPortionG ?? f.servings[0]?.grams ?? 100 }])
+    setAdding(false)
+    setScanning(false)
+    setForm(null)
+  }
+  const setGrams = (i: number, grams: number | null) => setIngredients(draft.ingredients.map((x, j) => (j === i ? { ...x, grams: grams ?? 0 } : x)))
   const valid = draft.name.trim().length > 0 && draft.ingredients.some((x) => x.grams > 0)
 
   const save = async () => {
@@ -109,16 +126,10 @@ export default function RecipeEditor() {
               </div>
             ))}
           </div>
-          <p className="mt-3 text-subhead text-ink-2">
-            Pro 100 g Gericht: {fmtInt(t.per100.kcal)} kcal · {fmt1(t.per100.protein)} g Eiweiß
-          </p>
         </Card>
 
         <div className="flex items-center justify-between gap-3 px-1">
-          <div>
-            <p className="text-headline">Portionen</p>
-            <p className="text-subhead text-ink-2">Wie viele Portionen das Gericht ergibt</p>
-          </div>
+          <p className="text-headline">Portionen</p>
           <Stepper value={draft.servings} min={1} onChange={(n) => set({ servings: Math.max(1, Math.round(n)) })} />
         </div>
 
@@ -138,36 +149,49 @@ export default function RecipeEditor() {
                     <p className="truncate text-base">{f?.name ?? 'Fehlendes Lebensmittel'}</p>
                     <p className="text-subhead tabular-nums text-ink-2">{f ? `${fmtInt((f.per100.kcal * ing.grams) / 100)} kcal` : '—'}</p>
                   </div>
-                  <NumberInput value={ing.grams || null} ariaLabel={`${f?.name ?? 'Zutat'}, Gramm roh`} onChange={(n) => setGrams(i, n)} className="w-24" inputClassName="text-right" />
+                  <NumberInput value={ing.grams || null} ariaLabel={`${f?.name ?? 'Zutat'}, Gramm`} onChange={(n) => setGrams(i, n)} className="w-24" inputClassName="text-right" />
                   <span className="text-subhead text-ink-2">g</span>
-                  <IconButton label={`${f?.name ?? 'Zutat'} entfernen`} className="text-ink-2" onClick={() => set({ ingredients: draft.ingredients.filter((_, j) => j !== i) })}>
+                  <IconButton label={`${f?.name ?? 'Zutat'} entfernen`} className="text-ink-2" onClick={() => setIngredients(draft.ingredients.filter((_, j) => j !== i))}>
                     <IconTrash size={18} />
                   </IconButton>
                 </div>
               )
             })}
-            <button type="button" className="press flex min-h-12 w-full items-center gap-2 px-4 text-subhead font-semibold text-ink" onClick={() => setAdding(true)}>
-              <IconPlus size={18} /> Zutat hinzufügen
-            </button>
+            <div className="flex divide-x divide-line">
+              <button type="button" className="press-row flex min-h-13 flex-1 items-center justify-center gap-2 text-subhead font-semibold" onClick={() => setAdding(true)}>
+                <IconPlus size={18} /> Zutat
+              </button>
+              <button type="button" className="press-row flex min-h-13 flex-1 items-center justify-center gap-2 text-subhead font-semibold" onClick={() => setScanning(true)}>
+                <IconBarcode size={20} /> Scannen
+              </button>
+            </div>
           </div>
-          <p className="mt-2 px-1 text-subhead text-ink-2">Zutaten roh wiegen. Gesamt: {fmtInt(t.rawG)} g.</p>
         </section>
-
-        <Field label="Gewicht gekocht" hint={`Das fertige Gericht ohne Topf wiegen. Leer nimmt das Rohgewicht (${fmtInt(t.rawG)} g).`}>
-          <NumberInput value={draft.cookedWeightG} ariaLabel="Gewicht gekocht in Gramm" placeholder={String(Math.round(t.rawG) || '')} onChange={(n) => set({ cookedWeightG: n })} />
-        </Field>
       </div>
 
       <FoodSearchSheet
         open={adding}
         title="Zutat hinzufügen"
         onClose={() => setAdding(false)}
-        onPick={(f) => {
-          haptic()
-          set({ ingredients: [...draft.ingredients, { foodId: f.id, grams: f.lastPortionG ?? f.servings[0]?.grams ?? 100 }] })
-          setAdding(false)
-        }}
+        onPick={add}
       />
+      {scanning && (
+        <Suspense fallback={<div className="fixed inset-0 z-40 bg-black" />}>
+          <ScanView
+            onFood={add}
+            onForm={(start) => {
+              setScanning(false)
+              setForm(start)
+            }}
+            onClose={() => setScanning(false)}
+          />
+        </Suspense>
+      )}
+      {form && (
+        <div className="fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-page">
+          <FoodForm overlay={{ start: form, onSaved: add, onBack: () => setForm(null) }} />
+        </div>
+      )}
 
       <StickyFooter>
         <Button block size="lg" disabled={!valid} onClick={() => void save()}>

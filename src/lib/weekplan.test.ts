@@ -3,7 +3,7 @@ import library from '../data/exercises.json'
 import type { Equipment, Joint, Muscle, Pattern } from '../db'
 import { generatePlan, normalizeAnswers, type PlanAnswers, type PlannerExercise } from './planner'
 import { countsAsCompound, sessionMinutes } from './volume'
-import { answersForWeek, backToBack, cleanSlots, pickSpread, planWeekFor, reviewWeekFor, slotsFromPlan, totalMinutes, weekdayOf } from './weekplan'
+import { answersForWeek, cleanSlots, pickSpread, planWeekFor, reviewWeekFor, slotsFromPlan, weekdayOf } from './weekplan'
 
 const EXERCISES: PlannerExercise[] = library.exercises.map((x) => ({
   id: x.id,
@@ -47,11 +47,6 @@ describe('slots', () => {
       { weekday: 0, minutes: 20 },
       { weekday: 4, minutes: 60 },
     ])
-    expect(totalMinutes([{ weekday: 0, minutes: 30 }, { weekday: 2, minutes: 45 }])).toBe(75)
-  })
-
-  it('finds days that follow each other', () => {
-    expect(backToBack([{ weekday: 0, minutes: 30 }, { weekday: 1, minutes: 30 }, { weekday: 3, minutes: 30 }])).toEqual([[0, 1]])
   })
 
   it('keeps the days furthest apart when fewer fit', () => {

@@ -1,7 +1,5 @@
-// The weekly planning: on Sunday the user says on which days of the coming week there is
-// time to train and how long. The plan generator then builds that week's plan from the
-// plan's own answers with those days and minutes, so a short week gets fewer or shorter
-// sessions and the split follows the number of days.
+// The days of a training week: when the weekly review is due, and a plan built from chosen
+// days and minutes, with the plan's own answers. The split follows the number of days.
 
 import { addDays, parseDay, weekStart } from './dates'
 import { MINUTES_OPTIONS, snapDayMinutes, splitFor, type PlanAnswers } from './planner'
@@ -97,13 +95,3 @@ export function slotsFromPlan(days: readonly { weekday?: number | null }[], answ
   }
   return cleanSlots(days.filter((d): d is { weekday: number } => d.weekday != null).map((d) => ({ weekday: d.weekday, minutes: minutesFor(d.weekday) })))
 }
-
-/** Pairs of chosen days that follow each other directly. */
-export function backToBack(slots: readonly WeekSlot[]): [number, number][] {
-  const days = cleanSlots(slots).map((s) => s.weekday)
-  const out: [number, number][] = []
-  for (let i = 1; i < days.length; i++) if (days[i] - days[i - 1] === 1) out.push([days[i - 1], days[i]])
-  return out
-}
-
-export const totalMinutes = (slots: readonly WeekSlot[]): number => slots.reduce((t, s) => t + s.minutes, 0)
