@@ -91,13 +91,16 @@ function sinceLighter(history: readonly PastWorkout[]): readonly PastWorkout[] {
   return history
 }
 
-/** Three workouts in a row that did not beat the best one before them. */
+/** Three workouts in a row that beat the ones before them neither on average nor with their best set. */
 export function stalled(history: readonly PastWorkout[], sets: number): boolean {
   const run = sinceLighter(history)
   if (run.length <= STALL_WORKOUTS) return false
-  const scores = run.map((w) => workoutScore(w.sets, sets))
-  const best = Math.max(...scores.slice(0, -STALL_WORKOUTS))
-  return scores.slice(-STALL_WORKOUTS).every((s) => s <= best + 1e-9)
+  const flat = (scores: number[]) => {
+    const best = Math.max(...scores.slice(0, -STALL_WORKOUTS))
+    return scores.slice(-STALL_WORKOUTS).every((s) => s <= best + 1e-9)
+  }
+  // With two sets the average is coarse, so a record in one of them is progress as well.
+  return flat(run.map((w) => workoutScore(w.sets, sets))) && flat(run.map((w) => Math.max(0, ...w.sets.map(strength))))
 }
 
 /**
@@ -145,8 +148,9 @@ export function nextTarget(history: readonly PastWorkout[], opts: ProgressionOpt
     return at(kg, reps.map((r) => Math.max(1, r * 0.8)), 'hold', 'break')
   }
 
-  // Too heavy to reach the range: take what the range asks for.
-  if (kg > 0 && step > 0 && mean < lo && !opts.assisted) {
+  // Too heavy: clearly short of the range. One rep short on the first set is what a step up
+  // in weight may cost at first, so that weight stays.
+  if (kg > 0 && step > 0 && mean < lo - 1.5 && !opts.assisted) {
     const share = measurable ? oneRm / (1 + (lo + 2) / 30) / kg : 1 - step / kg
     return lighter(Math.min(share, 1), 'heavy')
   }

@@ -43,7 +43,6 @@ export interface SettingsMap {
   /** "Ignore" on the target correction hides it until this date. */
   adaptiveSnoozedUntil: string | null
   /** The capture guide for progress photos has been shown. */
-  photoGuideSeen: boolean
   /** Days trained at home with bodyweight and bands (local dates); every other day is the gym. */
   homeDays: string[]
   /** 1 once plan and workout names from the English version were renamed to German. */
@@ -82,7 +81,6 @@ export const SETTING_DEFAULTS: SettingsMap = {
   restIsolationSec: 120,
   deviceCheck: null,
   adaptiveSnoozedUntil: null,
-  photoGuideSeen: false,
   homeDays: [],
   namesVersion: 0,
   aiProvider: 'gemini',

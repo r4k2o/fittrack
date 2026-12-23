@@ -68,6 +68,13 @@ describe('automatic progression', () => {
     expect(Math.min(...reps(t))).toBeGreaterThanOrEqual(6)
   })
 
+  it('keeps a new weight that is just one rep short at first', () => {
+    const o = { range: [8, 12] as const, step: 2 }
+    const up = next(runs([18, 12, 11]), o)!
+    expect(up).toMatchObject({ step: 'load', deltaKg: 2 })
+    expect(next(runs([18, 12, 11], [20, 7, 6]), o)!.step).toBe('reps')
+  })
+
   it('starts a fresh run-up 10% lighter after three workouts without progress, once', () => {
     const history = runs([80, 8, 8, 8], [80, 8, 8, 8], [80, 8, 8, 7], [80, 8, 8, 8])
     expect(stalled(history, 3)).toBe(true)
@@ -78,6 +85,12 @@ describe('automatic progression', () => {
     const after = [...history, { date: addDays(D0, 28), sets: t!.sets }]
     expect(stalled(after, 3)).toBe(false)
     expect(next(after)!.step).not.toBe('lighter')
+  })
+
+  it('does not call a workout with a new best set a stall', () => {
+    const history = runs([18, 9, 9], [18, 9, 9], [18, 9, 8], [18, 10, 8])
+    expect(stalled(history, 2)).toBe(false)
+    expect(next(history, { range: [8, 12], step: 2 })!.step).not.toBe('lighter')
   })
 
   it('eases back in after four weeks off', () => {

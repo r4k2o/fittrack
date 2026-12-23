@@ -7,6 +7,7 @@ import { splitFor, type GeneratedPlan, type PlanFix, type PlanNote } from '../..
 import { GROUP_LABEL, WEEKDAY_LONG, WEEKDAY_SHORT } from '../../../lib/volume'
 import { IconRepeat } from '../../../ui/icons'
 import { Button, Card, cx, Notice } from '../../../ui/kit'
+import { ExerciseIcon } from '../../shared/ExerciseIcon'
 import { VolumeBars } from './VolumeBars'
 import { fmtRest, prescriptionText } from './planFormat'
 
@@ -33,12 +34,13 @@ export function WeekRhythm({ weekdays, done = [], today }: { weekdays: readonly 
   )
 }
 
-/** One exercise in a session list: name, sets × reps and rest. */
+/** One exercise in a session list: picture, name, sets × reps and rest. */
 export function ExerciseLine({ ex, x, trailing }: { ex?: Exercise; x: { sets: number; repMin: number; repMax: number; restSec: number }; trailing?: ReactNode }) {
   return (
     <div className="flex min-h-12 items-center gap-3 py-2">
+      <ExerciseIcon ex={ex} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[15px] font-semibold">{ex?.name ?? 'Übung'}</p>
+        <p className="line-clamp-2 text-[15px] font-semibold leading-snug">{ex?.name ?? 'Übung'}</p>
         <p className="text-[15px] tabular-nums text-ink-2">
           {prescriptionText(x, ex?.unit === 'seconds')} · Pause {fmtRest(x.restSec)}
         </p>

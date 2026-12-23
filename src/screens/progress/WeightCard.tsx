@@ -17,7 +17,7 @@ import { IconAlert, IconCheckCircle, IconPlus, IconTrash, IconTrendDown, IconTre
 import { Group, IconButton, ListRow, Sheet } from '../../ui/kit'
 import { useToast } from '../../ui/toast'
 import { WeightSheet } from '../shared/WeightSheet'
-import { Legend, TimeChart } from './charts'
+import { TimeChart } from './charts'
 
 const DAYS = 84
 
@@ -29,6 +29,11 @@ const STATUS: Record<RateStatus, string> = {
 }
 
 const kg = (n: number) => `${fmt1(n)} kg`
+/** The goal's weekly change, the smaller step first: "0,25 bis 0,5 %", "−0,5 bis −1 %". */
+const bandText = (band: readonly [number, number]) => {
+  const [a, b] = [...band].sort((x, y) => Math.abs(x) - Math.abs(y) || x - y).map((n) => fmt2(n).replace('-', '−'))
+  return `${a} bis ${b} %`
+}
 
 export function WeightCard() {
   const toast = useToast()
@@ -115,20 +120,16 @@ export function WeightCard() {
                 />
               </div>
             )}
-            <Legend
-              className="mt-2 text-white/85"
-              items={[
-                { label: 'Trend', color: '#fff', kind: 'line' },
-                { label: 'Tageswerte in kg', color: 'rgba(255,255,255,0.55)', kind: 'dot' },
-              ]}
-            />
 
             <div className="mt-3 flex items-center justify-between gap-2">
               {status ? (
-                <p className="glass-on-color flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-[15px] font-semibold">
-                  {status === 'on' ? <IconCheckCircle size={16} /> : <IconAlert size={16} />}
-                  {STATUS[status]}
-                </p>
+                <div className="glass-on-color flex min-h-9 items-center gap-2 rounded-[18px] px-3.5 py-1.5 text-[15px] leading-snug">
+                  {status === 'on' ? <IconCheckCircle size={18} className="shrink-0" /> : <IconAlert size={18} className="shrink-0" />}
+                  <p>
+                    <span className="font-semibold">{STATUS[status]}</span>
+                    {status !== 'on' && band && <span className="block text-white/85">(Ziel: {bandText(band)} pro Woche)</span>}
+                  </p>
+                </div>
               ) : (
                 <p className="text-[15px] text-white/85">{rate == null ? 'Das Tempo erscheint nach 14 Tagen.' : ''}</p>
               )}

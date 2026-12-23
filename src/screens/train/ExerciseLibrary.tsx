@@ -6,6 +6,7 @@ import { createCustomExercise } from '../../store/training'
 import { IconPlus } from '../../ui/icons'
 import { Button, Field, NumberInput, Screen, Segmented, Sheet, TextInput, Toggle } from '../../ui/kit'
 import { useToast } from '../../ui/toast'
+import { ExerciseIcon } from '../shared/ExerciseIcon'
 import { ExercisePicker } from './ExercisePicker'
 
 const JOINT_LABEL: Record<string, string> = { shoulder: 'Schulter', elbow: 'Ellenbogen', wrist: 'Handgelenk', lowerBack: 'unterer Rücken', hip: 'Hüfte', knee: 'Knie' }
@@ -22,7 +23,10 @@ function Detail({ ex, onClose }: { ex: Exercise; onClose: () => void }) {
   }
   return (
     <div className="space-y-4 pb-2">
-      <p className="text-[15px] text-ink-2">{exerciseSubtitle(ex)}</p>
+      <div className="flex items-center gap-4">
+        <ExerciseIcon ex={ex} size={112} />
+        <p className="min-w-0 text-[15px] text-ink-2">{exerciseSubtitle(ex)}</p>
+      </div>
       <div className="grid grid-cols-2 gap-2 text-[15px]">
         <div className="rounded-2xl bg-fill p-3">
           <div className="text-[13px] font-semibold text-ink-2">Bewegung</div>

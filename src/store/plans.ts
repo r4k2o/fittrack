@@ -396,6 +396,7 @@ export async function startPlanDay(day: PlanDayFull, opts: { home?: boolean } = 
 export interface PreviewRow {
   id: string
   exerciseId: string
+  exercise?: Exercise
   name: string
   sets: number
   repMin: number
@@ -433,6 +434,7 @@ export async function dayPreview(day: PlanDayFull, opts: { home?: boolean } = {}
     return {
       id: r.id,
       exerciseId: r.exerciseId,
+      exercise: ex,
       name: ex?.name ?? '',
       sets: r.sets,
       repMin: r.repMin,

@@ -5,6 +5,7 @@ import { normalizeTerm } from '../../lib/foodSearch'
 import { EQUIPMENT_LABEL, exerciseSubtitle, MUSCLE_GROUPS, MUSCLE_LABEL } from '../../lib/training'
 import { IconSearch } from '../../ui/icons'
 import { Chip, EmptyState, Group, ListRow, Spinner } from '../../ui/kit'
+import { ExerciseIcon } from '../shared/ExerciseIcon'
 
 /** Searchable, filterable exercise list; `suggest` puts alternatives (same movement) on top. */
 export function ExercisePicker({
@@ -67,7 +68,7 @@ export function ExercisePicker({
           <p className="mb-1.5 px-1 text-[15px] font-semibold text-ink-2">Gleiche Bewegung</p>
           <Group className="bg-fill">
             {suggest.map((e) => (
-              <ListRow key={e.id} title={e.name} subtitle={exerciseSubtitle(e)} chevron={false} onClick={() => onPick(e)} />
+              <ListRow key={e.id} picture={<ExerciseIcon ex={e} />} title={e.name} subtitle={exerciseSubtitle(e)} chevron={false} onClick={() => onPick(e)} />
             ))}
           </Group>
           <p className="mb-1.5 mt-4 px-1 text-[15px] font-semibold text-ink-2">Alle Übungen</p>
@@ -81,7 +82,7 @@ export function ExercisePicker({
         ) : list.length ? (
           <Group className="bg-fill">
             {list.map((e) => (
-              <ListRow key={e.id} title={e.name} subtitle={exerciseSubtitle(e)} detail={e.custom ? 'Eigene' : undefined} chevron={false} onClick={() => onPick(e)} />
+              <ListRow key={e.id} picture={<ExerciseIcon ex={e} />} title={e.name} subtitle={exerciseSubtitle(e)} detail={e.custom ? 'Eigene' : undefined} chevron={false} onClick={() => onPick(e)} />
             ))}
           </Group>
         ) : (

@@ -12,6 +12,7 @@ import { IconCheck, IconTrophy } from '../../ui/icons'
 import { Button, Card, EmptyState, IconTile, Screen, SectionTitle, Sheet, TextInput } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
+import { ExerciseIcon } from '../shared/ExerciseIcon'
 import { ProgressChip } from './ProgressChip'
 
 /** "75 kg × 8, 8, 7", or just the reps without a weight. */
@@ -149,11 +150,14 @@ export default function Summary() {
           const best = Math.max(...list.map((s) => e1rm(s.weightKg, s.reps) ?? 0))
           return (
             <Card key={exId} className="!p-4">
-              <div className="flex items-baseline justify-between gap-2">
-                <p className="truncate font-semibold">{name(exId)}</p>
-                {best > 0 && <p className="shrink-0 text-[13px] font-semibold text-ink-3">e1RM {fmt1(best)} kg</p>}
+              <div className="flex items-center gap-3">
+                <ExerciseIcon ex={exercises.find((e) => e.id === exId)} />
+                <div className="min-w-0">
+                  <p className="line-clamp-2 font-semibold leading-snug">{name(exId)}</p>
+                  {best > 0 && <p className="text-[13px] font-semibold text-ink-3">e1RM {fmt1(best)} kg</p>}
+                </div>
               </div>
-              <div className="mt-2 flex flex-wrap gap-1.5">
+              <div className="mt-3 flex flex-wrap gap-1.5">
                 {list.map((s) => (
                   <span key={s.id} className="rounded-full bg-fill px-2.5 py-1 text-[15px] font-semibold tabular-nums">
                     {fmt2(s.weightKg)} × {s.reps}

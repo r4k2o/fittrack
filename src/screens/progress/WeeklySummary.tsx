@@ -31,21 +31,13 @@ export function WeeklySummary() {
     <section className={cx('animate-rise', colored ? cx('grad-card p-5', due ? 'grad-coral' : 'grad-green') : 'card p-5')}>
       <div className="flex items-center gap-4">
         <div className="min-w-0 flex-1">
-          <p className={cx('flex items-center gap-1.5 text-[15px] font-semibold', colored ? 'text-white/85' : 'text-ink-2')}>
-            {due ? (
-              <span className="relative mr-0.5 flex size-2.5">
-                <span className="absolute inset-0 animate-ping rounded-full bg-white opacity-70" />
-                <span className="relative size-2.5 rounded-full bg-white" />
-              </span>
-            ) : checkin ? (
-              <IconCheck size={17} strokeWidth={2.6} />
-            ) : (
-              <IconCalendar size={17} />
-            )}
-            {checkin ? 'Erledigt' : 'Rückblick und Planung'}
+          <h2 className="flex items-center gap-2 text-title2">
+            <IconCalendar size={24} className="shrink-0" /> Weekly Summary
+          </h2>
+          <p className={cx('mt-1 flex items-center gap-1.5 text-[15px]', colored ? 'text-white/85' : 'text-ink-2')}>
+            {checkin && <IconCheck size={16} strokeWidth={2.8} className="shrink-0" />}
+            {sub}
           </p>
-          <h2 className="mt-1 text-title2">Weekly Summary</h2>
-          <p className={cx('mt-0.5 text-[15px]', colored ? 'text-white/85' : 'text-ink-2')}>{sub}</p>
         </div>
         <button
           type="button"
