@@ -115,7 +115,7 @@ function Splash() {
 
 function Root() {
   const onboardingDone = useSetting('onboardingDone')
-  const { pathname, search } = useLocation()
+  const { pathname } = useLocation()
 
   useEffect(() => {
     void (async () => {
@@ -144,8 +144,7 @@ function Root() {
   if (onboardingDone === undefined) return <Splash />
   const onWelcome = pathname.startsWith('/welcome')
   if (!onboardingDone && !onWelcome) return <Navigate to="/welcome" replace />
-  // Account → Onboarding shows the welcome screens again, without saving anything.
-  if (onboardingDone && onWelcome && !new URLSearchParams(search).has('preview')) return <Navigate to="/today" replace />
+  if (onboardingDone && onWelcome) return <Navigate to="/today" replace />
   const showTabs = onboardingDone && !NO_TABS.some((r) => r.test(pathname))
   return (
     <>

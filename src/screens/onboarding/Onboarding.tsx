@@ -2,11 +2,10 @@
 // already chosen, and at the end what it was for: the calorie target and the first
 // workout. It asks only what those two need; details have their place under Account, and
 // camera or microphone are asked for when they are first used. Nothing is saved before the
-// last tap. Opened from Account it is a preview that saves nothing at all.
+// last tap.
 
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
 import type { Experience, GoalType, Sex } from '../../db'
 import { isIos, isStandalone } from '../../hooks'
 import { DISCLAIMER } from '../../lib/copy'
@@ -18,7 +17,7 @@ import { WEEKDAY_LONG, WEEKDAY_SHORT } from '../../lib/volume'
 import { applyRestore, readBackup } from '../../store/backup'
 import { adoptPlan, libraryExercises } from '../../store/plans'
 import { buildInputs, completeOnboarding, saveProfileAndTargets, type AboutYou } from '../../store/profile'
-import { IconChevronLeft, IconFood, IconTrain, IconTrendDown, IconTrendFlat, IconTrendUp, IconX } from '../../ui/icons'
+import { IconChevronLeft, IconFood, IconTrain, IconTrendDown, IconTrendFlat, IconTrendUp } from '../../ui/icons'
 import { AnimatedNumber, Button, CardTitle, CheckMark, cx, IconButton, Notice, Sheet, Spinner, StickyFooter } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
@@ -87,7 +86,7 @@ function Options<T extends string | number>({ label, value, options, onChange }:
   )
 }
 
-function Welcome({ preview, onStart }: { preview: boolean; onStart: () => void }) {
+function Welcome({ onStart }: { onStart: () => void }) {
   const toast = useToast()
   const file = useRef<HTMLInputElement>(null)
   const [notice, setNotice] = useState(false)
@@ -121,7 +120,7 @@ function Welcome({ preview, onStart }: { preview: boolean; onStart: () => void }
         <button type="button" disabled={busy} onClick={onStart} className="btn-on-color press min-h-[52px] w-full rounded-full text-headline">
           Los geht's
         </button>
-        <button type="button" disabled={busy} onClick={() => (preview ? toast({ message: 'In der Vorschau wird nichts geladen.' }) : file.current?.click())} className="press mt-1 min-h-11 rounded-full px-4 text-subhead font-semibold">
+        <button type="button" disabled={busy} onClick={() => file.current?.click()} className="press mt-1 min-h-11 rounded-full px-4 text-subhead font-semibold">
           {busy ? 'Backup wird geladen …' : 'Ich habe ein Backup'}
         </button>
         <input ref={file} type="file" accept=".zip,application/zip" className="hidden" onChange={(e) => void restore(e.target.files?.[0])} />
@@ -141,8 +140,6 @@ function Welcome({ preview, onStart }: { preview: boolean; onStart: () => void }
 }
 
 export default function Onboarding() {
-  const navigate = useNavigate()
-  const preview = useSearchParams()[0].has('preview')
   const library = useLiveQuery(() => libraryExercises(), [])
   const today = localDay()
   const thisYear = Number(today.slice(0, 4))
@@ -182,7 +179,7 @@ export default function Onboarding() {
     [page, withPlan, library, weekdays, minutes, experience, place, goal],
   )
 
-  if (isIos() && !isStandalone() && !preview) return <InstallCard />
+  if (isIos() && !isStandalone()) return <InstallCard />
 
   const go = (n: number) => {
     haptic()
@@ -190,22 +187,10 @@ export default function Onboarding() {
     window.scrollTo(0, 0)
   }
   const back = () => go(page === 'result' && !withPlan ? PAGES.indexOf('days') : step - 1)
-  const close = () => navigate('/more', { replace: true })
 
-  if (step < 0)
-    return (
-      <>
-        <Welcome preview={preview} onStart={() => go(0)} />
-        {preview && (
-          <IconButton label="Vorschau schließen" onClick={close} className="glass-on-color !fixed right-4 top-[calc(env(safe-area-inset-top)+0.75rem)] z-20 !text-white">
-            <IconX />
-          </IconButton>
-        )}
-      </>
-    )
+  if (step < 0) return <Welcome onStart={() => go(0)} />
 
   const finish = async () => {
-    if (preview) return close()
     setSaving(true)
     setError(null)
     try {
@@ -241,13 +226,7 @@ export default function Onboarding() {
         <div role="progressbar" aria-label="Fortschritt" aria-valuemin={1} aria-valuemax={PAGES.length} aria-valuenow={step + 1} className="h-1.5 flex-1 overflow-hidden rounded-full bg-fill-strong">
           <div className="h-full rounded-full bg-ink transition-[width] duration-500 ease-[var(--ease-out)]" style={{ width: `${((step + 1) / PAGES.length) * 100}%` }} />
         </div>
-        {preview ? (
-          <IconButton label="Vorschau schließen" onClick={close}>
-            <IconX />
-          </IconButton>
-        ) : (
-          <span className="size-11" />
-        )}
+        <span className="size-11" />
       </div>
 
       {page === 'goal' && (
