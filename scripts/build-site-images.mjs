@@ -94,13 +94,13 @@ const shoot = async (scheme) => {
 const [light] = await Promise.all([shoot('light'), shoot('dark')])
 
 const data = (buf, type) => `data:${type};base64,${buf.toString('base64')}`
-const font = readFileSync(new URL('../node_modules/@fontsource/unbounded/files/unbounded-latin-600-normal.woff2', import.meta.url))
+const font = readFileSync(new URL('../node_modules/@fontsource/outfit/files/outfit-latin-700-normal.woff2', import.meta.url))
 const icon = readFileSync(new URL('../public/pwa-512.png', import.meta.url))
 const card = await browser.newPage({ viewport: { width: 1200, height: 630 } })
 await card.setContent(`<style>
-  @font-face { font-family: Unbounded; font-weight: 600; src: url(${data(font, 'font/woff2')}) }
+  @font-face { font-family: Outfit; font-weight: 700; src: url(${data(font, 'font/woff2')}) }
   body { margin: 0; width: 1200px; height: 630px; overflow: hidden; position: relative; background: #f2f2f6; color: #0b0b0f; font: 30px/1.35 -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif }
-  h1 { font: 600 56px/1.12 Unbounded; margin: 36px 0 24px; letter-spacing: -0.02em; text-wrap: balance }
+  h1 { font: 700 66px/1.08 Outfit; margin: 36px 0 24px; letter-spacing: -0.02em; text-wrap: balance }
   .text { position: absolute; left: 72px; top: 84px; width: 590px }
   .icon { width: 96px; border-radius: 22px }
   p { margin: 0; color: #5f5f68 }

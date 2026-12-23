@@ -4,7 +4,7 @@ import { registerSW } from 'virtual:pwa-register'
 import App from './App'
 import { isStandalone } from './hooks'
 import { getSetting } from './store/settings'
-import '@fontsource/unbounded/latin-600.css'
+import '@fontsource/outfit/latin-700.css'
 import './index.css'
 
 const render = () =>
@@ -28,6 +28,9 @@ function start() {
   void navigator.storage?.persist?.()
   render()
 }
+
+// Every page title is set in it, so it should be there before the first screen, not swap in after.
+void document.fonts.load('700 1em Outfit')
 
 // The preview build fills the app with sample history first; the real build has no such module.
 if (import.meta.env.VITE_DEMO === '1') void import('./demo/seedDemo').then((m) => m.seedDemo()).finally(start)

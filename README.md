@@ -133,7 +133,7 @@ One system for the whole app, with its tokens in `src/index.css` and its parts i
 
 - **Surfaces:** white cards, plus one gradient card in the colour of its topic: food coral, training violet, body and rest blue, done green. One corner radius for cards, one for what sits inside them; buttons and choices are pills.
 - **Colour:** what you press is black (white in the dark theme). Green only ever means done or on target. Topic colours mark topics, never buttons.
-- **Type:** the iPhone's own system font in ten fixed sizes from 12 to 48 px; no other sizes on screens. Fields use 17 px, so iOS does not zoom.
+- **Type:** Outfit for page titles (every `h1`) and the wordmark, the iPhone's own system font for the rest, in ten fixed sizes from 12 to 48 px; no other sizes on screens. Fields use 17 px, so iOS does not zoom.
 - **Icons:** one set of plain lines whose stroke follows the size; a tinted tile only for the few big entry points.
 - **Choosing:** a segmented control or black chips, a round check mark in lists. Week strips on Essen and Training work alike: a filled day has something on it, the outline is the selected day.
 - **Structure:** large titles that hand over to a compact bar, one search field, sheets that close on a drag down, glass only for floating chrome.

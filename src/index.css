@@ -100,6 +100,10 @@ body {
 }
 
 @layer base {
+  /* page titles and the wordmark; every other text is the system font */
+  h1 {
+    font-family: var(--font-title);
+  }
   /* iOS zooms into fields with text under 16 px */
   input,
   select,
