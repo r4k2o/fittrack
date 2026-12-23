@@ -24,6 +24,7 @@ import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
 import { Wheel, WheelFrame } from '../../ui/Wheel'
 import { ExerciseIcon } from '../shared/ExerciseIcon'
+import { Figure } from '../shared/ExerciseMotion'
 import { InstallCard } from './InstallCard'
 
 const PAGES = ['goal', 'sex', 'year', 'height', 'weight', 'everyday', 'days', 'place', 'time', 'experience', 'result'] as const
@@ -147,6 +148,8 @@ export default function Onboarding() {
   const thisYear = Number(today.slice(0, 4))
 
   const [step, setStep] = useState(-1)
+  /** The exercise of the first workout that is seen in motion. */
+  const [shown, setShown] = useState<string | null>(null)
   const [goal, setGoal] = useState<GoalType>('bulk')
   const [sex, setSex] = useState<Sex | null>(null)
   const [year, setYear] = useState(thisYear - 30)
@@ -225,6 +228,8 @@ export default function Onboarding() {
     })
     .sort((a, b) => a.day.localeCompare(b.day))[0]
   const byId = new Map(library?.map((e) => [e.id, e]))
+  const firstFive = (first?.plan.exercises ?? []).slice(0, 5).flatMap((x) => byId.get(x.exerciseId) ?? [])
+  const moving = firstFive.find((e) => e.id === shown) ?? firstFive[0]
   const kgPerWeek = ((targets.kcal - targets.maintenanceKcal) * 7) / 7700
 
   return (
@@ -399,11 +404,31 @@ export default function Onboarding() {
                 <p className="mt-0.5 text-base text-white/90">
                   {first.day <= addDays(today, 1) ? relativeDay(first.day, today) : WEEKDAY_LONG[first.plan.weekday]} · {first.plan.minutes} Min · {first.plan.exercises.length} Übungen
                 </p>
-                <div className="mt-4 flex gap-2">
-                  {first.plan.exercises.slice(0, 5).map((x) => (
-                    <ExerciseIcon key={x.key} ex={byId.get(x.exerciseId)} size={52} onColor />
+                {moving && (
+                  <>
+                    <Figure ex={moving} className="mt-3 h-52" />
+                    {/* room for two lines, so the pictures below stay where they are */}
+                    <p className="mt-1 flex min-h-12 items-center justify-center text-balance text-center text-headline">{moving.name}</p>
+                  </>
+                )}
+                <div className="mt-4 grid grid-cols-5 gap-2 max-[359px]:grid-cols-4 max-[359px]:[&>:nth-child(5)]:hidden">
+                  {firstFive.map((ex) => (
+                    <button
+                      key={ex.id}
+                      type="button"
+                      aria-label={`${ex.name}: Ausführung ansehen`}
+                      aria-pressed={ex === moving}
+                      onClick={() => {
+                        haptic()
+                        setShown(ex.id)
+                      }}
+                      className={cx('press mx-auto rounded-2xl transition-shadow', ex === moving && 'shadow-[0_0_0_2.5px_#fff]')}
+                    >
+                      <ExerciseIcon ex={ex} size={52} onColor />
+                    </button>
                   ))}
                 </div>
+                <p className="mt-3 text-center text-subhead text-white/90">Tipp auf ein Bild, um die Ausführung zu sehen. Das geht auch später im Training.</p>
               </div>
             )}
             {error && <Notice tone="danger">{error}</Notice>}

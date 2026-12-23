@@ -746,22 +746,26 @@ input[type='range'] {
   }
 }
 /* The screen's edge while the microphone is open: colours wander around it, as with Siri.
-   The mask fades them out towards the middle; only the disc behind it turns, which the
-   phone does without painting again. */
+   The mask is a soft frame with round corners, put together from four sides and four
+   corners: --r is the bend, rounder than any iPhone's screen, and beyond it the colour is
+   full, so no gap shows between the glow and the glass. Only the disc behind the mask
+   turns, which the phone does without painting again. */
 .talk-edge {
   --level: 0.4;
-  --w: 26px;
+  --r: 72px;
+  --w: 38px;
+  --fade: #000 0, rgb(0 0 0 / 0.62) 18%, rgb(0 0 0 / 0.3) 42%, rgb(0 0 0 / 0.1) 70%, transparent 100%;
+  --bend: transparent calc(var(--r) - var(--w)), rgb(0 0 0 / 0.1) calc(var(--r) - var(--w) * 0.7), rgb(0 0 0 / 0.3) calc(var(--r) - var(--w) * 0.42),
+    rgb(0 0 0 / 0.62) calc(var(--r) - var(--w) * 0.18), #000 var(--r);
+  --sides: calc(100% - 2 * var(--r));
+  --frame:
+    linear-gradient(to bottom, var(--fade)) center top / var(--sides) var(--w) no-repeat, linear-gradient(to top, var(--fade)) center bottom / var(--sides) var(--w) no-repeat,
+    linear-gradient(to right, var(--fade)) left center / var(--w) var(--sides) no-repeat, linear-gradient(to left, var(--fade)) right center / var(--w) var(--sides) no-repeat,
+    radial-gradient(circle at 100% 100%, var(--bend)) left top / var(--r) var(--r) no-repeat, radial-gradient(circle at 0 100%, var(--bend)) right top / var(--r) var(--r) no-repeat,
+    radial-gradient(circle at 100% 0, var(--bend)) left bottom / var(--r) var(--r) no-repeat, radial-gradient(circle at 0 0, var(--bend)) right bottom / var(--r) var(--r) no-repeat;
   overflow: hidden;
-  -webkit-mask:
-    linear-gradient(to right, #000, transparent var(--w)),
-    linear-gradient(to left, #000, transparent var(--w)),
-    linear-gradient(to bottom, #000, transparent var(--w)),
-    linear-gradient(to top, #000, transparent var(--w));
-  mask:
-    linear-gradient(to right, #000, transparent var(--w)),
-    linear-gradient(to left, #000, transparent var(--w)),
-    linear-gradient(to bottom, #000, transparent var(--w)),
-    linear-gradient(to top, #000, transparent var(--w));
+  -webkit-mask: var(--frame);
+  mask: var(--frame);
 }
 .talk-edge > span {
   position: absolute;
