@@ -5,7 +5,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { createRequire } from 'node:module'
 import { availableParallelism } from 'node:os'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
-import { POSES } from './exercise-icons/poses.mjs'
+import { POSES } from '../src/figure/poses.js'
 import { render } from './exercise-icons/render.mjs'
 
 const SIZE = 224

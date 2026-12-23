@@ -29,7 +29,7 @@ import { Button, cx, EmptyState, Group, IconButton, ListRow, NumberInput, Sheet,
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
 import { ExercisePicker } from './ExercisePicker'
-import { ExerciseIcon } from '../shared/ExerciseIcon'
+import { MotionIcon } from '../shared/ExerciseMotion'
 import { ProgressChip } from './ProgressChip'
 
 // ---- rest timer ----------------------------------------------------------------
@@ -265,7 +265,7 @@ function ExerciseCard({
   return (
     <section className="card animate-rise p-4" style={{ '--i': index } as CSSProperties}>
       <div className="flex items-start gap-3">
-        <ExerciseIcon ex={ex} size={56} />
+        <MotionIcon ex={ex} size={56} />
         <div className="min-w-0 flex-1">
           <h2 className="text-title3 leading-snug">{ex.name}</h2>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">

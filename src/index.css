@@ -4,7 +4,7 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 /*
- * Fittrack design tokens. Light and dark are each chosen (not an automatic flip)
+ * Balance design tokens. Light and dark are each chosen (not an automatic flip)
  * and follow the system setting or the choice under Account. Macro colours are the validated categorical trio
  * (blue, yellow, magenta: CVD ΔE ≥ 13 all-pairs in both modes); text never wears
  * a data colour, so values and labels stay in ink.

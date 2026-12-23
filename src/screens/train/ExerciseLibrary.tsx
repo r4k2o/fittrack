@@ -7,6 +7,7 @@ import { IconPlus } from '../../ui/icons'
 import { Button, Field, NumberInput, Screen, Segmented, Select, Sheet, TextInput, Toggle } from '../../ui/kit'
 import { useToast } from '../../ui/toast'
 import { ExerciseIcon } from '../shared/ExerciseIcon'
+import { ExerciseMotion } from '../shared/ExerciseMotion'
 import { ExercisePicker } from './ExercisePicker'
 
 const JOINT_LABEL: Record<string, string> = { shoulder: 'Schulter', elbow: 'Ellenbogen', wrist: 'Handgelenk', lowerBack: 'unterer Rücken', hip: 'Hüfte', knee: 'Knie' }
@@ -21,20 +22,16 @@ function Detail({ ex, onClose }: { ex: Exercise; onClose: () => void }) {
   }
   return (
     <div className="space-y-4 pb-2">
-      <div className="flex items-center gap-4">
-        <ExerciseIcon ex={ex} size={112} />
-        <p className="min-w-0 text-subhead text-ink-2">{exerciseSubtitle(ex)}</p>
-      </div>
-      <div className="grid grid-cols-2 gap-2 text-subhead">
-        <div className="rounded-2xl bg-fill p-3">
-          <div className="text-footnote font-semibold text-ink-2">Bewegung</div>
-          <div className="font-semibold">{PATTERN_LABEL[ex.pattern]}</div>
+      {ex.custom ? (
+        <div className="flex items-center gap-4">
+          <ExerciseIcon ex={ex} size={112} />
+          <p className="min-w-0 text-subhead text-ink-2">{exerciseSubtitle(ex)}</p>
         </div>
-        <div className="rounded-2xl bg-fill p-3">
-          <div className="text-footnote font-semibold text-ink-2">Trainiert auch</div>
-          <div className="font-semibold">{ex.secondary.map((m) => MUSCLE_LABEL[m]).join(', ') || '–'}</div>
+      ) : (
+        <div className="grad-card grad-violet p-4">
+          <ExerciseMotion ex={ex} />
         </div>
-      </div>
+      )}
       {ex.jointStress.length > 0 && <p className="text-subhead text-ink-2">Belastet: {ex.jointStress.map((j) => JOINT_LABEL[j]).join(', ')}. Bei Schmerzen aufhören.</p>}
       <div className="flex items-end gap-2">
         <Field label="Kleinste Steigerung" hint="Um so viel steigt das Gewicht, sobald du bereit dafür bist.">
@@ -44,14 +41,6 @@ function Detail({ ex, onClose }: { ex: Exercise; onClose: () => void }) {
           Speichern
         </Button>
       </div>
-      {ex.instructions && ex.instructions.length > 0 && (
-        <ol className="list-decimal space-y-2 pl-5 text-subhead leading-relaxed">
-          {ex.instructions.map((s, i) => (
-            <li key={i}>{s}</li>
-          ))}
-        </ol>
-      )}
-      {!ex.custom && <p className="text-footnote text-ink-2">Anleitung auf Englisch, aus free-exercise-db (gemeinfrei).</p>}
       {ex.custom === 1 && (
         <Button
           variant="danger"

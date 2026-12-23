@@ -40,7 +40,7 @@ describe('backup', () => {
   it('writes a manifest, one JSON file per store, and leaves out the bundled library and local settings', async () => {
     await seedSample()
     const file = await exportBackup(false)
-    expect(file.name).toMatch(/^fittrack-backup-\d{4}-\d{2}-\d{2}\.zip$/)
+    expect(file.name).toMatch(/^balance-backup-\d{4}-\d{2}-\d{2}\.zip$/)
     const entries = unzipSync(new Uint8Array(await file.arrayBuffer()))
     const manifest = JSON.parse(strFromU8(entries['manifest.json']))
     expect(manifest).toMatchObject({ app: 'fittrack', format: 1, schemaVersion: SCHEMA_VERSION, includesPhotos: false })

@@ -2,7 +2,7 @@
 // metres, a little stockier than life so a pose still reads at the size of a thumbnail.
 // x is left and right, y up, and the figure faces +z. Muscles are coloured pads on the body.
 
-import { add, cross, dot, lerp, mul, norm, sub, len } from './render.mjs'
+import { add, cross, dot, lerp, mul, norm, sub, len } from './vec.js'
 
 export const SKIN = '#f3efff'
 export const HOT = '#ff4a26'
@@ -32,10 +32,39 @@ function reach(a, target, l1, l2, pole) {
   return { joint: add(a, add(mul(dir, l1 * cos), mul(side, l1 * sin))), end: add(a, mul(dir, dist)), side }
 }
 
+/** Turns one direction into another along the shortest arc. */
+function turnTo(a, b, t) {
+  const angle = Math.acos(Math.min(1, Math.max(-1, dot(a, b))))
+  if (angle < 1e-3) return a
+  const s = Math.sin(angle)
+  return s < 1e-3 ? norm(lerp(a, b, t)) : add(mul(a, Math.sin((1 - t) * angle) / s), mul(b, Math.sin(t * angle) / s))
+}
+
+/**
+ * Reaches for a fixed point, or swings from one to another: { from, to, k, poleTo }. A swing
+ * turns both bones at the joints, so a curl draws an arc and the elbow stays where it is.
+ */
+function limb(a, target, l1, l2, pole) {
+  if (!target.from) return reach(a, target, l1, l2, pole)
+  const p = reach(a, target.from, l1, l2, pole)
+  const q = reach(a, target.to, l1, l2, target.poleTo ?? pole)
+  const joint = add(a, mul(turnTo(norm(sub(p.joint, a)), norm(sub(q.joint, a)), target.k), l1))
+  const end = add(joint, mul(turnTo(norm(sub(p.end, p.joint)), norm(sub(q.end, q.joint)), target.k), l2))
+  const dir = norm(sub(end, a))
+  const side = sub(sub(joint, a), mul(dir, dot(sub(joint, a), dir)))
+  return { joint, end, side: len(side) < 0.02 ? norm(lerp(p.side, q.side, target.k)) : norm(side) }
+}
+
+/** The same for the other side of the body. */
+const mirror = (t) => (t.from ? { ...t, from: flip(t.from), to: flip(t.to), poleTo: t.poleTo && flip(t.poleTo) } : flip(t))
+const pair = (v) => (Array.isArray(v) && typeof v[0] !== 'number' ? v : [v, mirror(v)])
+
 export class Figure {
   /** hip: middle of the pelvis; tilt: degrees forward from upright (-90 lies on the back). */
-  constructor(hip, tilt = 0, { roll = 0, turn = 0, muscles = [], bend = 0 } = {}) {
+  constructor(hip, tilt = 0, { roll = 0, turn = 0, muscles = [], bend = 0, shrug = 0 } = {}) {
     this.shapes = []
+    /** Shoulders pulled up, in metres. */
+    this.shrug = shrug
     this.hot = new Set(muscles)
     this.hip = hip
     const t = rad(tilt)
@@ -94,7 +123,7 @@ export class Figure {
       this.muscle('chest', this.at(0.37, 0.07, s * 0.06), this.at(0.355, 0.055, s * 0.125), 0.083, 0.072)
       this.muscle('lats', this.at(0.18, -0.045, s * 0.07), this.at(0.36, -0.05, s * 0.115), 0.085, 0.09)
       this.muscle('midBack', this.at(0.25, -0.06, s * 0.045), this.at(0.4, -0.05, s * 0.07), 0.08, 0.086)
-      this.muscle('traps', this.at(0.51, -0.03, s * 0.03), this.at(0.42, -0.035, s * 0.14), 0.05, 0.062)
+      this.muscle('traps', this.at(0.51, -0.03, s * 0.03), this.at(0.42 + this.shrug, -0.035, s * 0.14), 0.05, 0.062)
       this.muscle('lowerBack', low(0.05, -0.055, s * 0.035), low(0.21, -0.055, s * 0.04), 0.07, 0.072)
       this.muscle('glutes', low(0.0, -0.055, s * 0.065), low(0.02, -0.06, s * 0.07), 0.104)
     }
@@ -103,16 +132,18 @@ export class Figure {
   }
   /** Hands reach for a point (mirrored) or for [right, left]; elbows point to `pole`. */
   arms(hands, pole = [0.3, -1, -0.4], { hand = true } = {}) {
-    const [r, l] = Array.isArray(hands[0]) ? hands : [hands, flip(hands)]
-    const [pr, pl] = Array.isArray(pole[0]) ? pole : [pole, flip(pole)]
+    const [r, l] = pair(hands)
+    const [pr, pl] = pair(pole)
+    this.elbows = []
     this.hands = [
       [r, pr, 1],
       [l, pl, -1],
     ].map(([target, p, s]) => {
-      const a = this.at(0.4, 0, s * 0.19)
-      const { joint, end, side } = reach(a, target, UPPER, FORE, p)
+      const a = this.at(0.4 + this.shrug, 0, s * 0.19)
+      const { joint, end, side } = limb(a, target, UPPER, FORE, p)
+      this.elbows.push(joint)
       const out = mul(side, -1)
-      this.body(this.at(0.38, 0, s * 0.12), a, 0.085, 0.072)
+      this.body(this.at(0.38 + this.shrug * 0.6, 0, s * 0.12), a, 0.085, 0.072)
       this.body(a, joint, 0.063, 0.052)
       this.body(joint, end, 0.052, 0.04)
       if (hand) this.body(end, add(end, mul(norm(sub(end, joint)), 0.03)), 0.05, 0.046)
@@ -127,17 +158,16 @@ export class Figure {
   }
   /** Ankles reach for a point (mirrored) or for [right, left]; knees point to `pole`. */
   legs(ankles, pole = [0.15, 0, 1], { toes = [0.12, -0.12, 1] } = {}) {
-    const two = (v) => (Array.isArray(v[0]) ? v : [v, flip(v)])
-    const [r, l] = two(ankles)
-    const [pr, pl] = two(pole)
-    const [tr, tl] = two(toes)
+    const [r, l] = pair(ankles)
+    const [pr, pl] = pair(pole)
+    const [tr, tl] = pair(toes)
     this.knees = []
     this.feet = [
       [r, pr, tr, 1],
       [l, pl, tl, -1],
     ].map(([target, p, toe, s]) => {
       const a = add(this.hip, mul(this.hipLat, s * 0.095))
-      const { joint, end, side } = reach(a, target, THIGH, SHIN, p)
+      const { joint, end, side } = limb(a, target, THIGH, SHIN, p)
       this.knees.push(joint)
       this.body(a, joint, 0.092, 0.064)
       this.body(joint, end, 0.063, 0.043)

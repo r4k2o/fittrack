@@ -32,7 +32,7 @@ export type DecodeResult = { ok: true; content: BackupContent } | { ok: false; e
 const MIGRATIONS: Record<number, (data: Snapshot) => Snapshot> = {}
 
 export function backupFileName(day: string): string {
-  return `fittrack-backup-${day}.zip`
+  return `balance-backup-${day}.zip`
 }
 
 export function encodeBackup(
@@ -64,7 +64,7 @@ export function decodeBackup(bytes: Uint8Array, currentSchema: number): DecodeRe
   try {
     entries = unzipSync(bytes)
   } catch {
-    return { ok: false, errors: ['Das ist keine Zip-Datei. Wähle eine fittrack-backup-….zip.'] }
+    return { ok: false, errors: ['Das ist keine Zip-Datei. Wähle eine balance-backup-….zip.'] }
   }
   const rawManifest = entries['manifest.json']
   if (!rawManifest) return { ok: false, errors: ['Kein manifest.json im Archiv, also kein Balance-Backup.'] }

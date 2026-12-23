@@ -121,7 +121,7 @@ export function WeekAhead({ week, today, onDone }: { week: string; today: string
           <p className="mb-2 mt-5 text-subhead font-semibold text-ink-2">Pro Training höchstens</p>
           <Segmented
             value={choice.minutes ?? 0}
-            options={LIMITS.map((m) => ({ value: m as number, label: m ? `${m} Min` : 'Wie geplant' }))}
+            options={LIMITS.map((m) => ({ value: m as number, label: m ? `${m} Min` : 'Normal' }))}
             onChange={(m) => {
               haptic()
               setEdited({ ...choice, minutes: m || null })
