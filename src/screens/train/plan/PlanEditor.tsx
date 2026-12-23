@@ -2,14 +2,15 @@
 // exercises. The plan is ordinary data: rename and reorder days, set their weekdays, swap an
 // exercise for another of the same movement, change sets, reps, reserve and rest,
 // pair supersets, add or remove sessions. The volume bars and the warnings follow
-// every edit.
+// every edit. With `draft` the same editor builds a plan by hand (OwnPlan.tsx).
 
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { db, type Exercise, type PlanExercise } from '../../../db'
 import { alternativesFor, GENERATOR_VERSION, groupsToRest, weeklyTargets } from '../../../lib/planner'
-import { countsAsCompound, GROUP_LABEL, sessionMinutes, spacingIssues, volumeOf, WEEKDAY_LONG, WEEKDAY_SHORT } from '../../../lib/volume'
+import { ownDayNames } from '../../../lib/ownplan'
+import { countsAsCompound, GROUP_LABEL, primaryGroups, sessionMinutes, spacingIssues, volumeOf, WEEKDAY_LONG, WEEKDAY_SHORT } from '../../../lib/volume'
 import {
   activePlan,
   addPlanDay,
@@ -29,8 +30,10 @@ import {
   updatePlanExercise,
   type PlanDayFull,
 } from '../../../store/plans'
+import { adoptDraft, discardDraft, draftPlan, isOwnPlan } from '../../../store/ownplan'
+import { count } from '../../../lib/format'
 import { IconDots, IconPlus, IconRepeat, IconSearch, IconTrain } from '../../../ui/icons'
-import { Button, Card, Chip, EmptyState, Field, Group, IconButton, ListRow, Notice, Screen, Segmented, Sheet, Spinner, Stepper, TextInput } from '../../../ui/kit'
+import { Button, Card, Chip, EmptyState, Field, Group, IconButton, ListRow, Notice, Screen, Segmented, Sheet, Spinner, Stepper, StickyFooter, TextInput } from '../../../ui/kit'
 import { haptic } from '../../../ui/motion'
 import { useToast } from '../../../ui/toast'
 import { ExercisePicker } from '../ExercisePicker'
@@ -49,10 +52,10 @@ function dayMinutes(day: PlanDayFull, exercises: ReadonlyMap<string, Exercise>):
   )
 }
 
-export default function PlanEditor() {
+export default function PlanEditor({ draft = false }: { draft?: boolean }) {
   const navigate = useNavigate()
   const toast = useToast()
-  const bundle = useLiveQuery(async () => (await activePlan()) ?? null, [])
+  const bundle = useLiveQuery(async () => (await (draft ? draftPlan() : activePlan())) ?? null, [draft])
   const all = useLiveQuery(() => db.exercises.toArray(), [])
   const exercises = useMemo(() => new Map((all ?? []).map((e) => [e.id, e])), [all])
   const [daySheet, setDaySheet] = useState<string | null>(null)
@@ -74,7 +77,7 @@ export default function PlanEditor() {
     return (
       <Screen back="/train" title="Trainingsplan">
         <EmptyState icon={<IconTrain size={28} />} title="Noch kein Plan">
-          Ein paar Fragen, dann steht deine Trainingswoche.
+          Beantworte ein paar Fragen oder stell ihn selbst zusammen.
           <Button className="mt-4" onClick={() => navigate('/train/plan/new')}>
             Plan erstellen
           </Button>
@@ -85,7 +88,10 @@ export default function PlanEditor() {
       </Screen>
     )
 
-  const { plan, days } = bundle
+  const { plan } = bundle
+  // A draft shows the names its days will get from their exercises.
+  const names = draft ? ownDayNames(bundle.days.map((d) => ({ name: d.name, groups: d.exercises.map((x) => (exercises.has(x.exerciseId) ? primaryGroups(exercises.get(x.exerciseId)!)[0] : undefined)) }))) : []
+  const days = draft ? bundle.days.map((d, i) => ({ ...d, name: names[i] })) : bundle.days
   const answers = planAnswers(plan)
   const rows = days.flatMap((d) => d.exercises)
   const volume = volumeOf(rows.map((x) => ({ exercise: exercises.get(x.exerciseId), sets: x.sets })))
@@ -118,18 +124,32 @@ export default function PlanEditor() {
   }
   const pick = async (e: Exercise) => {
     if (!picker) return
-    if (picker.mode === 'add') await addPlanExercise(picker.dayId, e)
-    else await updatePlanExercise(picker.rowId, { exerciseId: e.id })
     haptic()
+    if (picker.mode === 'add') {
+      // The list stays open for the next one; a second tap takes the exercise out again.
+      const there = days.find((d) => d.id === picker.dayId)?.exercises.find((x) => x.exerciseId === e.id)
+      if (there) await removePlanExercise(there.id)
+      else await addPlanExercise(picker.dayId, e)
+      return
+    }
+    await updatePlanExercise(picker.rowId, { exerciseId: e.id })
     setPicker(null)
+  }
+  const pickDay = picker?.mode === 'add' ? days.find((d) => d.id === picker.dayId) : undefined
+  const empty = days.filter((d) => !d.exercises.length).length
+  const adopt = async () => {
+    if (!(await adoptDraft())) return
+    haptic('success')
+    toast({ message: 'Dein Plan gilt ab heute' })
+    navigate('/train', { replace: true })
   }
 
   return (
     <Screen
-      back="/train"
-      title="Trainingsplan"
+      back={draft ? '/train/plan/new' : '/train'}
+      title={draft ? 'Eigener Plan' : 'Trainingsplan'}
       actions={
-        aiKey ? (
+        aiKey && !draft ? (
           <Button size="sm" variant="glass" onClick={() => setAssistant(true)}>
             KI fragen
           </Button>
@@ -141,23 +161,25 @@ export default function PlanEditor() {
           <p className="text-title2">{plan.name}</p>
         </button>
         <p className="mt-0.5 text-[15px] text-ink-2">
-          {days.length} {days.length === 1 ? 'Einheit' : 'Einheiten'} pro Woche · bis {longest} Min{answers ? ` von ${answers.minutes}` : ''}
+          {count(days.length, 'Einheit', 'Einheiten')} pro Woche{rows.length > 0 && ` · bis ${longest} Min`}{answers ? ` von ${answers.minutes}` : ''}
         </p>
         <div className="mt-4">
           <WeekRhythm weekdays={days.map((d) => d.weekday)} />
         </div>
       </Card>
 
-      <Group className="mt-3">
-        <ListRow
-          icon={<IconRepeat size={18} />}
-          iconTone="train"
-          title="Neuen Plan erstellen"
-          subtitle={(plan.generatorVersion ?? 0) < GENERATOR_VERSION ? 'Neu: 2 Sätze pro Übung, längere Pausen' : undefined}
-          onClick={() => navigate('/train/plan/new')}
-        />
-        <ListRow icon={<IconSearch size={18} />} iconTone="slate" title="Übungen" onClick={() => navigate('/train/exercises')} />
-      </Group>
+      {!draft && (
+        <Group className="mt-3">
+          <ListRow
+            icon={<IconRepeat size={18} />}
+            iconTone="train"
+            title="Neuen Plan erstellen"
+            subtitle={!isOwnPlan(plan) && (plan.generatorVersion ?? 0) < GENERATOR_VERSION ? 'Neu: 2 Sätze pro Übung, längere Pausen' : undefined}
+            onClick={() => navigate('/train/plan/new')}
+          />
+          <ListRow icon={<IconSearch size={18} />} iconTone="slate" title="Übungen" onClick={() => navigate('/train/exercises')} />
+        </Group>
+      )}
 
       {(spacing.length > 0 || over.length > 0) && (
         <div className="mt-3 space-y-2">
@@ -187,7 +209,8 @@ export default function PlanEditor() {
             <div className="flex items-center gap-2">
               <button type="button" className="press min-w-0 flex-1 rounded-xl text-left" onClick={() => setDaySheet(d.id)}>
                 <p className="text-[15px] font-semibold text-ink-2">
-                  {d.weekday != null ? WEEKDAY_LONG[d.weekday] : 'Flexibel'} · ca. {minutes.get(d.id)} Min
+                  {d.weekday != null ? WEEKDAY_LONG[d.weekday] : 'Flexibel'}
+                  {d.exercises.length > 0 && ` · ca. ${minutes.get(d.id)} Min`}
                 </p>
                 <h3 className="truncate text-[19px] font-bold tracking-tight">{d.name}</h3>
               </button>
@@ -204,9 +227,15 @@ export default function PlanEditor() {
                 ),
               )}
             </div>
-            <Button size="sm" variant="secondary" className="mt-2" onClick={() => setPicker({ mode: 'add', dayId: d.id })}>
-              <IconPlus size={16} strokeWidth={2.6} /> Übung hinzufügen
-            </Button>
+            {d.exercises.length ? (
+              <Button size="sm" variant="secondary" className="mt-2" onClick={() => setPicker({ mode: 'add', dayId: d.id })}>
+                <IconPlus size={16} strokeWidth={2.6} /> Übung hinzufügen
+              </Button>
+            ) : (
+              <Button block variant="secondary" className="mt-3" onClick={() => setPicker({ mode: 'add', dayId: d.id })}>
+                <IconPlus size={18} strokeWidth={2.6} /> Übungen auswählen
+              </Button>
+            )}
           </Card>
         )
       })}
@@ -231,13 +260,30 @@ export default function PlanEditor() {
         <IconPlus size={20} strokeWidth={2.6} /> Einheit hinzufügen
       </Button>
 
-      <Card className="mt-6 !p-4">
-        <VolumeBars volume={volume} targets={targets} />
-      </Card>
-      <p className="mt-2 px-1 text-[13px] leading-relaxed text-ink-3">Hilfsmuskeln zählen halb.</p>
-      <Button block variant="danger" className="mt-4" onClick={() => void removePlan()}>
-        Plan löschen
-      </Button>
+      {rows.length > 0 && (
+        <>
+          <Card className="mt-6 !p-4">
+            <VolumeBars volume={volume} targets={targets} />
+          </Card>
+          <p className="mt-2 px-1 text-[13px] leading-relaxed text-ink-3">Hilfsmuskeln zählen halb.</p>
+        </>
+      )}
+      {draft ? (
+        <Button block variant="ghost" className="mt-4 !text-danger" onClick={() => void discardDraft().then(() => navigate('/train/plan/new', { replace: true }))}>
+          Entwurf verwerfen
+        </Button>
+      ) : (
+        <Button block variant="danger" className="mt-4" onClick={() => void removePlan()}>
+          Plan löschen
+        </Button>
+      )}
+      {draft && (
+        <StickyFooter>
+          <Button block size="lg" disabled={!days.length || empty > 0} onClick={() => void adopt()}>
+            {empty > 0 ? `Noch ${count(empty, 'Tag', 'Tage')} ohne Übungen` : 'Plan übernehmen'}
+          </Button>
+        </StickyFooter>
+      )}
 
       {/* Day options */}
       <Sheet open={!!sheetDay} onClose={() => setDaySheet(null)} title={sheetDay?.name}>
@@ -334,10 +380,19 @@ export default function PlanEditor() {
         )}
       </Sheet>
 
-      <Sheet open={!!picker} onClose={() => setPicker(null)} title={picker?.mode === 'swap' ? `${swapEx?.name ?? ''} tauschen` : 'Übung hinzufügen'}>
+      <Sheet open={!!picker} onClose={() => setPicker(null)} title={picker?.mode === 'swap' ? `${swapEx?.name ?? ''} tauschen` : pickDay?.name}
+        footer={
+          pickDay && (
+            <Button block size="lg" onClick={() => setPicker(null)}>
+              {pickDay.exercises.length ? `Fertig · ${count(pickDay.exercises.length, 'Übung', 'Übungen')}` : 'Fertig'}
+            </Button>
+          )
+        }
+      >
         <ExercisePicker
           onPick={(e) => void pick(e)}
-          exclude={picker?.mode === 'add' ? (days.find((d) => d.id === picker.dayId)?.exercises.map((x) => x.exerciseId) ?? []) : swapEx ? [swapEx.id] : []}
+          exclude={swapEx ? [swapEx.id] : []}
+          selected={pickDay?.exercises.map((x) => x.exerciseId)}
           suggest={swapEx ? alternativesFor(swapEx, all, answers ?? undefined) : undefined}
         />
       </Sheet>

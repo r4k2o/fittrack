@@ -18,7 +18,8 @@ export function VolumeBars({ volume, targets, caption }: { volume: Volume; targe
         {shown.map((g) => {
           const v = volume[g]
           const t = targets?.[g]
-          const low = v < VOLUME_MINIMUM && (!targets || (t ?? 0) >= VOLUME_MINIMUM * 1.5)
+          // Without targets (a plan by hand) a muscle left out altogether was the user's choice.
+          const low = v < VOLUME_MINIMUM && (targets ? (t ?? 0) >= VOLUME_MINIMUM * 1.5 : v > 0)
           return (
             <li key={g} className="flex items-center gap-2" aria-label={`${GROUP_LABEL[g]}: ${fmt(v)} Sätze${t ? `, Ziel ${t}` : ''}${low ? ', wenig' : ''}`}>
               <span className="w-[6rem] shrink-0 truncate text-[15px]">{GROUP_LABEL[g]}</span>

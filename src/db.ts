@@ -182,7 +182,7 @@ export interface Plan extends Row {
   answers?: unknown
   generatorVersion?: number | null
   active: Flag
-  /** 'routines' holds workouts saved by hand; 'generated' comes from the questionnaire (phase 2). */
+  /** 'routines' holds workouts saved by hand; 'generated' is a weekly plan, from the questions or by hand (split 'own'). */
   kind: 'routines' | 'generated'
 }
 

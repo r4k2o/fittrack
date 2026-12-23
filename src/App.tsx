@@ -33,6 +33,7 @@ const Backup = lazy(() => import('./screens/more/Backup'))
 const FoodList = lazy(() => import('./screens/more/FoodList'))
 const DeviceCheck = lazy(() => import('./screens/more/DeviceCheck'))
 const NewPlan = lazy(() => import('./screens/train/plan/NewPlan'))
+const OwnPlan = lazy(() => import('./screens/train/plan/OwnPlan'))
 const RecipeEditor = lazy(() => import('./screens/food/RecipeEditor'))
 const AiSettings = lazy(() => import('./screens/more/AiSettings'))
 const PhotoLog = lazy(() => import('./screens/food/PhotoLog'))
@@ -58,7 +59,7 @@ const TABS = [
 const TAB_ROOTS: string[] = TABS.map((t) => t.to)
 
 /** Full-screen flows hide the tab bar. */
-const NO_TABS = [/^\/welcome/, /^\/food\/scan/, /^\/train\/session\//, /^\/train\/plan\/new/, /^\/food\/recipe\//, /^\/train\/cardio\/./, /^\/progress\/photos\/new/, /^\/food\/photo/, /^\/food\/voice/, /^\/progress\/review/, /^\/more\/targets/, /^\/assistant/]
+const NO_TABS = [/^\/welcome/, /^\/food\/scan/, /^\/train\/session\//, /^\/train\/plan\/(new|own)/, /^\/food\/recipe\//, /^\/train\/cardio\/./, /^\/progress\/photos\/new/, /^\/food\/photo/, /^\/food\/voice/, /^\/progress\/review/, /^\/more\/targets/, /^\/assistant/]
 
 /**
  * Symbols only, on a bar of Liquid Glass: the page shows through, bends at the rim, and a
@@ -207,6 +208,7 @@ const router = createHashRouter([
       { path: 'train/exercises', element: <ExerciseLibrary /> },
       { path: 'train/plan', element: <PlanEditor /> },
       { path: 'train/plan/new', element: <NewPlan /> },
+      { path: 'train/plan/own', element: <OwnPlan /> },
       { path: 'train/cardio', element: <Cardio /> },
       { path: 'train/cardio/new', element: <CardioForm /> },
       { path: 'train/cardio/:id', element: <CardioForm /> },

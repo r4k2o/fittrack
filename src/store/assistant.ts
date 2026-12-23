@@ -32,6 +32,7 @@ import {
 } from './plans'
 import { targetFor } from './profile'
 import { readSpoken } from './spoken'
+import { isOwnPlan } from './ownplan'
 import { adoptWeekPlan, buildWeekPlan, planForWeek, undoWeekPlan } from './weekplan'
 
 const STATUS: Record<string, string> = { done: 'erledigt', today: 'heute', next: 'als Nächstes', missed: 'verpasst', upcoming: 'geplant' }
@@ -262,6 +263,7 @@ export async function runAction(a: AssistantAction, today = localDay()): Promise
         if (done) return fail('Diese Woche hast du schon trainiert. Ich kann den Plan ab nächster Woche umbauen.')
       }
       const old = await planForWeek(week, today)
+      if (old && isOwnPlan(old.plan)) return fail('Deinen Plan hast du selbst zusammengestellt, den ersetze ich nicht. Einzelne Trainings und Übungen kann ich ändern.')
       const oldSlots = old ? slotsFromPlan(old.days, planAnswers(old.plan)) : []
       const fallback = (old && planAnswers(old.plan)?.minutes) ?? 60
       const slots = a.days.map((d) => {

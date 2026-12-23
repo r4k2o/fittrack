@@ -561,7 +561,8 @@ export async function adoptPlan(gen: GeneratedPlan): Promise<string> {
   return id
 }
 
-async function activate(planId: string): Promise<void> {
+/** Makes a plan the one in use; call it inside a transaction on `plans`. */
+export async function activate(planId: string): Promise<void> {
   const t = now()
   const active = await db.plans
     .where('active')

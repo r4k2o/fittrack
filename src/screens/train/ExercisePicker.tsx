@@ -3,21 +3,36 @@ import { useMemo, useState } from 'react'
 import { db, type Exercise } from '../../db'
 import { normalizeTerm } from '../../lib/foodSearch'
 import { EQUIPMENT_LABEL, exerciseSubtitle, MUSCLE_GROUPS, MUSCLE_LABEL } from '../../lib/training'
-import { IconSearch } from '../../ui/icons'
-import { Chip, EmptyState, Group, ListRow, Spinner } from '../../ui/kit'
+import { IconCheck, IconPlus, IconSearch } from '../../ui/icons'
+import { Chip, cx, EmptyState, Group, ListRow, Spinner } from '../../ui/kit'
 import { ExerciseIcon } from '../shared/ExerciseIcon'
 
-/** Searchable, filterable exercise list; `suggest` puts alternatives (same movement) on top. */
+/** Whether an exercise is in: a plus to add it, a tick to take it out again. */
+function Mark({ on }: { on: boolean }) {
+  return (
+    <span className={cx('flex size-8 items-center justify-center rounded-full transition-colors', on ? 'animate-pop text-white [background:var(--violet-base)]' : 'bg-fill text-ink-2')}>
+      {on ? <IconCheck size={17} strokeWidth={3} /> : <IconPlus size={17} strokeWidth={2.4} />}
+      <span className="sr-only">{on ? 'dabei' : 'hinzufügen'}</span>
+    </span>
+  )
+}
+
+/**
+ * Searchable, filterable exercise list; `suggest` puts alternatives (same movement) on top.
+ * With `selected` the list is for picking several: each row shows whether it is in.
+ */
 export function ExercisePicker({
   onPick,
   exclude = [],
   autoFocus,
   suggest,
+  selected,
 }: {
   onPick: (e: Exercise) => void
   exclude?: readonly string[]
   autoFocus?: boolean
   suggest?: readonly Exercise[]
+  selected?: readonly string[]
 }) {
   const all = useLiveQuery(() => db.exercises.toArray())
   const [q, setQ] = useState('')
@@ -82,7 +97,7 @@ export function ExercisePicker({
         ) : list.length ? (
           <Group className="bg-fill">
             {list.map((e) => (
-              <ListRow key={e.id} picture={<ExerciseIcon ex={e} />} title={e.name} subtitle={exerciseSubtitle(e)} detail={e.custom ? 'Eigene' : undefined} chevron={false} onClick={() => onPick(e)} />
+              <ListRow key={e.id} picture={<ExerciseIcon ex={e} />} title={e.name} subtitle={exerciseSubtitle(e)} detail={selected ? <Mark on={selected.includes(e.id)} /> : e.custom ? 'Eigene' : undefined} chevron={false} onClick={() => onPick(e)} />
             ))}
           </Group>
         ) : (

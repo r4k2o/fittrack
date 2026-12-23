@@ -3,7 +3,8 @@ import library from '../data/exercises.json'
 import { db } from '../db'
 import { generatePlan, type PlannerExercise } from '../lib/planner'
 import { assistantContext, runAction } from './assistant'
-import { activePlan, saveGeneratedPlan, type PlanBundle } from './plans'
+import { adoptDraft, createDraft, draftPlan } from './ownplan'
+import { activePlan, addPlanExercise, saveGeneratedPlan, type PlanBundle } from './plans'
 import { seedExercises } from './seed'
 
 const EXERCISES = library.exercises.map((x) => ({ ...x, jointStress: x.joints })) as unknown as PlannerExercise[]
@@ -95,6 +96,19 @@ describe('building the plan', () => {
   it('does not rebuild a week that already has workouts done or days in the past', async () => {
     expect((await runAction({ type: 'plan_week', days: [{ date: '2026-12-18' }, { date: '2026-12-20' }] }, TODAY)).ok).toBe(false)
     expect((await runAction({ type: 'plan_week', days: [{ date: MON }, { date: '2026-12-29' }] }, TODAY)).ok).toBe(false)
+  })
+})
+
+describe('a plan by hand', () => {
+  it('is not rebuilt, but its workouts can still be moved', async () => {
+    await createDraft([0, 3])
+    for (const d of (await draftPlan())!.days) await addPlanExercise(d.id, (await db.exercises.toCollection().first())!)
+    await adoptDraft()
+    const id = (await plan()).plan.id
+    expect((await runAction({ type: 'plan_week', days: [{ date: MON }, { date: '2026-12-23' }] }, TODAY)).ok).toBe(false)
+    expect((await plan()).plan.id).toBe(id)
+    expect((await runAction({ type: 'move_workout', from: MON, to: '2026-12-22' }, TODAY)).ok).toBe(true)
+    expect(await weekdays()).toEqual([1, 3])
   })
 })
 

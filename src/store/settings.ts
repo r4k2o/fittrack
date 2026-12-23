@@ -56,6 +56,8 @@ export interface SettingsMap {
   baseFoodsVersion: number
   /** A week's training plan built ahead: it takes over on `from` (a Monday). */
   scheduledPlan: { planId: string; from: string } | null
+  /** A plan being put together by hand, not in use yet. */
+  planDraft: string | null
   /** Weekly reviews the user filled in, by the Monday of the week reviewed. */
   weekCheckins: Record<string, WeekCheckin>
 }
@@ -81,6 +83,7 @@ export const SETTING_DEFAULTS: SettingsMap = {
   aiUsage: null,
   baseFoodsVersion: 0,
   scheduledPlan: null,
+  planDraft: null,
   weekCheckins: {},
 }
 
