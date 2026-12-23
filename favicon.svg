@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- the violet of the training card (violet-base in src/tokens.css, with its lights) and a plain white circle -->
+  <defs>
+    <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="60" y1="0" x2="452" y2="512">
+      <stop offset="0" stop-color="#8e6bff" />
+      <stop offset="0.48" stop-color="#6a45f0" />
+      <stop offset="1" stop-color="#4c2bd1" />
+    </linearGradient>
+    <radialGradient id="a" gradientUnits="userSpaceOnUse" cx="20" cy="-20" r="330">
+      <stop offset="0" stop-color="#d9c8ff" stop-opacity="0.9" />
+      <stop offset="1" stop-color="#d9c8ff" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="b" gradientUnits="userSpaceOnUse" cx="520" cy="30" r="330">
+      <stop offset="0" stop-color="#f3a6ff" stop-opacity="0.75" />
+      <stop offset="1" stop-color="#f3a6ff" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#g)" />
+  <rect width="512" height="512" fill="url(#a)" />
+  <rect width="512" height="512" fill="url(#b)" />
+  <circle cx="256" cy="256" r="104" fill="#fff" />
+</svg>

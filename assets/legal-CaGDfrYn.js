@@ -1,0 +1,1 @@
+if(matchMedia(`(display-mode: standalone)`).matches||navigator.standalone)for(let e of document.querySelectorAll(`[data-home]`))e.href=`../../#/more/about`;

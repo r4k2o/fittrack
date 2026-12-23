@@ -1,0 +1,1 @@
+import{n as e,t}from"./diary-BtFiUf5e.js";import{Vt as n,v as r}from"./kit-_wF8-tk8.js";var i=n(),a=t.map(t=>({value:t,label:e[t]}));function o({value:e,onChange:t}){return(0,i.jsx)(r,{size:`sm`,value:e,options:a,onChange:t})}export{o as t};

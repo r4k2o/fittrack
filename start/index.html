@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-BEv0DiagbMLZSdQaI7mIBmdhhmctrNSPQlnr4GuH3O8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://*.openfoodfacts.org https://generativelanguage.googleapis.com https://openrouter.ai https://api.mistral.ai; object-src 'none'; base-uri 'none'; form-action 'none'" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Balance: dein System für Essen und Training</title>
+    <meta name="description" content="Balance berechnet deinen Kalorienbedarf, baut deinen Trainingsplan und sagt dir, welches Gewicht als Nächstes dran ist. Kostenlos, ohne Konto, ohne Werbung." />
+    <link rel="canonical" href="https://r4k2o.github.io/fittrack/start/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="de_AT" />
+    <meta property="og:site_name" content="Balance" />
+    <meta property="og:title" content="Balance: dein System für Essen und Training" />
+    <meta property="og:description" content="Kalorienbedarf, Trainingsplan und das nächste Gewicht, automatisch berechnet. Kostenlos, ohne Konto, ohne Werbung." />
+    <meta property="og:url" content="https://r4k2o.github.io/fittrack/start/" />
+    <meta property="og:image" content="https://r4k2o.github.io/fittrack/site/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#f2f2f6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#050506" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-title" content="Balance" />
+    <link rel="icon" type="image/svg+xml" href="/fittrack/favicon.svg" />
+    <link rel="apple-touch-icon" href="/fittrack/apple-touch-icon.png" />
+    <script>
+      if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark'
+    </script>
+    <script type="module" crossorigin src="/fittrack/assets/index-B3DQzFdN.js"></script>
+    <link rel="modulepreload" crossorigin href="/fittrack/assets/modulepreload-polyfill-P2Xu9kJm.js">
+    <link rel="modulepreload" crossorigin href="/fittrack/assets/tempo-BSCUL09i.js">
+    <link rel="stylesheet" crossorigin href="/fittrack/assets/site-BMj9zCXQ.css">
+  <link rel="manifest" href="/fittrack/manifest.webmanifest"></head>
+  <body>
+    <a class="skip" href="#inhalt">Zum Inhalt</a>
+    <header class="top wrap">
+      <a class="brand" href="#"><img src="/fittrack/favicon.svg" alt="" width="36" height="36" />Balance</a>
+      <a class="btn btn-small" href="#installieren" data-install>Installieren</a>
+    </header>
+
+    <main id="inhalt">
+      <section class="hero wrap">
+        <div class="hero-text">
+          <h1>Dein System für Essen und Training</h1>
+          <p class="lead">Dranbleiben ist keine Frage der Willenskraft, sondern des Systems. Balance berechnet deinen Kalorienbedarf, baut deinen Trainingsplan und sagt dir in jedem Training, welches Gewicht dran ist.</p>
+          <div class="actions">
+            <a class="btn" href="#installieren" data-install>App installieren</a>
+            <a class="btn btn-quiet" href="../?app" data-browser>Im Browser starten</a>
+          </div>
+          <p class="note">Kostenlos, ohne Konto und ohne Werbung. Für iPhone, Android und Computer.</p>
+        </div>
+        <div class="stage">
+          <div class="disc" aria-hidden="true"></div>
+          <div class="phone phone-back">
+            <picture>
+              <source srcset="/fittrack/site/fortschritt-dark.webp" media="(prefers-color-scheme: dark)" />
+              <img src="/fittrack/site/fortschritt-light.webp" width="786" height="1600" alt="Die Seite Fortschritt: das Trendgewicht fällt über zwölf Wochen von 86 auf 82 Kilo." />
+            </picture>
+          </div>
+          <div class="phone phone-front">
+            <picture>
+              <source srcset="/fittrack/site/heute-dark.webp" media="(prefers-color-scheme: dark)" />
+              <img src="/fittrack/site/heute-light.webp" width="786" height="1600" alt="Die Seite Heute: oben das Training Oberkörper A mit Startknopf, darunter die übrigen Kalorien und Makros." />
+            </picture>
+          </div>
+        </div>
+      </section>
+
+      <section class="topic violet wrap" aria-labelledby="t-training">
+        <div class="topic-text">
+          <h2 id="t-training">Balance weiß, was du als Nächstes hebst</h2>
+          <p>Aus ein paar Fragen entsteht dein Plan, fürs Gym oder für zu Hause. Danach hakst du nur noch Sätze ab, und die App rechnet Gewicht und Wiederholungen fürs nächste Mal aus.</p>
+          <p><b>Probier es: Wie lief dein Bankdrücken mit 60 kg?</b></p>
+        </div>
+        <form class="demo" id="demo">
+          <fieldset>
+            <legend>Heute geschafft</legend>
+            <div class="stepper" data-set="0">
+              <span id="satz-1">Satz 1</span>
+              <button type="button" data-step="-1" aria-label="Satz 1: eine Wiederholung weniger">−</button>
+              <output aria-labelledby="satz-1">9</output>
+              <button type="button" data-step="1" aria-label="Satz 1: eine Wiederholung mehr">+</button>
+            </div>
+            <div class="stepper" data-set="1">
+              <span id="satz-2">Satz 2</span>
+              <button type="button" data-step="-1" aria-label="Satz 2: eine Wiederholung weniger">−</button>
+              <output aria-labelledby="satz-2">8</output>
+              <button type="button" data-step="1" aria-label="Satz 2: eine Wiederholung mehr">+</button>
+            </div>
+          </fieldset>
+          <div class="next" aria-live="polite">
+            <p>Nächstes Mal</p>
+            <p class="next-kg"><b id="next-kg">60</b> kg</p>
+            <p class="next-reps" id="next-reps">10 und 9 Wiederholungen</p>
+            <p class="next-why" id="next-why">Du hast dich gesteigert, also kommt überall eine Wiederholung dazu.</p>
+          </div>
+        </form>
+        <div class="motion">
+          <div class="figure" id="figure" role="button" tabindex="0" aria-label="Übung in Bewegung: antippen hält sie an, ziehen dreht sie">
+            <img src="/fittrack/exercises/Barbell_Bench_Press_-_Medium_Grip.webp" alt="" width="224" height="224" loading="lazy" draggable="false" />
+          </div>
+          <div class="moves" role="group" aria-label="Übung wählen">
+            <button type="button" data-move="Barbell_Bench_Press_-_Medium_Grip" aria-pressed="true"><img src="/fittrack/exercises/Barbell_Bench_Press_-_Medium_Grip.webp" alt="Bankdrücken" width="224" height="224" loading="lazy" /></button>
+            <button type="button" data-move="Barbell_Squat" aria-pressed="false"><img src="/fittrack/exercises/Barbell_Squat.webp" alt="Kniebeuge" width="224" height="224" loading="lazy" /></button>
+            <button type="button" data-move="Barbell_Deadlift" aria-pressed="false"><img src="/fittrack/exercises/Barbell_Deadlift.webp" alt="Kreuzheben" width="224" height="224" loading="lazy" /></button>
+            <button type="button" data-move="Chin-Up" aria-pressed="false"><img src="/fittrack/exercises/Chin-Up.webp" alt="Klimmzug" width="224" height="224" loading="lazy" /></button>
+            <button type="button" data-move="Dumbbell_Shoulder_Press" aria-pressed="false"><img src="/fittrack/exercises/Dumbbell_Shoulder_Press.webp" alt="Schulterdrücken" width="224" height="224" loading="lazy" /></button>
+            <button type="button" data-move="Hammer_Curls" aria-pressed="false"><img src="/fittrack/exercises/Hammer_Curls.webp" alt="Hammercurls" width="224" height="224" loading="lazy" /></button>
+          </div>
+          <p>Alle 181 Übungen macht dir die App vor, von jeder Seite. Zieh an der Figur, um sie zu drehen.</p>
+        </div>
+      </section>
+
+      <div class="pair wrap">
+        <section class="topic coral" aria-labelledby="t-essen">
+          <div class="topic-text">
+            <h2 id="t-essen">Essen ist in Sekunden eingetragen</h2>
+            <p>Barcode scannen, suchen oder die Mahlzeit von gestern übernehmen. Du siehst sofort, was dir an Kalorien und Eiweiß noch bleibt.</p>
+          </div>
+          <div class="phone">
+            <picture>
+              <source srcset="/fittrack/site/essen-dark.webp" media="(prefers-color-scheme: dark)" />
+              <img src="/fittrack/site/essen-light.webp" width="786" height="1600" loading="lazy" alt="Die Seite Essen: 966 Kalorien übrig, darunter das Frühstück mit Banane, Haferflocken und Skyr." />
+            </picture>
+          </div>
+        </section>
+        <section class="topic blue" aria-labelledby="t-plan">
+          <div class="topic-text">
+            <h2 id="t-plan">Dein Plan passt in deine Woche</h2>
+            <p>Weniger Zeit als sonst? Dann streichst du Tage oder kürzt die Einheiten auf 30 Minuten. Die wichtigsten Übungen bleiben, und danach läuft dein Plan normal weiter.</p>
+          </div>
+          <div class="phone">
+            <picture>
+              <source srcset="/fittrack/site/plan-dark.webp" media="(prefers-color-scheme: dark)" />
+              <img src="/fittrack/site/plan-light.webp" width="786" height="1600" loading="lazy" alt="Der Trainingsplan: vier Tage Ober- und Unterkörper, am Montag Bankdrücken, Rudern und Schulterdrücken." />
+            </picture>
+          </div>
+        </section>
+      </div>
+
+      <section class="privacy wrap" aria-labelledby="t-daten">
+        <div>
+          <h2 id="t-daten">Was du einträgst, bleibt auf deinem Gerät</h2>
+          <p>Balance hat keinen Server und keine Konten. Niemand außer dir sieht dein Tagebuch, auch nicht der Betreiber dieser Seite.</p>
+          <p><a href="datenschutz/">Datenschutz im Detail</a></p>
+        </div>
+        <dl>
+          <div><dt>Mahlzeiten, Trainings, Gewicht, Fortschrittsfotos</dt><dd>Bleiben auf deinem Gerät.</dd></div>
+          <div><dt>Barcode oder Suchbegriff</dt><dd>Geht an die freie Datenbank Open Food Facts, wenn du online nach einem Produkt suchst.</dd></div>
+          <div><dt>Essensfoto oder Frage an die KI</dt><dd>Aus, bis du selbst einen Zugang bei einem KI-Anbieter einrichtest. Dann geht das Foto oder die Frage dorthin, beim Assistenten samt Mahlzeiten von heute, Trainings und Gewicht. Auch die Sätze zum Wochenrückblick entstehen dann dort.</dd></div>
+          <div><dt>Gesprochenes</dt><dd>Wandelt dein Browser in Text um, je nach Gerät über Apple oder Google. Wo das nicht geht, macht es dein KI-Anbieter.</dd></div>
+        </dl>
+      </section>
+
+      <section class="install" id="installieren" aria-labelledby="t-install">
+        <div class="wrap install-grid">
+          <div class="install-head">
+            <span class="dot" aria-hidden="true"></span>
+            <h2 id="t-install">Balance auf dein Gerät holen</h2>
+            <p>Du brauchst keinen App Store. Nach der Installation startet Balance über ein eigenes Symbol und läuft auch ohne Internet.</p>
+          </div>
+          <div class="install-body">
+            <p class="alert" id="inapp" hidden>
+              Du liest das gerade im Browser einer anderen App. Von hier aus lässt sich nichts installieren. Kopier die Adresse und öffne sie in <span id="inapp-target">Safari</span>.
+              <button type="button" class="btn btn-small" id="copy">Adresse kopieren</button>
+            </p>
+            <p class="alert" id="installed" hidden>Balance ist installiert. Öffne die App über das neue Symbol.</p>
+            <div class="tabs" role="tablist" aria-label="Dein Gerät">
+              <button type="button" role="tab" id="tab-ios" aria-controls="panel-ios" aria-selected="true">iPhone</button>
+              <button type="button" role="tab" id="tab-android" aria-controls="panel-android" aria-selected="false" tabindex="-1">Android</button>
+              <button type="button" role="tab" id="tab-desktop" aria-controls="panel-desktop" aria-selected="false" tabindex="-1">Computer</button>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-ios" aria-labelledby="tab-ios">
+              <ol>
+                <li><b>Öffne diese Seite in Safari</b> und tippe links neben der Adresse auf die drei Balken.</li>
+                <li><b>Tippe auf „Teilen“</b>, das Quadrat mit dem Pfeil nach oben. Auf älteren iPhones siehst du es gleich unten in der Leiste, ohne die drei Balken.</li>
+                <li><b>Wähle „Zum Home-Bildschirm“.</b> Der Eintrag steht weiter unten in der Liste. „Als Web-App öffnen“ bleibt eingeschaltet.</li>
+                <li><b>Starte Balance über das neue Symbol.</b> Richte die App erst dort ein, denn sie hat einen eigenen Speicher, getrennt von Safari.</li>
+              </ol>
+              <p class="fine">Auf dem iPad findest du „Teilen“ direkt oben in der Leiste.</p>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-android" aria-labelledby="tab-android" hidden>
+              <button type="button" class="btn btn-light" data-prompt hidden>Jetzt installieren</button>
+              <ol>
+                <li><b>Öffne diese Seite in Chrome</b> und tippe oben rechts auf die drei Punkte.</li>
+                <li><b>Wähle „Zum Startbildschirm hinzufügen“</b> und dann „Installieren“.</li>
+                <li><b>Starte Balance über das neue Symbol.</b></li>
+              </ol>
+            </div>
+            <div class="panel" role="tabpanel" id="panel-desktop" aria-labelledby="tab-desktop" hidden>
+              <button type="button" class="btn btn-light" data-prompt hidden>Jetzt installieren</button>
+              <div class="desktop">
+                <div>
+                  <p><b>Aufs Handy:</b> Scann den Code mit der Kamera. Dort ist Balance am praktischsten, weil du es im Training und in der Küche dabeihast.</p>
+                  <p><b>In Chrome oder Edge:</b> Klick auf das Installieren-Symbol rechts in der Adressleiste.</p>
+                  <p><b>In Safari auf dem Mac:</b> Wähle „Ablage“ und dann „Zum Dock hinzufügen“.</p>
+                </div>
+                <img class="qr" src="/fittrack/site/qr.svg" alt="QR-Code zu r4k2o.github.io/fittrack" width="176" height="176" loading="lazy" />
+              </div>
+              <p class="fine">Handy und Computer haben getrennte Daten. Übertragen kannst du sie mit einer Backup-Datei.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="faq wrap" aria-labelledby="t-fragen">
+        <h2 id="t-fragen">Gut zu wissen</h2>
+        <div>
+          <details>
+            <summary>Was kostet Balance?</summary>
+            <p>Nichts. Es gibt kein Abo, keine Werbung und keine Käufe in der App. Nur wenn du die KI-Funktionen einschaltest, läuft das über deinen eigenen Zugang bei einem KI-Anbieter, und dort können Kosten entstehen.</p>
+          </details>
+          <details>
+            <summary>Was passiert bei einem Update?</summary>
+            <p>Die App holt sich neue Versionen beim Start von selbst. Deine Einträge bleiben dabei erhalten.</p>
+          </details>
+          <details>
+            <summary>Wie bekomme ich meine Daten auf ein neues Handy?</summary>
+            <p>Sichere in der App unter Account ein Backup und lies die Datei auf dem neuen Gerät ein. Mach das regelmäßig: Wenn du die App löschst oder das Handy verlierst, sind Einträge ohne Backup weg. Niemand kann sie wiederherstellen.</p>
+          </details>
+          <details>
+            <summary>Für wen ist Balance nicht gedacht?</summary>
+            <p>Balance ist ein persönliches Tagebuch ab 18 und kein Medizinprodukt. Alle Werte sind Schätzungen und ersetzen keinen ärztlichen Rat. Verlass dich nicht darauf, wenn du schwanger bist oder stillst, eine Erkrankung hast oder eine Essstörung hattest.</p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot wrap">
+      <p class="brand"><img src="/fittrack/favicon.svg" alt="" width="28" height="28" />Balance</p>
+      <nav aria-label="Rechtliches"><a href="impressum/">Impressum</a><a href="datenschutz/">Datenschutz</a></nav>
+      <p>Produktdaten von <a href="https://world.openfoodfacts.org" rel="noreferrer">Open Food Facts</a>, unter der Open Database License. Alle gezeigten Einträge sind Beispieldaten.</p>
+    </footer>
+  </body>
+</html>
