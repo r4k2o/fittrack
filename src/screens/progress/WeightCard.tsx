@@ -123,17 +123,17 @@ export function WeightCard() {
 
             <div className="mt-3 flex items-center justify-between gap-2">
               {status ? (
-                <div className="glass-on-color flex min-h-9 items-center gap-2 rounded-[18px] px-3.5 py-1.5 text-[15px] leading-snug">
-                  {status === 'on' ? <IconCheckCircle size={18} className="shrink-0" /> : <IconAlert size={18} className="shrink-0" />}
+                <div className="glass-on-color flex min-h-9 items-center gap-1.5 rounded-[18px] px-3 py-1.5 text-[15px] leading-snug tracking-[-0.015em]">
+                  {status === 'on' ? <IconCheckCircle size={17} className="shrink-0" /> : <IconAlert size={17} className="shrink-0" />}
                   <p>
                     <span className="font-semibold">{STATUS[status]}</span>
-                    {status !== 'on' && band && <span className="block text-white/85">(Ziel: {bandText(band)} pro Woche)</span>}
+                    {status !== 'on' && band && <span className="block text-white/85">(Ziel: {bandText(band)})</span>}
                   </p>
                 </div>
               ) : (
                 <p className="text-[15px] text-white/85">{rate == null ? 'Das Tempo erscheint nach 14 Tagen.' : ''}</p>
               )}
-              <button type="button" onClick={() => setListing(true)} className="press min-h-9 shrink-0 px-2 text-[15px] font-semibold text-white">
+              <button type="button" onClick={() => setListing(true)} className="press -mr-2 min-h-9 shrink-0 px-2 text-[15px] font-semibold text-white">
                 Alle Werte
               </button>
             </div>

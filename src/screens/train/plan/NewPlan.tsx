@@ -1,5 +1,5 @@
 // Put the plan together by hand (OwnPlan.tsx), or questionnaire, then preview: "Plan übernehmen" saves it as the active plan,
-// "Neu mischen" offers a different mix of exercises for the same answers.
+// the button with the arrows offers a different mix of exercises for the same answers.
 
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
@@ -93,7 +93,7 @@ export default function NewPlan() {
                 draft.regenerate()
               }}
             >
-              <IconRepeat size={19} /> Neu mischen
+              <IconRepeat size={20} />
             </Button>
             <Button size="lg" className="flex-1" disabled={saving} onClick={() => void use()}>
               Plan übernehmen

@@ -191,7 +191,7 @@ export default function Onboarding() {
         {step === 5 && (
           <div className="flex gap-2">
             <Button size="lg" variant="secondary" aria-label="Mit anderen Übungen neu erstellen" onClick={() => draft.regenerate()}>
-              <IconRepeat size={19} /> Neu mischen
+              <IconRepeat size={20} />
             </Button>
             <Button size="lg" className="flex-1" disabled={saving || !draft.plan} onClick={() => void adoptDraft()}>
               Plan übernehmen
@@ -407,7 +407,7 @@ export default function Onboarding() {
         <section className="space-y-4 pt-2">
           <div>
             <h1 className="text-title">Deine erste Woche</h1>
-            <p className="mt-1.5 text-[16px] text-ink-2">So übernehmen, neu mischen für andere Übungen oder später unter Training anpassen.</p>
+            <p className="mt-1.5 text-[16px] text-ink-2">Passt so? Mit den Pfeilen bekommst du andere Übungen.</p>
           </div>
           {draft.plan ? <PlanPreview plan={draft.plan} exercises={draft.exercises} fix={draft.fix} onFix={(f) => draft.setAnswers(f.answers)} /> : <Spinner />}
         </section>

@@ -9,23 +9,42 @@ gekennzeichnet. Wo die Forschung nichts Eindeutiges sagt, steht das dabei.
 
 ## 1. Der Plan
 
+Der Leitgedanke: wenige Sätze, hart und ausgeruht. **2 Sätze pro Übung, 2 bis 3 Minuten Pause, höchstens
+7 Übungen.**
+
 | Regel der App | Beleg |
 | --- | --- |
-| Ziel sind 10 Sätze pro Muskel und Woche für Einsteiger und in der Diät, 12 mit etwas und 16 mit viel Erfahrung; Waden und Bauch 6, ein Schwerpunkt-Muskel 4 mehr. Direkt nie über 20 | Das ACSM nennt etwa 10 Sätze pro Muskel und Woche als Richtwert, aus 137 Übersichtsarbeiten mit über 30.000 Personen ([ACSM 2026](https://acsm.org/resistance-training-guidelines-update-2026/), [Kurzfassung](https://acsm.org/science-spotlight-acsm-releases-new-position-stand-on-resistance-training/)) |
-| Sätze werden einzeln vergeben, jeder dorthin, wo er pro Minute am meisten bringt. Ein mitarbeitender Muskel zählt halb | Mehr Volumen bringt mehr Wachstum, aber mit abnehmendem Ertrag; halb gezählte Hilfssätze erklären die Daten am besten ([Pelland et al. 2025](https://colab.ws/articles/10.1007/s40279-025-02344-w), [Preprint](https://sportrxiv.org/index.php/server/preprint/view/460)) |
-| Höchstens 10 Sätze pro Muskel in einer Einheit | Ab etwa 11 gewichteten Sätzen pro Einheit ist kein weiterer Zuwachs mehr sicher zu erkennen ([Remmert et al. 2026](https://link.springer.com/article/10.1007/s40279-026-02590-6)) |
-| Jeder große Muskel mindestens zweimal pro Woche, sobald es zwei Trainingstage gibt | Empfehlung des ACSM (oben). Bei gleichem Wochenvolumen hängt Wachstum kaum von der Häufigkeit ab, Kraft schon (Pelland et al.) |
+| 2 Sätze pro Übung. Höchstens eine Übung pro Einheit bekommt einen dritten, nie eine schwere Beinübung; beim Kraftziel ist es die erste schwere Übung | 2–3 und 4–6 Sätze pro Übung unterscheiden sich beim Muskelaufbau nicht signifikant (Effekt 0,34 gegen 0,44, p = 0,29; 1 Satz: 0,24) ([Krieger 2010](https://pubmed.ncbi.nlm.nih.gov/20300012/)), bei der Kraft ist der Unterschied ähnlich klein ([Ralston et al. 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5684266)) |
+| Pausen: 3 Minuten bei Grundübungen, 2 bei Isolation, nie weniger | 3 Minuten brachten mehr Kraft und mehr Wachstum am Oberschenkel als 1 Minute ([Schoenfeld et al. 2016](https://pubmed.ncbi.nlm.nih.gov/26605807/)). Bankdrücken braucht 3–5 Minuten, damit die Wiederholungen stabil bleiben, Isolation 2 ([Senna et al. 2016](https://www.bisp-surf.de/Record/PU201603001186)). Kniebeugen schaffen mit 5 Minuten am meisten ([Rahimi 2005](https://jssm.org/jssm-04-361.xml-Fulltext)). Mit 3–5 Minuten fällt die Leistung erst ab Satz 3, mit 1 Minute schon ab Satz 2 ([Senna et al. 2011](https://pubmed.ncbi.nlm.nih.gov/21993029/)) |
+| Höchstens 7 Übungen pro Einheit | Keine Studie dazu gefunden. Das ist eine praktische Grenze: Was danach käme, macht man müde |
+| Ziel sind 8 Sätze pro Muskel und Woche für Einsteiger und in der Diät, 10 mit etwas und 12 mit viel Erfahrung; Waden und Bauch 4, ein Schwerpunkt-Muskel 4 mehr. Direkt nie über 20 | Das ACSM nennt etwa 10 Sätze pro Muskel und Woche als Richtwert ([ACSM 2026](https://acsm.org/resistance-training-guidelines-update-2026/), [Kurzfassung](https://acsm.org/science-spotlight-acsm-releases-new-position-stand-on-resistance-training/)). Der Zuwachs ist bei den ersten Sätzen am größten ([Pelland et al. 2025](https://colab.ws/articles/10.1007/s40279-025-02344-w)) |
+| Unter 4 Sätzen pro Muskel und Woche kommt ein Hinweis | Etwa 4 Sätze gelten als kleinste wirksame Menge ([Iversen et al. 2021](https://pubmed.ncbi.nlm.nih.gov/34125411/), [Pelland et al. 2025](https://www.fisiologiadelejercicio.com/wp-content/uploads/2025/12/The-Resistance-Training-Dose-Response.pdf)) |
+| Übungen werden einzeln vergeben, jede dorthin, wo sie pro Minute am meisten bringt. Ein mitarbeitender Muskel zählt halb | Mehr Volumen bringt mehr Wachstum, aber mit abnehmendem Ertrag; halb gezählte Hilfssätze erklären die Daten am besten (Pelland et al., [Preprint](https://sportrxiv.org/index.php/server/preprint/view/460)) |
+| Jeder große Muskel mindestens zweimal pro Woche, sobald die Tage es zulassen | Empfehlung des ACSM (oben). Pro Einheit ist beim Muskelaufbau ab etwa 11 gewichteten Sätzen, bei der Kraft ab etwa 2 direkten kein weiterer Zuwachs sicher zu erkennen ([Remmert et al. 2026](https://link.springer.com/article/10.1007/s40279-026-02590-6)) |
 | 6–10 Wiederholungen bei der ersten schweren Übung, 8–12 bei weiteren Grundübungen, 10–15 oder 12–20 bei Isolation. Kraftziel: eine Übung mit 3–6 zuerst | Muskeln wachsen über einen weiten Bereich von Lasten ähnlich, Maximalkraft braucht schwere ([Currier et al. 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10579494/)) |
-| Grundübungen mit 2, Isolation mit 1 Wiederholung in Reserve | Näher am Versagen wächst der Muskel etwas besser, die Kraft nicht ([Robinson et al. 2024](https://pubmed.ncbi.nlm.nih.gov/38393985/)); 1–2 in Reserve bringen etwa so viel wie Versagen bei weniger Ermüdung ([Refalo et al. 2024](https://tandfonline.com/doi/full/10.1080/02640414.2024.2321021)) |
-| Pausen: 2 Minuten bei Grundübungen, 75 Sekunden bei Isolation, 3 Minuten bei schweren Kraftsätzen | Über 60 Sekunden ein kleiner Vorteil, über 90 Sekunden kein nennenswerter mehr ([Singer et al. 2024](https://www.frontiersin.org/articles/10.3389/fspor.2024.1429789/full)) |
-| Supersätze nur bei Einheiten bis 45 Minuten und nur für Muskeln, die sich nicht stören | Gleiches Wachstum in deutlich weniger Zeit ([Zhang et al. 2025](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12011898/), [Burke et al.](https://rgu-repository.worktribe.com/output/2934908/less-time-same-gains-comparison-of-superset-vs-traditional-set-training-on-muscular-adaptations)) |
+| Jeder Satz endet mit 1 Wiederholung in Reserve | Näher am Versagen wächst der Muskel etwas besser, die Kraft nicht ([Robinson et al. 2024](https://pubmed.ncbi.nlm.nih.gov/38393985/)); 1–2 in Reserve bringen etwa so viel wie Versagen bei weniger Ermüdung ([Refalo et al. 2024](https://tandfonline.com/doi/full/10.1080/02640414.2024.2321021)). Bei nur 2 Sätzen zählt die Anstrengung umso mehr |
+| Keine automatischen Supersätze. Von Hand lassen sie sich im Plan verbinden | Sie sparen Zeit bei gleichem Wachstum ([Zhang et al. 2025](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12011898/)), kürzen aber genau die Pause, auf der dieses Modell aufbaut. Eine Entscheidung der App |
 | Freie Gewichte und Maschinen gleichwertig; Einsteiger beginnen mit geführten oder Kurzhantel-Übungen | Kein Unterschied beim Muskelaufbau ([Haugen et al. 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10426227/)). Der Einstieg mit geführten Übungen ist eine Entscheidung der App: leichter zu lernen, leichter zu steigern |
 | Zwei Übungen pro Muskel wechseln sich über die Woche ab und bleiben dann | Etwas Abwechslung hilft, zufälliges Wechseln nicht ([Kassiano et al. 2022](https://pubmed.ncbi.nlm.nih.gov/35438660/)) |
 | Grundübungen zuerst | Für das Wachstum ist die Reihenfolge egal, Kraft steigt am meisten bei dem, was zuerst kommt ([Nunes et al. 2020](https://pubmed.ncbi.nlm.nih.gov/32077380/)) |
 | Trizeps bevorzugt über Kopf, Beinbeuger bevorzugt sitzend | Trizepsstrecken über Kopf: 1,4- bis 1,5-mal so viel Wachstum ([Maeo et al. 2022](https://pubmed.ncbi.nlm.nih.gov/35819335/)). Sitzende Beinbeuger und stehendes Wadenheben beruhen auf allgemeinem Wissen und wurden für dieses Dokument nicht nachgeprüft. Für andere Muskeln ist der Vorteil langer Muskellängen uneinheitlich |
 
-**Zeit.** Ein Satz einer Grundübung zählt 3 Minuten (schwer 4), ein Isolationssatz 2, dazu 5 Minuten
-Aufwärmen. Daraus ergeben sich etwa 3, 4, 5, 6, 7 und 8 Übungen für 20, 30, 45, 60, 75 und 90 Minuten.
+**Was dagegen spricht.** Wenige Sätze sind ein Tausch, kein Geschenk. In einer Studie mit 1, 3 und 5 Sätzen
+pro Übung wuchs der Muskel mit mehr Sätzen mehr, die Kraft stieg überall gleich
+([Schoenfeld et al. 2019](https://pubmed.ncbi.nlm.nih.gov/30153194/)). Eine ältere Studie mit 3, 6 und 12
+Sätzen pro Muskel und Woche fand nach 10 Wochen ähnliche Zuwächse
+([Ostrowski et al. 1997](https://sponet.de/sponet/Record/4000764?lng=en)). Das Modell verzichtet also
+vielleicht auf das letzte Stück Wachstum und bekommt dafür Einheiten, die man wirklich durchhält. Auch bei den
+Pausen ist die Lage nicht eindeutig: Eine Metaanalyse sah über 90 Sekunden keinen nennenswerten Vorteil mehr
+([Singer et al. 2024](https://www.frontiersin.org/articles/10.3389/fspor.2024.1429789/full)), ihre
+Teilnehmenden waren aber überwiegend untrainiert
+([Biolayne](https://biolayne.com/reps/issue-28/which-between-set-rest-interval-is-best-for-muscle-growth/)).
+
+**Zeit.** Ein Satz zählt 1 Minute plus seine Pause, dazu kommen 5 Minuten Aufwärmen. Daraus ergeben sich etwa
+3 Übungen in 30 Minuten, 5 bis 6 in 45 und 7 in 60.
+
+**Eigener Plan.** Wer den Plan selbst zusammenstellt, bekommt für jede Übung dieselben Vorgaben (2 Sätze,
+Bereich, Pause) und kann alles ändern. Die App baut einen eigenen Plan nie von selbst um.
 
 ## 2. Die Steigerung
 
@@ -41,11 +60,15 @@ Nach jedem Training rechnet die App die Vorgabe für das nächste Mal aus. Abhak
    (geschätztes Einermaximum nach Epley), höchstens 10 % auf einmal.
 4. **Großer Sprung zur nächsten Hantel:** Die Wiederholungen steigen über den Bereich hinaus, bis das
    schwerere Gewicht passt.
-5. **Drei Trainings ohne Fortschritt oder vier Wochen Pause:** 10 % leichter und neuer Anlauf.
+5. **Zu schwer**, wenn der Schnitt der Sätze mehr als 1,5 Wiederholungen unter dem Bereich liegt: Das Gewicht
+   geht so weit herunter, dass der Bereich wieder passt. Eine Wiederholung zu wenig nach einer Steigerung ist
+   normal, dann bleibt das Gewicht.
+6. **Drei Trainings ohne Fortschritt oder vier Wochen Pause:** 10 % leichter und neuer Anlauf. Als Fortschritt
+   zählt ein besserer Schnitt oder ein besserer einzelner Satz, denn bei 2 Sätzen ist der Schnitt allein grob.
 
 Dass sich die Last nach der eigenen Leistung richtet und nicht nach festen Prozenten, war für Kraft in
 einer [Netzwerk-Metaanalyse von 2025](https://pubmed.ncbi.nlm.nih.gov/40791980/) überlegen. Die genauen
-Schwellen (zwei Wiederholungen, drei Trainings, 10 %) sind Regeln der App.
+Schwellen (zwei Wiederholungen, 1,5 unter dem Bereich, drei Trainings, 10 %) sind Regeln der App.
 
 Bewusst nicht enthalten:
 
