@@ -290,7 +290,7 @@ export default function Assistant() {
       actions={
         <>
           {messages.length > 0 && (
-            <button type="button" onClick={clear} className="press rounded-full px-3 py-2 text-[15px] font-semibold text-ink-2">
+            <button type="button" onClick={clear} className="press rounded-full px-3 py-2 text-subhead font-semibold text-ink-2">
               Neu
             </button>
           )}
@@ -303,7 +303,7 @@ export default function Assistant() {
       }
     >
       {cfg === null && (
-        <Notice tone="warn" className="mt-2">
+        <Notice tone="warn">
           Der Assistent braucht einen KI-Zugang.{' '}
           <button type="button" className="font-semibold underline" onClick={() => navigate('/more/ai')}>
             KI einrichten
@@ -314,14 +314,14 @@ export default function Assistant() {
       {messages.length === 0 && (
         <section className="flex flex-col items-center pt-10 text-center">
           <Orb size={112} state={phase} className="orb-halo rounded-full" />
-          <h1 className="mt-6 text-[26px] font-semibold leading-tight">Was soll ich tun?</h1>
-          <p className="mt-1.5 max-w-xs text-[16px] text-ink-2">Essen und Gewicht eintragen, Trainings anlegen, verschieben oder den Plan umbauen und Übungen tauschen.</p>
+          <h1 className="mt-6 text-title2">Was soll ich tun?</h1>
+          <p className="mt-1.5 max-w-xs text-base text-ink-2">Essen und Gewicht eintragen, Trainings anlegen, verschieben oder den Plan umbauen und Übungen tauschen.</p>
           <div className="mt-6 flex w-full flex-col gap-2">
             {EXAMPLES.map((ex) => (
               <button key={ex} type="button" disabled={!cfg} onClick={() => {
                   if (voice) unlockSpeech()
                   void send(ex, false)
-                }} className="press rounded-full bg-fill px-4 py-2.5 text-[15px] text-ink-2 disabled:opacity-50">
+                }} className="press rounded-full bg-fill px-4 py-2.5 text-subhead text-ink-2 disabled:opacity-50">
                 „{ex}“
               </button>
             ))}
@@ -329,35 +329,35 @@ export default function Assistant() {
         </section>
       )}
 
-      <div className="flex flex-col gap-3 pt-2">
+      <div className="flex flex-col gap-3">
         {messages.map((m) =>
           m.role === 'user' ? (
-            <p key={m.id} className="animate-rise ml-auto max-w-[85%] rounded-[22px] rounded-br-md bg-ink px-4 py-2.5 text-[17px] leading-snug text-page">
+            <p key={m.id} className="animate-rise ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-ink px-4 py-2.5 text-base leading-snug text-page">
               {m.text}
             </p>
           ) : (
             <div key={m.id} className="animate-rise max-w-[90%]">
-              <p className="rounded-[22px] rounded-bl-md bg-surface px-4 py-2.5 text-[17px] leading-snug shadow-[var(--shadow-card)]">{m.text}</p>
+              <p className="rounded-2xl rounded-bl-md bg-surface px-4 py-2.5 text-base leading-snug shadow-[var(--shadow-card)]">{m.text}</p>
               {m.results?.map((r, i) => (
-                <div key={i} className={cx('mt-1.5 flex items-center gap-2.5 rounded-[16px] px-3 py-2', r.ok ? 'bg-fill' : 'bg-warn-soft')}>
-                  <span className={cx('flex size-6 shrink-0 items-center justify-center rounded-full text-white', r.ok ? (r.undone ? 'bg-ink-3' : 'bg-good') : 'bg-warn')}>
-                    {r.ok ? <IconCheck size={14} strokeWidth={3} /> : <IconAlert size={14} strokeWidth={2.6} />}
+                <div key={i} className={cx('mt-1.5 flex items-center gap-2.5 rounded-2xl px-3 py-2', r.ok ? 'bg-fill' : 'bg-warn-soft')}>
+                  <span className={cx('flex size-6 shrink-0 items-center justify-center rounded-full text-white', r.ok ? (r.undone ? 'bg-ink-3' : 'bg-brand') : 'bg-warn')}>
+                    {r.ok ? <IconCheck size={14} /> : <IconAlert size={14} />}
                   </span>
-                  <span className={cx('min-w-0 flex-1 text-[14px] leading-snug', !r.ok && 'text-warn-ink', r.undone && 'text-ink-3 line-through')}>{r.label}</span>
+                  <span className={cx('min-w-0 flex-1 text-subhead leading-snug', !r.ok && 'text-warn-ink', r.undone && 'text-ink-3 line-through')}>{r.label}</span>
                   {r.ok && !r.undone && r.undoable && (
-                    <button type="button" onClick={() => void undo(m.id, i)} className="press shrink-0 rounded-full px-2 py-1 text-[14px] font-semibold text-brand-ink">
+                    <button type="button" onClick={() => void undo(m.id, i)} className="press shrink-0 rounded-full px-2 py-1 text-subhead font-semibold text-ink">
                       Rückgängig
                     </button>
                   )}
-                  {r.undone && <span className="shrink-0 text-[13px] text-ink-3">Rückgängig gemacht</span>}
+                  {r.undone && <span className="shrink-0 text-footnote text-ink-2">Rückgängig gemacht</span>}
                 </div>
               ))}
             </div>
           ),
         )}
-        {phase === 'listening' && heard && <p className="ml-auto max-w-[85%] rounded-[22px] rounded-br-md bg-ink/60 px-4 py-2.5 text-[17px] leading-snug text-page">{heard}</p>}
+        {phase === 'listening' && heard && <p className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-ink/60 px-4 py-2.5 text-base leading-snug text-page">{heard}</p>}
         {phase === 'busy' && (
-          <div className="flex w-16 items-center justify-center rounded-[22px] rounded-bl-md bg-surface py-3 shadow-[var(--shadow-card)]">
+          <div className="flex w-16 items-center justify-center rounded-2xl rounded-bl-md bg-surface py-3 shadow-[var(--shadow-card)]">
             <Spinner className="size-5 text-ink-3" />
           </div>
         )}
@@ -386,10 +386,10 @@ export default function Assistant() {
                   placeholder="Schreib, was ich tun soll"
                   enterKeyHint="send"
                   aria-label="Nachricht"
-                  className="min-w-0 flex-1 bg-transparent py-2 text-[17px] outline-none placeholder:text-ink-3"
+                  className="min-w-0 flex-1 bg-transparent py-2 text-base outline-none placeholder:text-ink-3"
                 />
                 <button type="submit" aria-label="Senden" disabled={!cfg || !draft.trim() || phase === 'busy'} className="press flex size-10 shrink-0 items-center justify-center rounded-full bg-ink text-page disabled:opacity-30">
-                  <IconSend size={20} strokeWidth={2.4} />
+                  <IconSend size={20} />
                 </button>
               </div>
               {Api && (
@@ -403,7 +403,7 @@ export default function Assistant() {
               <p
                 aria-live="polite"
                 className={cx(
-                  'mb-4 flex items-center gap-2 rounded-full px-4 py-2 text-[15px] font-semibold transition-colors duration-300',
+                  'mb-4 flex items-center gap-2 rounded-full px-4 py-2 text-subhead font-semibold transition-colors duration-300',
                   recording ? 'bg-[var(--carbs)] text-white shadow-[0_8px_24px_-8px_var(--carbs)]' : 'bg-surface text-ink-2 shadow-[var(--shadow-card)]',
                 )}
               >
@@ -445,7 +445,7 @@ export default function Assistant() {
                 </div>
                 <span className="size-11" />
               </div>
-              <p className="mt-2 h-4 text-[13px] text-ink-3">{recording ? 'Tippen, wenn du fertig bist' : phase === 'speaking' && followUp ? 'Danach höre ich wieder zu' : ''}</p>
+              <p className="mt-2 h-4 text-footnote text-ink-2">{recording ? 'Tippen, wenn du fertig bist' : phase === 'speaking' && followUp ? 'Danach höre ich wieder zu' : ''}</p>
             </div>
           )}
         </div>

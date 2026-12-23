@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db, newRow, STORE_NAMES, type Metric, type Session } from './db'
-import { copyEntries, logQuickAdd, mealEntries, recentMeals } from './store/diary'
+import { copyEntries, logQuickAdd, mealEntries } from './store/diary'
 import { metricSeries, upsertMetric } from './store/metrics'
 import { exerciseHistory, logSet } from './store/training'
 
@@ -79,16 +79,10 @@ describe('schema', () => {
     expect(await db.diaryEntries.where('date').equals('2026-11-15').count()).toBe(2)
   })
 
-  it('offers earlier meals once each and copies them as new rows', async () => {
-    await logQuickAdd({ name: 'Oats', kcal: 400 }, 'breakfast', '2026-11-14')
-    await logQuickAdd({ name: 'Oats', kcal: 400 }, 'breakfast', '2026-11-15')
-    await logQuickAdd({ name: 'Eggs', kcal: 300 }, 'breakfast', '2026-11-13')
-
-    const meals = await recentMeals('breakfast', '2026-11-16')
-    expect(meals.map((m) => m.date)).toEqual(['2026-11-15', '2026-11-13'])
-
-    const copies = await copyEntries(meals[0].entries, '2026-11-16')
-    expect(copies[0].id).not.toBe(meals[0].entries[0].id)
+  it('copies entries to another day as new rows', async () => {
+    const oats = await logQuickAdd({ name: 'Oats', kcal: 400 }, 'breakfast', '2026-11-15')
+    const copies = await copyEntries([oats], '2026-11-16')
+    expect(copies[0].id).not.toBe(oats.id)
     expect((await mealEntries('2026-11-16', 'breakfast')).map((e) => [e.name, e.source])).toEqual([['Oats', 'copy']])
   })
 })

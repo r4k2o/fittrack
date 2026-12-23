@@ -35,12 +35,21 @@ export interface Usage {
   count: number
   /** Days since last use, if any. */
   daysAgo?: number
+  /** Scanned or made by the user: comes before the same thing from the food list. */
+  own?: boolean
 }
 
 export function usageBoost(u: Usage | undefined): number {
   if (!u) return 1
   const recency = u.daysAgo == null ? 0 : u.daysAgo <= 3 ? 1 : u.daysAgo <= 14 ? 0.5 : 0.2
-  return 1 + recency + Math.log1p(u.count) * 0.5
+  return 1 + recency + Math.log1p(u.count) * 0.5 + (u.own ? 0.6 : 0)
+}
+
+/** Whether every word of the query starts a word of the name (for the few saved meals). */
+export function matchesName(name: string, query: string): boolean {
+  const words = normalizeTerm(name).split(/\s+/)
+  const terms = normalizeTerm(query).split(/\s+/).filter(Boolean)
+  return terms.length > 0 && terms.every((t) => words.some((w) => w.startsWith(t)))
 }
 
 export function searchFoods(index: MiniSearch<Doc>, query: string, usage: ReadonlyMap<string, Usage>, limit = 40): string[] {

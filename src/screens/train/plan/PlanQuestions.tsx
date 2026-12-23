@@ -18,14 +18,13 @@ import {
   type Region,
 } from '../../../lib/planner'
 import { GROUP_LABEL, GROUPS } from '../../../lib/volume'
-import { IconCheck } from '../../../ui/icons'
-import { Chip, cx, Segmented } from '../../../ui/kit'
+import { CheckMark, Chip, cx, Segmented } from '../../../ui/kit'
 
 /** A titled group of questions on one card, rows split by hairlines. */
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <h2 className="mb-2 px-1 text-[15px] font-semibold text-ink-2">{title}</h2>
+      <h2 className="mb-2 px-1 text-subhead font-semibold text-ink-2">{title}</h2>
       <div className="card divide-y divide-line px-4">{children}</div>
     </section>
   )
@@ -36,8 +35,8 @@ function Row({ title, aside, children }: { title: string; aside?: ReactNode; chi
   return (
     <div className="py-4">
       <div className="mb-2.5 flex items-baseline justify-between gap-3">
-        <h3 className="shrink-0 text-[16px] font-semibold">{title}</h3>
-        {aside && <span className="truncate text-[13px] font-semibold text-ink-3">{aside}</span>}
+        <h3 className="shrink-0 text-headline">{title}</h3>
+        {aside && <span className="truncate text-footnote font-semibold text-ink-2">{aside}</span>}
       </div>
       {children}
     </div>
@@ -56,15 +55,13 @@ function Choices<T extends string>({ value, options, onChange }: { value: T; opt
             role="radio"
             aria-checked={on}
             onClick={() => onChange(o.value)}
-            className={cx('press flex w-full items-center gap-3 rounded-[16px] px-3 py-2.5 text-left transition-colors', on ? 'bg-fill' : 'active:bg-fill')}
+            className={cx('press flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors', on ? 'bg-fill' : 'active:bg-fill')}
           >
             <span className="min-w-0 flex-1">
-              <span className="block text-[16px] font-semibold">{o.label}</span>
-              <span className="block text-[15px] text-ink-2">{o.hint}</span>
+              <span className="block text-headline">{o.label}</span>
+              <span className="block text-subhead text-ink-2">{o.hint}</span>
             </span>
-            <span className={cx('flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors', on ? 'btn-accent border-transparent' : 'border-line')}>
-              {on && <IconCheck size={14} strokeWidth={3.2} className="animate-pop" />}
-            </span>
+            <CheckMark on={on} />
           </button>
         )
       })}

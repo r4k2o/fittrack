@@ -6,8 +6,7 @@ import { db, type Food } from '../../db'
 import { fmtInt } from '../../lib/format'
 import { buildFoodIndex, searchFoods } from '../../lib/foodSearch'
 import { recentFoods } from '../../store/foods'
-import { IconSearch } from '../../ui/icons'
-import { EmptyState, Sheet, Spinner } from '../../ui/kit'
+import { EmptyState, SearchField, Sheet, Spinner } from '../../ui/kit'
 
 export function FoodSearchSheet({ open, title, onPick, onClose }: { open: boolean; title: string; onPick: (f: Food) => void; onClose: () => void }) {
   const [q, setQ] = useState('')
@@ -32,27 +31,15 @@ export function FoodSearchSheet({ open, title, onPick, onClose }: { open: boolea
       }}
       title={title}
     >
-      <div className="relative">
-        <IconSearch size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-3" />
-        <input
-          type="search"
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-          placeholder="Lebensmittel suchen"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          className="min-h-12 w-full rounded-2xl bg-fill pl-12 pr-4 outline-none placeholder:text-ink-3 focus:ring-2 focus:ring-accent"
-        />
-      </div>
-      {!q.trim() && <p className="mb-1 mt-4 px-1 text-[15px] font-semibold text-ink-2">Zuletzt</p>}
+      <SearchField placeholder="Lebensmittel suchen" value={q} onChange={setQ} />
+      {!q.trim() && <p className="mb-1 mt-4 px-1 text-subhead font-semibold text-ink-2">Zuletzt</p>}
       <div className="mt-2">
         {!list ? (
           <div className="flex justify-center py-8 text-ink-2">
             <Spinner />
           </div>
         ) : list.length ? (
-          <div className="divide-y divide-line overflow-hidden rounded-[20px] bg-fill">
+          <div className="divide-y divide-line overflow-hidden rounded-2xl bg-fill">
             {list.map((f) => (
               <button
                 key={f.id}
@@ -64,10 +51,10 @@ export function FoodSearchSheet({ open, title, onPick, onClose }: { open: boolea
                 className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-fill-strong"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[16px] font-medium">{f.name}</span>
-                  {f.brand && <span className="block truncate text-[15px] text-ink-2">{f.brand}</span>}
+                  <span className="block truncate text-base">{f.name}</span>
+                  {f.brand && <span className="block truncate text-subhead text-ink-2">{f.brand}</span>}
                 </span>
-                <span className="shrink-0 text-[15px] tabular-nums text-ink-2">{fmtInt(f.per100.kcal)} kcal/100 g</span>
+                <span className="shrink-0 text-subhead tabular-nums text-ink-2">{fmtInt(f.per100.kcal)} kcal/100 g</span>
               </button>
             ))}
           </div>

@@ -15,13 +15,13 @@ export default function About() {
   return (
     <Screen back title="Info">
       <Card>
-        <p className="text-lg font-bold">Balance {__APP_VERSION__}</p>
-        <p className="mt-1 text-[15px] text-ink-2">Ein privates Logbuch für Essen, Training und Gewicht. Kein Konto, kein Server: Alle Daten bleiben in dieser App auf diesem iPhone.</p>
+        <p className="text-title3">Balance {__APP_VERSION__}</p>
+        <p className="mt-1 text-subhead text-ink-2">Ein privates Logbuch für Essen, Training und Gewicht. Kein Konto, kein Server: Alle Daten bleiben in dieser App auf diesem iPhone.</p>
       </Card>
 
       <SectionTitle>Hinweis</SectionTitle>
       <Card>
-        <p className="text-[15px] leading-relaxed">{DISCLAIMER}</p>
+        <p className="text-subhead leading-relaxed">{DISCLAIMER}</p>
       </Card>
 
       <SectionTitle>Speicher</SectionTitle>
@@ -36,17 +36,17 @@ export default function About() {
       </Group>
 
       <SectionTitle>Quellen</SectionTitle>
-      <Card className="space-y-2 text-[15px] text-ink-2">
+      <Card className="space-y-2 text-subhead text-ink-2">
         <p>
           Produktdaten von{' '}
-          <a className="text-brand-ink underline" href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">
+          <a className="text-ink underline" href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">
             Open Food Facts
           </a>
           , unter der Open Database License.
         </p>
         <p>
           Übungsbibliothek auf Basis von{' '}
-          <a className="text-brand-ink underline" href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noreferrer">
+          <a className="text-ink underline" href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noreferrer">
             free-exercise-db
           </a>{' '}
           (gemeinfrei).

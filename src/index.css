@@ -12,7 +12,6 @@
 @theme inline {
   --color-page: var(--page);
   --color-surface: var(--surface);
-  --color-raised: var(--raised);
   --color-fill: var(--fill);
   --color-fill-strong: var(--fill-strong);
   --color-line: var(--line);
@@ -28,60 +27,52 @@
   --color-protein: var(--protein);
   --color-carbs: var(--carbs);
   --color-fat: var(--fat);
-  --color-good: var(--good);
   --color-warn: var(--warn);
   --color-warn-ink: var(--warn-ink);
   --color-warn-soft: var(--warn-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
 
-  /* legacy aliases used by a few screens */
-  --color-canvas: var(--page);
-  --color-sunken: var(--fill);
-  --color-muted: var(--ink-2);
-  --color-faint: var(--ink-3);
-  --color-accent: var(--brand);
-  --color-accent-ink: var(--btn-ink);
-  --color-accent-soft: var(--brand-soft);
-
   --font-sans: -apple-system, system-ui, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
 
-  /* iOS text styles at the default Dynamic Type size (Large): body 17, minimum 11 */
-  --text-hero: 3.5rem;
+  /* The type scale. Nothing in the app uses another size: hero for the one number of a
+     card, title for pages, title1 to title3 for cards and sections, base for text,
+     subhead beside it, footnote and caption for notes and chart labels. */
+  --text-hero: 3rem;
   --text-hero--line-height: 1;
   --text-hero--letter-spacing: -0.035em;
   --text-hero--font-weight: 700;
-  --text-title: 2.125rem; /* Large Title 34/41 */
+  --text-title: 2.125rem;
   --text-title--line-height: 1.2;
   --text-title--letter-spacing: -0.02em;
   --text-title--font-weight: 700;
-  --text-title1: 1.75rem; /* Title 1 28/34 */
+  --text-title1: 1.75rem;
   --text-title1--line-height: 1.215;
   --text-title1--letter-spacing: -0.015em;
   --text-title1--font-weight: 700;
-  --text-title2: 1.375rem; /* Title 2 22/28 */
+  --text-title2: 1.375rem;
   --text-title2--line-height: 1.27;
   --text-title2--letter-spacing: -0.01em;
   --text-title2--font-weight: 700;
-  --text-title3: 1.25rem; /* Title 3 20/25 */
+  --text-title3: 1.25rem;
   --text-title3--line-height: 1.25;
+  --text-title3--letter-spacing: -0.01em;
   --text-title3--font-weight: 600;
-  --text-headline: 1.0625rem; /* Headline 17/22 semibold */
-  --text-headline--line-height: 1.3;
+  --text-headline: 1.0625rem;
+  --text-headline--line-height: 1.35;
   --text-headline--font-weight: 600;
-  --text-body: 1.0625rem; /* Body 17/22 */
-  --text-body--line-height: 1.3;
-  --text-callout: 1rem; /* Callout 16/21 */
-  --text-callout--line-height: 1.3;
-  --text-subhead: 0.9375rem; /* Subhead 15/20 */
-  --text-subhead--line-height: 1.333;
-  --text-footnote: 0.8125rem; /* Footnote 13/18 */
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.35;
+  --text-subhead: 0.9375rem;
+  --text-subhead--line-height: 1.4;
+  --text-footnote: 0.8125rem;
   --text-footnote--line-height: 1.385;
-  --text-caption: 0.75rem; /* Caption 1 12/16 */
+  --text-caption: 0.75rem;
   --text-caption--line-height: 1.333;
 
-  --radius-card: 1.5rem;
-  --radius-tile: 0.625rem;
+  /* Two corners: cards and sheets, and what sits inside them (rounded-2xl). Everything
+     you press is a pill or a circle. */
+  --radius-card: 1.625rem;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
@@ -92,7 +83,6 @@
 
   --page: #f2f2f6;
   --surface: #ffffff;
-  --raised: #f6f6f9;
   --fill: rgba(118, 118, 128, 0.12);
   --fill-strong: rgba(118, 118, 128, 0.2);
   --line: rgba(60, 60, 67, 0.12);
@@ -101,35 +91,29 @@
   --ink-3: #8e8e96;
 
   --brand: #16a34a;
-  --brand-2: #10b981;
   --brand-ink: #15803d;
   --brand-soft: #dcfce7;
   --brand-track: #d7f3df;
-  --btn-from: #5ce38a;
-  --btn-to: #22c55e;
-  --btn-ink: #052e16;
-  /* primary buttons: ink in light, volt in dark; green fills mean "done" */
+  /* what you press is ink; green only ever means "done" or "on target" */
   --btn-bg: #111114;
   --btn-fg: #ffffff;
   --accent-fill: #16a34a;
   --accent-fg: #ffffff;
 
-  --food: #f97316;
-  --train: #7c3aed;
-  --body: #0891b2;
-  --amber: #f59e0b;
-  --pink: #ec4899;
-  --indigo: #6366f1;
+  /* one colour per topic, the same as its gradient: food coral, training violet, body blue */
+  --food: #f05a70;
+  --food-ink: #c9345a;
+  --train: #6a45f0;
+  --train-ink: #4a27cf;
+  --body: #3f7def;
+  --body-ink: #2356cc;
   --slate: #8e8e93;
+  --tint: 12%;
 
   --protein: #1f6bff;
-  --protein-track: #e3ecff;
   --carbs: #14c25a;
-  --carbs-track: #dcf7e6;
   --fat: #ff3348;
-  --fat-track: #ffe2e5;
 
-  --good: #0ca30c;
   --warn: #fab219;
   --warn-ink: #8a5a00;
   --warn-soft: #fff4d6;
@@ -159,16 +143,12 @@
   --blue-3: #2a5fdc;
   --blue-shadow: rgba(47, 103, 227, 0.4);
   --blue-ink: #2356cc;
-  --green-base: linear-gradient(140deg, #5be3a6 0%, #1fbf86 50%, #0d9a6e 100%);
-  --green-1: #c9f7e3;
-  --green-2: #9ff0ce;
-  --green-3: #0b8f66;
-  --green-shadow: rgba(13, 154, 110, 0.4);
-  --green-ink: #08805b;
-
-  /* the microphone and other "record" actions: a clear red */
-  --amber-base: linear-gradient(140deg, #ffcf5c 0%, #f8a91c 52%, #e7830b 100%);
-  --amber-shadow: rgba(231, 131, 11, 0.42);
+  --green-base: linear-gradient(140deg, #62dc8f 0%, #24b05b 50%, #12843f 100%);
+  --green-1: #c8f5d5;
+  --green-2: #a4ecbb;
+  --green-3: #117a3b;
+  --green-shadow: rgba(18, 132, 63, 0.4);
+  --green-ink: #15803d;
 
   /* training calendar: one green, light to dark (validated: monotone L, 2.18:1 light end) */
   --heat-1: #5cc47e;
@@ -179,20 +159,14 @@
   /* calorie bars that reached the target; the others stay grey */
   --kcal-hit: #16a34a;
 
-  --grid: #e9e9ee;
   --glass: rgba(255, 255, 255, 0.74);
   --glass-border: rgba(255, 255, 255, 0.7);
-  --lg-body: linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.46));
-  --lg-rim: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.25));
-  --lg-rim-light: 1.12;
-  --lg-edge: linear-gradient(155deg, #fff 0%, rgba(255, 255, 255, 0.5) 30%, rgba(255, 255, 255, 0.15) 55%, rgba(255, 255, 255, 0.9) 100%);
-  --lg-shadow: 0 0 0 0.5px rgba(16, 16, 24, 0.09), 0 16px 38px -12px rgba(16, 16, 24, 0.32), 0 3px 10px -2px rgba(16, 16, 24, 0.1);
-  --lg-lens: linear-gradient(180deg, rgba(118, 118, 128, 0.16), rgba(118, 118, 128, 0.1));
-  --lg-lens-shadow: inset 0 1px 3px rgba(16, 16, 24, 0.07), 0 1px 0 rgba(255, 255, 255, 0.5);
+  --lg-body: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.08));
+  --lg-shadow: 0 14px 34px -14px rgba(16, 16, 24, 0.34);
+  --lg-lens: rgba(118, 118, 128, 0.18);
   --card-border: rgba(0, 0, 0, 0);
   --shadow-card: 0 1px 2px rgba(16, 16, 24, 0.05), 0 4px 14px -8px rgba(16, 16, 24, 0.1);
   --shadow-float: 0 14px 36px -12px rgba(16, 16, 24, 0.3), 0 2px 6px rgba(16, 16, 24, 0.06);
-  --glow-strength: 22%;
 }
 
 :root[data-theme='dark'] {
@@ -200,7 +174,6 @@
 
   --page: #050506;
   --surface: #141417;
-  --raised: #1d1d22;
   --fill: rgba(120, 120, 128, 0.22);
   --fill-strong: rgba(120, 120, 128, 0.34);
   --line: rgba(255, 255, 255, 0.08);
@@ -208,29 +181,26 @@
   --ink-2: #a3a3ad;
   --ink-3: #6f6f79;
 
-  --brand: #b2f04c;
-  --brand-2: #4ade80;
-  --brand-ink: #c3f569;
-  --brand-soft: rgba(178, 240, 76, 0.14);
-  --brand-track: rgba(178, 240, 76, 0.16);
-  --btn-from: #d8fb82;
-  --btn-to: #a8eb3a;
-  --btn-ink: #132400;
-  --btn-bg: #b2f04c;
-  --btn-fg: #132400;
-  --accent-fill: #b2f04c;
-  --accent-fg: #132400;
+  --brand: #34c56b;
+  --brand-ink: #62dc8f;
+  --brand-soft: rgba(52, 197, 107, 0.16);
+  --brand-track: rgba(52, 197, 107, 0.18);
+  --btn-bg: #f5f5f7;
+  --btn-fg: #0b0b0f;
+  --accent-fill: #22a553;
+  --accent-fg: #ffffff;
 
-  --food: #fb923c;
-  --train: #a78bfa;
-  --body: #22d3ee;
+  --food: #ff7087;
+  --food-ink: #ff9db0;
+  --train: #8f72ff;
+  --train-ink: #b9a6ff;
+  --body: #5b96ff;
+  --body-ink: #93bbff;
+  --tint: 20%;
 
   --protein: #3d84ff;
-  --protein-track: rgba(61, 132, 255, 0.2);
   --carbs: #2ee072;
-  --carbs-track: rgba(46, 224, 114, 0.16);
   --fat: #ff4a5c;
-  --fat-track: rgba(255, 74, 92, 0.18);
 
   --warn-ink: #fcd34d;
   --warn-soft: rgba(250, 178, 25, 0.14);
@@ -250,55 +220,27 @@
   --blue-1: #a9c9ff;
   --blue-2: #7fb0ff;
   --blue-shadow: rgba(60, 124, 239, 0.32);
-  --green-base: linear-gradient(140deg, #3fd496 0%, #17ab78 50%, #0a8460 100%);
-  --green-1: #9eecca;
-  --green-2: #72e2b5;
-  --green-shadow: rgba(23, 171, 120, 0.3);
+  --green-base: linear-gradient(140deg, #46c877 0%, #1c9c4e 50%, #0f7237 100%);
+  --green-1: #9fe8b6;
+  --green-2: #7ddc9b;
+  --green-shadow: rgba(28, 156, 78, 0.3);
 
   /* in dark the ramp flips: more training is brighter (light end 2.91:1 on the surface) */
-  --kcal-hit: #2bb35f;
+  --kcal-hit: #34c56b;
 
-  --heat-1: #3c6b22;
-  --heat-2: #5f9e2c;
-  --heat-3: #8fd03c;
-  --heat-4: #c2f56a;
+  --heat-1: #1f6b3a;
+  --heat-2: #2a9a53;
+  --heat-3: #48c777;
+  --heat-4: #93efb2;
 
-  --grid: #25252b;
   --glass: rgba(28, 28, 32, 0.68);
   --glass-border: rgba(255, 255, 255, 0.09);
-  --lg-body: linear-gradient(180deg, rgba(44, 44, 50, 0.58), rgba(24, 24, 28, 0.6));
-  --lg-rim: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
-  --lg-rim-light: 1.35;
-  --lg-edge: linear-gradient(155deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.16) 30%, rgba(255, 255, 255, 0.05) 55%, rgba(255, 255, 255, 0.34) 100%);
-  --lg-shadow: 0 18px 44px -12px rgba(0, 0, 0, 0.8);
-  --lg-lens: linear-gradient(180deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.09));
-  --lg-lens-shadow: 0 2px 10px -3px rgba(0, 0, 0, 0.4);
+  --lg-body: linear-gradient(180deg, rgba(70, 70, 78, 0.2), rgba(40, 40, 46, 0.14));
+  --lg-shadow: 0 18px 44px -14px rgba(0, 0, 0, 0.7);
+  --lg-lens: rgba(255, 255, 255, 0.14);
   --card-border: rgba(255, 255, 255, 0.06);
   --shadow-card: none;
   --shadow-float: 0 18px 44px -12px rgba(0, 0, 0, 0.75);
-  --glow-strength: 30%;
-}
-
-/* Each area of the app has a tone; it tints the ambient light behind the page. */
-.tone-brand {
-  --tone: var(--brand);
-  --tone-2: var(--brand-2);
-}
-.tone-food {
-  --tone: var(--food);
-  --tone-2: var(--amber);
-}
-.tone-train {
-  --tone: var(--train);
-  --tone-2: var(--indigo);
-}
-.tone-body {
-  --tone: var(--body);
-  --tone-2: var(--brand-2);
-}
-.tone-neutral {
-  --tone: var(--slate);
-  --tone-2: var(--indigo);
 }
 
 html {
@@ -310,6 +252,8 @@ body {
   margin: 0;
   background: var(--page);
   color: var(--ink);
+  font-size: 1.0625rem;
+  line-height: 1.35;
   font-family: var(--font-sans);
   font-optical-sizing: auto;
   -webkit-tap-highlight-color: transparent;
@@ -319,11 +263,17 @@ body {
   overscroll-behavior-y: none;
 }
 
-/* iOS zooms into fields with text under 16 px */
-input,
-select,
-textarea {
-  font-size: 17px;
+@layer base {
+  /* iOS zooms into fields with text under 16 px */
+  input,
+  select,
+  textarea {
+    font-size: 17px;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
 }
 
 button {
@@ -334,11 +284,6 @@ button {
 
 button:disabled {
   cursor: default;
-}
-
-:focus-visible {
-  outline: 2.5px solid var(--brand);
-  outline-offset: 2px;
 }
 
 input[type='number']::-webkit-inner-spin-button,
@@ -352,7 +297,7 @@ input[type='search']::-webkit-search-cancel-button {
 }
 
 input[type='range'] {
-  accent-color: var(--brand);
+  accent-color: var(--ink);
 }
 
 @utility glass {
@@ -362,63 +307,25 @@ input[type='range'] {
   border: 1px solid var(--glass-border);
 }
 
-/* The tab bar, after Apple's Liquid Glass. Safari cannot bend the page behind an element,
-   so the bar is built in layers: a clear body with a light blur, a rim that barely blurs
-   but brightens and saturates (this reads as the bent edge), light along the edge, and
-   the lens over the open tab. The parent itself must have no backdrop-filter, or its
-   layers would see only the parent and not the page. */
+/* The tab bar, after Apple's Liquid Glass: clear, with only a light blur, more colour and
+   a little more light than the page behind it, and no edge. Safari cannot bend the page
+   behind an element, so this is as close as a web app gets. The parent itself must have
+   no backdrop-filter, or its layers would see only the parent and not the page. */
 .lg {
   position: relative;
   isolation: isolate;
   border-radius: 9999px;
   box-shadow: var(--lg-shadow);
 }
-.lg-body,
-.lg-rim {
+.lg-body {
   position: absolute;
   inset: 0;
   z-index: -1;
   border-radius: inherit;
   pointer-events: none;
-}
-.lg-body {
   background: var(--lg-body);
-  -webkit-backdrop-filter: blur(14px) saturate(190%);
-  backdrop-filter: blur(14px) saturate(190%);
-  /* stops short of the edge and leaves it to the rim */
-  inset: 4px;
-}
-.lg-rim {
-  padding: 5px;
-  -webkit-backdrop-filter: blur(3px) saturate(220%) brightness(var(--lg-rim-light));
-  backdrop-filter: blur(3px) saturate(220%) brightness(var(--lg-rim-light));
-  background: var(--lg-rim);
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-}
-/* light caught along the edge: strong at the top left, an echo at the bottom right */
-.lg::after,
-.lg-lens::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  border-radius: inherit;
-  padding: 1.25px;
-  pointer-events: none;
-  background: var(--lg-edge);
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
+  -webkit-backdrop-filter: blur(4px) saturate(170%);
+  backdrop-filter: blur(4px) saturate(170%);
 }
 .lg-lens-track {
   position: absolute;
@@ -430,12 +337,10 @@ input[type='range'] {
   transition: transform 520ms cubic-bezier(0.3, 1.25, 0.5, 1);
 }
 .lg-lens {
-  position: relative;
   display: block;
   height: 100%;
   border-radius: 9999px;
   background: var(--lg-lens);
-  box-shadow: var(--lg-lens-shadow);
 }
 .lg-lens-move {
   animation: lens-move 520ms var(--ease-out);
@@ -454,6 +359,22 @@ input[type='range'] {
   border: 1px solid var(--card-border);
   box-shadow: var(--shadow-card);
   border-radius: var(--radius-card);
+}
+
+/* Inside a sheet, which is itself a white surface, cards turn into grey blocks. */
+.in-sheet .card {
+  background: var(--fill);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* Fields are white on the page and grey on anything white. */
+:root {
+  --field: var(--surface);
+}
+.card,
+.in-sheet {
+  --field: var(--fill);
 }
 
 @utility shadow-float {
@@ -492,7 +413,7 @@ input[type='range'] {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  border-radius: 1.875rem;
+  border-radius: var(--radius-card);
   color: #fff;
   background: var(--g-base);
   box-shadow:
@@ -546,38 +467,6 @@ input[type='range'] {
   --g-ink: var(--green-ink);
 }
 
-/* A coloured squircle with a white icon, as on the iOS home screen: the ways to add
-   food each have their own colour so they are told apart at a glance. */
-@utility tile-icon {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  border-radius: 1.0625rem;
-  background: var(--t-bg);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.35),
-    inset 0 0 0 1px rgb(255 255 255 / 0.12),
-    0 10px 20px -10px var(--t-shadow);
-}
-@utility tile-blue {
-  --t-bg: var(--blue-base);
-  --t-shadow: var(--blue-shadow);
-}
-@utility tile-violet {
-  --t-bg: var(--violet-base);
-  --t-shadow: var(--violet-shadow);
-}
-@utility tile-siri {
-  --t-bg: linear-gradient(135deg, #32ade6 0%, #5e6cf0 38%, #a855f2 68%, #f8648c 100%);
-  --t-shadow: rgb(120 84 242 / 0.55);
-}
-@utility tile-amber {
-  --t-bg: var(--amber-base);
-  --t-shadow: var(--amber-shadow);
-}
-
 /* Controls on a gradient card: frosted white glass, and a solid white primary button
    whose label takes the card's deep colour. */
 @utility glass-on-color {
@@ -588,6 +477,7 @@ input[type='range'] {
 @utility btn-on-color {
   background: #fff;
   color: var(--g-ink, #111);
+  box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.4);
 }
 
 @utility btn-primary {
@@ -599,16 +489,6 @@ input[type='range'] {
 @utility btn-accent {
   background: var(--accent-fill);
   color: var(--accent-fg);
-}
-
-/* Kept as names for the screens that use them; deliberately plain. Colour comes
-   from the data and one accent, not from washes behind the surfaces. */
-@utility tinted {
-  background: var(--surface);
-}
-
-@utility ambient {
-  background: none;
 }
 
 @keyframes sheet-in {

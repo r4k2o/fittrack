@@ -10,8 +10,8 @@ import { CARDIO_LABEL, paceText, weekMinutes, WHO_WEEKLY_MIN, type WeekMinutes }
 import { fmt1, fmtInt } from '../../lib/format'
 import { cardioBetween } from '../../store/cardio'
 import { setSetting } from '../../store/settings'
-import { IconPlus, IconTimer } from '../../ui/icons'
-import { Button, Card, EmptyState, Group, ListRow, Screen, SectionTitle, Toggle } from '../../ui/kit'
+import { IconPlus, IconProgress, IconTimer } from '../../ui/icons'
+import { Button, Card, CardTitle, EmptyState, Group, ListRow, Screen, SectionTitle, Toggle } from '../../ui/kit'
 
 const SHADES = { light: 'color-mix(in oklab, var(--train) 32%, transparent)', moderate: 'color-mix(in oklab, var(--train) 64%, transparent)', vigorous: 'var(--train)' }
 const WEEKS = 8
@@ -35,7 +35,7 @@ const INTENSITY = { light: 'leicht', moderate: 'moderat', vigorous: 'intensiv' }
 
 export function Legend() {
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ink-2" aria-hidden>
+    <div className="flex flex-wrap gap-x-4 gap-y-1 text-footnote text-ink-2" aria-hidden>
       {(['light', 'moderate', 'vigorous'] as const).map((k) => (
         <span key={k} className="inline-flex items-center gap-1.5">
           <span className="size-2.5 rounded-[3px]" style={{ background: SHADES[k] }} />
@@ -69,16 +69,16 @@ export default function Cardio() {
       back="/train"
       title="Cardio"
       actions={
-        <Button size="sm" onClick={() => navigate('/train/cardio/new')}>
-          <IconPlus size={16} strokeWidth={2.6} /> Eintragen
+        <Button size="sm" variant="secondary" onClick={() => navigate('/train/cardio/new')}>
+          <IconPlus size={16} /> Eintragen
         </Button>
       }
     >
       <Card className="!p-5">
-        <p className="text-[15px] font-semibold text-ink-2">Diese Woche</p>
+        <CardTitle icon={<IconTimer size={18} />}>Diese Woche</CardTitle>
         <p className="mt-0.5 flex items-baseline gap-1.5">
-          <span className="text-[52px] font-bold leading-none tracking-[-0.045em] tabular-nums">{fmtInt(now.total)}</span>
-          <span className="text-[15px] font-semibold text-ink-2">Min</span>
+          <span className="text-hero tabular-nums">{fmtInt(now.total)}</span>
+          <span className="text-headline text-ink-2">Min</span>
         </p>
         <div className="relative mt-4 h-4 rounded-full bg-fill">
           <div className="flex h-full overflow-hidden rounded-full">
@@ -86,7 +86,7 @@ export default function Cardio() {
           </div>
           <span className="absolute -inset-y-1.5 border-l-2 border-dashed border-ink" style={{ left: `${(WHO_WEEKLY_MIN / scale) * 100}%` }} />
         </div>
-        <p className="mt-3 text-[15px] text-ink-2">
+        <p className="mt-3 text-subhead text-ink-2">
           {now.moderateEquivalent >= WHO_WEEKLY_MIN
             ? `${fmtInt(now.moderateEquivalent)} moderat gerechnete Minuten: WHO-Empfehlung von 150 erreicht.`
             : `${fmtInt(now.moderateEquivalent)} von 150 moderaten Minuten pro Woche (WHO); eine intensive Minute zählt doppelt.`}
@@ -96,30 +96,30 @@ export default function Cardio() {
         </div>
       </Card>
 
-      <Card className="mt-3 !p-4">
-        <p className="text-[15px] font-semibold text-ink-2">Minuten pro Woche, letzte {WEEKS} Wochen</p>
+      <Card className="mt-3">
+        <CardTitle icon={<IconProgress size={18} />}>Minuten pro Woche</CardTitle>
         <div className="relative mt-3 h-40">
           <span className="absolute inset-x-0 border-t-2 border-dashed border-ink/60" style={{ bottom: `${(WHO_WEEKLY_MIN / scale) * 100}%` }} />
-          <span className="absolute right-0 -translate-y-full pb-0.5 text-[12px] font-semibold text-ink-2" style={{ bottom: `${(WHO_WEEKLY_MIN / scale) * 100}%` }}>
+          <span className="absolute right-0 -translate-y-full pb-0.5 text-caption font-semibold text-ink-2" style={{ bottom: `${(WHO_WEEKLY_MIN / scale) * 100}%` }}>
             150
           </span>
           <div className="absolute inset-0 flex items-end gap-2">
             {weeks.map((w) => (
               <div key={w.start} className="flex h-full flex-1 flex-col justify-end" aria-label={`Woche ab ${label(w.start)}: ${fmtInt(w.m.total)} Minuten`} role="img">
-                <div className="flex w-full flex-col-reverse overflow-hidden rounded-t-[6px]" style={{ height: `${(w.m.total / scale) * 100}%` }}>
+                <div className="flex w-full flex-col-reverse overflow-hidden rounded-t-[4px]" style={{ height: `${(w.m.total / scale) * 100}%` }}>
                   <Stack m={w.m} scale={w.m.total || 1} vertical />
                 </div>
               </div>
             ))}
           </div>
         </div>
-        <div className="mt-1.5 flex gap-2 text-center text-[12px] font-semibold text-ink-3">
+        <div className="mt-1.5 flex gap-2 text-center text-caption font-semibold text-ink-2">
           {weeks.map((w, i) => {
             const d = parseDay(w.start)
             const newMonth = i === 0 || parseDay(weeks[i - 1].start).getMonth() !== d.getMonth()
             return (
               <span key={w.start} className="flex-1 truncate">
-                {i === weeks.length - 1 ? 'Jetzt' : newMonth ? label(w.start) : d.getDate()}
+                {i === weeks.length - 1 ? 'Jetzt' : newMonth ? `${d.getDate()}.${d.getMonth() + 1}.` : d.getDate()}
               </span>
             )
           })}

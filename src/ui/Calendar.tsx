@@ -80,7 +80,7 @@ export function CalendarDialog({
     <div className="fixed inset-0 z-50 flex items-center justify-center px-4" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : 'Tag wählen'}>
       <button type="button" aria-label="Schließen" className="animate-fade absolute inset-0 bg-black/45 backdrop-blur-[6px]" onClick={onClose} />
       <div
-        className="animate-pop relative w-full max-w-md touch-pan-y rounded-[32px] bg-surface px-4 pb-5 pt-4 text-ink shadow-float"
+        className="animate-pop relative w-full max-w-md touch-pan-y rounded-card bg-surface px-4 pb-5 pt-4 text-ink shadow-float"
         onPointerDown={(e) => (swipe.current = e.clientX)}
         onPointerUp={(e) => {
           const dx = swipe.current == null ? 0 : e.clientX - swipe.current
@@ -88,7 +88,7 @@ export function CalendarDialog({
           if (Math.abs(dx) > 60) go(dx < 0 ? 1 : -1)
         }}
       >
-        {title && <p className="px-2 pb-1 text-[15px] font-semibold text-ink-2">{title}</p>}
+        {title && <p className="px-2 pb-1 text-subhead font-semibold text-ink-2">{title}</p>}
         <div className="flex items-center gap-1 pb-2">
           <h2 className="min-w-0 flex-1 px-2 text-title2" aria-live="polite">
             {monthFmt.format(parseDay(first))}
@@ -100,7 +100,7 @@ export function CalendarDialog({
             <IconChevronRight size={20} />
           </IconButton>
         </div>
-        <div className="grid grid-cols-7 pb-1 text-center text-[13px] font-semibold text-ink-3" aria-hidden>
+        <div className="grid grid-cols-7 pb-1 text-center text-footnote font-semibold text-ink-2" aria-hidden>
           {WEEKDAYS.map((w) => (
             <span key={w} className="py-1.5">
               {w}
@@ -123,8 +123,8 @@ export function CalendarDialog({
               >
                 <span
                   className={cx(
-                    'flex size-11 items-center justify-center rounded-full text-[19px] tabular-nums',
-                    selected ? 'bg-ink font-bold text-page' : d === today ? 'font-bold text-[var(--today-ink)]' : inMonth ? 'font-medium' : 'text-ink-3 opacity-60',
+                    'flex size-11 items-center justify-center rounded-full text-title3 tabular-nums',
+                    selected ? 'bg-ink font-semibold text-page' : d === today ? 'font-semibold text-[var(--today-ink)]' : inMonth ? '' : 'text-ink-3 opacity-60',
                   )}
                 >
                   {parseDay(d).getDate()}
@@ -134,7 +134,7 @@ export function CalendarDialog({
             )
           })}
         </div>
-        <button type="button" onClick={() => choose(today)} className="press mt-3 flex min-h-12 w-full items-center justify-center rounded-full bg-fill text-[17px] font-semibold">
+        <button type="button" onClick={() => choose(today)} className="press mt-3 flex min-h-12 w-full items-center justify-center rounded-full bg-fill text-headline">
           Heute
         </button>
       </div>

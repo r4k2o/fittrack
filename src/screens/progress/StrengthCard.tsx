@@ -11,7 +11,7 @@ import { GROUP_LABEL } from '../../lib/volume'
 import { getActiveGoal } from '../../store/profile'
 import { strengthState } from '../../store/progress'
 import { IconAlert, IconCheckCircle, IconChevronRight, IconTrain, IconTrendUp } from '../../ui/icons'
-import { Sheet } from '../../ui/kit'
+import { CardTitle, Sheet } from '../../ui/kit'
 import { TimeChart } from './charts'
 
 const round1 = (n: number) => Math.round(n * 10) / 10 + 0
@@ -36,7 +36,7 @@ function GroupBars({ groups }: { groups: { group: keyof typeof GROUP_LABEL; chan
       {[...groups]
         .sort((a, b) => b.change - a.change)
         .map(({ group, change }) => (
-          <div key={group} className="grid grid-cols-[6rem_1fr_4.25rem] items-center gap-3 text-[15px]">
+          <div key={group} className="grid grid-cols-[6rem_1fr_4.25rem] items-center gap-3 text-subhead">
             <dt className="font-semibold">{GROUP_LABEL[group]}</dt>
             <dd className="relative h-3.5" aria-hidden>
               <span className="absolute inset-y-[-3px] w-px bg-line" style={{ left: `${zero}%` }} />
@@ -63,11 +63,11 @@ export function StrengthCard() {
   if (!progress)
     return (
       <section className="grad-card grad-violet animate-rise p-5">
-        <h2 className="flex items-center gap-1.5 text-[15px] font-semibold text-white/85">
-          <IconTrain size={18} /> Kraftzuwachs
-        </h2>
+        <CardTitle onColor icon={<IconTrain size={18} />}>
+          Kraftzuwachs
+        </CardTitle>
         <p className="mt-1 text-title2">Noch zu früh</p>
-        <p className="mt-1 text-[15px] text-white/85">Sobald du eine Übung zum dritten Mal gemacht hast, siehst du hier, wie viel stärker du geworden bist.</p>
+        <p className="mt-1 text-subhead text-white/85">Sobald du eine Übung zum dritten Mal gemacht hast, siehst du hier, wie viel stärker du geworden bist.</p>
       </section>
     )
 
@@ -80,30 +80,30 @@ export function StrengthCard() {
   return (
     <div>
       <section className="grad-card grad-violet animate-rise p-5">
-        <button type="button" aria-label="Kraftzuwachs nach Muskel ansehen" onClick={() => setOpen(true)} className="flex min-h-7 w-full items-center justify-between text-left text-[15px] font-semibold text-white/85">
+        <button type="button" aria-label="Kraftzuwachs nach Muskel ansehen" onClick={() => setOpen(true)} className="flex min-h-7 w-full items-center justify-between text-left text-subhead font-semibold text-white/85">
           <span className="flex items-center gap-1.5">
             <IconTrain size={18} /> Kraftzuwachs
           </span>
           <IconChevronRight size={18} />
         </button>
         <div className="mt-1 flex items-end justify-between gap-4">
-          <p className="text-[52px] font-bold leading-none tracking-[-0.035em]">
+          <p className="text-hero">
             {round1(progress.change) > 0 ? '+' : ''}
             {oneDigit.format(round1(progress.change))}
-            <span className="ml-1 text-[20px] font-semibold tracking-normal text-white/85">%</span>
+            <span className="ml-1 text-title3 tracking-normal text-white/85">%</span>
           </p>
           <p className="pb-0.5 text-right">
-            <span className="block text-[19px] font-bold tabular-nums">{signed(progress.recent)}</span>
-            <span className="block text-[15px] text-white/85">letzte 4 Wochen</span>
+            <span className="block text-title3 tabular-nums">{signed(progress.recent)}</span>
+            <span className="block text-subhead text-white/85">letzte 4 Wochen</span>
           </p>
         </div>
-        <p className="mt-1 text-[15px] text-white/85">
+        <p className="mt-1 text-subhead text-white/85">
           {span}, Schnitt aus {count(progress.lifts, 'Übung', 'Übungen')}
         </p>
         <div className="-mx-1.5 mt-4">
           <TimeChart series={series} from={from} to={today} format={signed} axisFormat={axis} height={150} onColor label={`Kraft über alle Übungen seit ${formatDate(from)}: ${signed(progress.change)}`} />
         </div>
-        <p className="glass-on-color mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-[15px] font-semibold">
+        <p className="glass-on-color mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-subhead font-semibold">
           {trend === 'up' ? <IconTrendUp size={16} /> : trend === 'down' ? <IconAlert size={16} /> : <IconCheckCircle size={16} />}
           {verdict(trend, data.cutting)}
         </p>
@@ -111,9 +111,9 @@ export function StrengthCard() {
       </section>
 
       <Sheet open={open} onClose={() => setOpen(false)} title="Kraftzuwachs nach Muskel">
-        <p className="mb-4 text-[15px] text-ink-2">Veränderung {span}</p>
+        <p className="mb-4 text-subhead text-ink-2">Veränderung {span}</p>
         <GroupBars groups={progress.groups} />
-        <div className="mt-5 rounded-[18px] bg-fill p-4 text-[15px] leading-snug text-ink-2">
+        <div className="mt-5 rounded-2xl bg-fill p-4 text-subhead leading-snug text-ink-2">
           <p className="font-semibold text-ink">So wird gerechnet</p>
           <p className="mt-1">
             Aus jedem Training zählt der beste Satz pro Übung, Gewicht und Wiederholungen zusammen. Jede Übung wird nur mit sich selbst verglichen, die Kurve ist der Schnitt aller Übungen. Neue Übungen und ein

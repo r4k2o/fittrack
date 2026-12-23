@@ -15,8 +15,8 @@ import { fmt1, fmt2, fmtInt } from '../../lib/format'
 import { checkEnergy } from '../../lib/macros'
 import { mealForNow } from '../../store/diary'
 import { findByBarcode, saveFood, type NewFood } from '../../store/foods'
-import { IconBolt, IconCamera, IconKeyboard, IconWarn, IconX } from '../../ui/icons'
-import { Button, cx, Sheet, Spinner, TextInput } from '../../ui/kit'
+import { IconBolt, IconCamera, IconKeyboard, IconX } from '../../ui/icons'
+import { Button, cx, Notice, Sheet, Spinner, TextInput } from '../../ui/kit'
 import { useToast } from '../../ui/toast'
 import { PortionSheet } from './PortionSheet'
 
@@ -207,7 +207,7 @@ export default function Scanner() {
 
       {/* framing box: everything outside it is dimmed; corner brackets mark the target */}
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-        <div className="relative aspect-[16/9] w-[80%] max-w-md rounded-[28px] shadow-[0_0_0_200vmax_rgba(0,0,0,0.55)]">
+        <div className="relative aspect-[16/9] w-[80%] max-w-md rounded-card shadow-[0_0_0_200vmax_rgba(0,0,0,0.55)]">
           {(['left-0 top-0 border-l-[3px] border-t-[3px] rounded-tl-[28px]', 'right-0 top-0 border-r-[3px] border-t-[3px] rounded-tr-[28px]', 'bottom-0 left-0 border-b-[3px] border-l-[3px] rounded-bl-[28px]', 'bottom-0 right-0 border-b-[3px] border-r-[3px] rounded-br-[28px]'] as const).map((c) => (
             <span key={c} className={cx('absolute size-10 transition-colors', c, phase.kind === 'scanning' ? 'border-white' : 'border-white/30')} />
           ))}
@@ -227,7 +227,7 @@ export default function Scanner() {
       </div>
 
       <div className="absolute inset-x-0 bottom-0 px-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
-        <p className="mb-4 min-h-6 text-center text-[15px] font-medium text-white/90">
+        <p className="mb-4 min-h-6 text-center text-subhead text-white/85">
           {phase.kind === 'starting' && 'Kamera startet …'}
           {phase.kind === 'scanning' && 'Barcode in den Rahmen halten'}
           {phase.kind === 'lookup' && (
@@ -258,7 +258,7 @@ export default function Scanner() {
             onChange={(e) => setManualCode(e.target.value.replace(/\D/g, ''))}
             onKeyDown={(e) => e.key === 'Enter' && submitManual()}
           />
-          {manualCode.length >= 8 && !manualValid && <p className="text-[15px] text-danger">Die Prüfziffer passt nicht. Bitte die Nummer prüfen.</p>}
+          {manualCode.length >= 8 && !manualValid && <p className="text-subhead text-danger">Die Prüfziffer passt nicht. Bitte die Nummer prüfen.</p>}
           <Button block size="lg" disabled={!manualValid} onClick={submitManual}>
             Suchen
           </Button>
@@ -285,11 +285,11 @@ export default function Scanner() {
         {product && (
           <div className="space-y-3 text-ink">
             <div>
-              <p className="text-lg font-bold">{product.name}</p>
-              <p className="text-[15px] text-ink-2">{[product.brand, product.barcode].filter(Boolean).join(' · ')}</p>
+              <p className="text-title3">{product.name}</p>
+              <p className="text-subhead text-ink-2">{[product.brand, product.barcode].filter(Boolean).join(' · ')}</p>
             </div>
-            <table className="w-full text-[15px] tabular-nums">
-              <caption className="pb-1 text-left text-[13px] font-semibold text-ink-2">Pro 100 g</caption>
+            <table className="w-full text-subhead tabular-nums">
+              <caption className="pb-1 text-left text-footnote font-semibold text-ink-2">Pro 100 g</caption>
               <tbody className="divide-y divide-line">
                 {[
                   ['Energie', `${fmtInt(product.per100.kcal)} kcal`],
@@ -311,14 +311,11 @@ export default function Scanner() {
               </tbody>
             </table>
             {energy && !energy.ok && (
-              <div className="flex gap-3 rounded-2xl bg-warn-soft px-4 py-3 text-[15px] text-warn">
-                <IconWarn size={18} className="mt-0.5 shrink-0" />
-                <span>
+              <Notice tone="warn">
                   Die angegebenen {fmtInt(product.per100.kcal)} kcal passen nicht zu den Makros ({fmtInt(energy.computedKcal)} kcal). Gemeinschaftsdaten können falsch sein: mit dem Etikett vergleichen oder „Erst bearbeiten“ tippen.
-                </span>
-              </div>
+                </Notice>
             )}
-            <p className="text-[13px] text-ink-3">Produktdaten von Open Food Facts, unter der Open Database License.</p>
+            <p className="text-footnote text-ink-2">Produktdaten von Open Food Facts, unter der Open Database License.</p>
           </div>
         )}
       </Sheet>
@@ -340,7 +337,7 @@ export default function Scanner() {
           )
         }
       >
-        <div className="pb-2 text-[15px] text-ink">
+        <div className="pb-2 text-subhead text-ink">
           {phase.kind === 'notFound' &&
             (phase.name ? (
               <p>

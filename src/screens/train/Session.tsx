@@ -108,10 +108,10 @@ function RestBar({ rest, onChange }: { rest: Rest | null; onChange: (r: Rest | n
   const frac = Math.max(0, Math.min(1, (rest.endsAt - now) / 1000 / rest.total))
   const r = 19
   const c = 2 * Math.PI * r
-  const small = 'press flex size-11 shrink-0 items-center justify-center rounded-full text-[15px] font-bold'
+  const small = 'press flex size-11 shrink-0 items-center justify-center rounded-full text-subhead font-semibold'
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-4 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
-      <div className={cx('animate-toast pointer-events-auto mx-auto flex max-w-md items-center gap-3 rounded-[32px] p-2 pl-2.5 shadow-float', done ? 'btn-accent' : 'bg-ink text-page')}>
+      <div className={cx('animate-toast pointer-events-auto mx-auto flex max-w-md items-center gap-3 rounded-full p-2 shadow-float', done ? 'btn-accent' : 'bg-ink text-page')}>
         <svg width={44} height={44} viewBox="0 0 48 48" className="-rotate-90 shrink-0" aria-hidden>
           <circle cx={24} cy={24} r={r} fill="none" stroke="currentColor" strokeOpacity={0.18} strokeWidth={5} />
           <circle
@@ -119,7 +119,7 @@ function RestBar({ rest, onChange }: { rest: Rest | null; onChange: (r: Rest | n
             cy={24}
             r={r}
             fill="none"
-            stroke={done ? 'currentColor' : 'var(--brand)'}
+            stroke="currentColor"
             strokeWidth={5}
             strokeLinecap="round"
             strokeDasharray={c}
@@ -128,8 +128,8 @@ function RestBar({ rest, onChange }: { rest: Rest | null; onChange: (r: Rest | n
           />
         </svg>
         <div className="min-w-0 flex-1">
-          <div className="text-[13px] font-semibold opacity-70">{done ? 'Pause vorbei' : 'Pause'}</div>
-          <div className="text-[26px] font-bold leading-none tabular-nums tracking-tight">{done ? 'Los!' : fmtDuration(remaining)}</div>
+          <div className="text-footnote font-semibold opacity-70">{done ? 'Pause vorbei' : 'Pause'}</div>
+          <div className="text-title2 leading-none tabular-nums">{done ? 'Los!' : fmtDuration(remaining)}</div>
         </div>
         {!done && (
           <>
@@ -147,7 +147,7 @@ function RestBar({ rest, onChange }: { rest: Rest | null; onChange: (r: Rest | n
           className={cx('press flex size-11 shrink-0 items-center justify-center rounded-full', done ? 'bg-black/10' : 'bg-page/18')}
           onClick={() => onChange(null)}
         >
-          <IconX size={20} strokeWidth={2.6} />
+          <IconX size={20} />
         </button>
       </div>
     </div>
@@ -267,25 +267,25 @@ function ExerciseCard({
       <div className="flex items-start gap-3">
         <ExerciseIcon ex={ex} size={56} />
         <div className="min-w-0 flex-1">
-          <h2 className="text-[18px] font-bold leading-snug tracking-tight">{ex.name}</h2>
+          <h2 className="text-title3 leading-snug">{ex.name}</h2>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <span className="rounded-full bg-fill px-2.5 py-1 text-[13px] font-semibold text-ink-2">
+            <span className="rounded-full bg-fill px-2.5 py-1 text-footnote font-semibold text-ink-2">
               {range[0]}–{range[1]} {seconds ? 's' : 'Wdh.'} · {prescription ? `${prescription.targetRir}` : '1–3'} in Reserve
             </span>
             {partner && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-[13px] font-bold text-page">
-                <IconRepeat size={12} strokeWidth={2.6} /> Superset · {partner}
+              <span className="inline-flex items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-footnote font-semibold text-page">
+                <IconRepeat size={12} /> Superset · {partner}
               </span>
             )}
             {target && <ProgressChip target={target} seconds={seconds} assisted={ASSISTED.has(ex.id)} />}
           </div>
         </div>
-        <IconButton label={`${ex.name}: Optionen`} className="-mr-2 -mt-1 size-9 text-ink-2" onClick={onMenu}>
+        <IconButton label={`${ex.name}: Optionen`} className="-mr-2 -mt-2 text-ink-2" onClick={onMenu}>
           <IconDots size={20} />
         </IconButton>
       </div>
 
-      <div className="mt-3 grid grid-cols-[2rem_1fr_1fr_3.25rem] items-center gap-2 px-1 text-[13px] font-semibold text-ink-3">
+      <div className="mt-3 grid grid-cols-[2rem_1fr_1fr_3.25rem] items-center gap-2 px-1 text-footnote font-semibold text-ink-2">
         <span className="text-center">Satz</span>
         <span className="pl-1">{bodyweight ? '+ kg' : 'kg'}</span>
         <span className="pl-1">{seconds ? 'Sek.' : 'Wdh.'}</span>
@@ -295,25 +295,25 @@ function ExerciseCard({
         {rows.map(({ i, set, plan }) => {
           const done = !!set
           return (
-            <div key={i} className={cx('grid grid-cols-[2rem_1fr_1fr_3.25rem] items-center gap-2 rounded-[20px] p-1 transition-colors duration-300', done && 'bg-brand-soft')}>
-              <span className={cx('text-center text-[15px] font-bold', done ? 'text-brand-ink' : 'text-ink-3')}>{i + 1}</span>
-              <NumberInput value={set ? set.weightKg : plan.weight} ariaLabel={`Satz ${i + 1} Gewicht`} placeholder={bodyweight ? '0' : '–'} onChange={(n) => edit(i, { weight: n })} inputClassName="!min-h-12 text-[17px] font-semibold" />
+            <div key={i} className={cx('grid grid-cols-[2rem_1fr_1fr_3.25rem] items-center gap-2 rounded-2xl p-1 transition-colors duration-300', done && 'bg-brand-soft')}>
+              <span className={cx('text-center text-subhead font-semibold', done ? 'text-brand-ink' : 'text-ink-3')}>{i + 1}</span>
+              <NumberInput value={set ? set.weightKg : plan.weight} ariaLabel={`Satz ${i + 1} Gewicht`} placeholder={bodyweight ? '0' : '–'} onChange={(n) => edit(i, { weight: n })} inputClassName="!min-h-12 text-headline" />
               <NumberInput
                 value={set ? set.reps : plan.reps}
                 integer
                 ariaLabel={`Satz ${i + 1} ${seconds ? 'Sekunden' : 'Wiederholungen'}`}
                 placeholder={String(range[1])}
                 onChange={(n) => edit(i, { reps: n })}
-                inputClassName="!min-h-12 text-[17px] font-semibold"
+                inputClassName="!min-h-12 text-headline"
               />
               <button
                 type="button"
                 aria-label={done ? `Satz ${i + 1} zurücknehmen` : `Satz ${i + 1} erledigt`}
                 aria-pressed={done}
                 onClick={() => void tick(i)}
-                className={cx('press flex size-12 items-center justify-center rounded-[16px] transition-colors duration-200', done ? 'btn-accent animate-pop' : 'bg-fill text-ink-3')}
+                className={cx('press flex size-12 items-center justify-center rounded-2xl transition-colors duration-200', done ? 'btn-accent animate-pop' : 'bg-fill text-ink-3')}
               >
-                <IconCheck size={26} strokeWidth={3} />
+                <IconCheck size={26} />
               </button>
             </div>
           )
@@ -321,11 +321,11 @@ function ExerciseCard({
       </div>
       <div className="mt-3 flex gap-2">
         <button type="button" aria-label="Satz hinzufügen" onClick={addSet} className="press flex h-11 flex-1 items-center justify-center rounded-full bg-fill text-ink">
-          <IconPlus size={20} strokeWidth={2.6} />
+          <IconPlus size={20} />
         </button>
         {rows.length > 1 && !rows.at(-1)?.set && (
           <button type="button" aria-label="Letzten Satz entfernen" onClick={removeSet} className="press flex size-11 shrink-0 items-center justify-center rounded-full bg-fill text-ink-2">
-            <IconTrash size={19} />
+            <IconTrash size={20} />
           </button>
         )}
       </div>
@@ -448,14 +448,14 @@ export default function Session() {
 
   return (
     <div className="relative mx-auto min-h-dvh max-w-xl pb-[calc(env(safe-area-inset-bottom)+8.5rem)]">
-      <header className="sticky top-0 z-20 border-b border-line bg-page/75 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150">
+      <header className="sticky top-0 z-20 bg-page/75 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150">
         <div className="flex min-h-16 items-center gap-2">
-          <IconButton label="Minimieren" variant="fill" className="size-10" onClick={() => navigate('/today')}>
+          <IconButton label="Minimieren" variant="fill" onClick={() => navigate('/today')}>
             <IconChevronDown size={20} />
           </IconButton>
           <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setRenaming(session.name)}>
-            <span className="block truncate text-[17px] font-bold">{session.name}</span>
-            <span className="block text-[15px] tabular-nums text-ink-2">{fmtDuration((now - new Date(session.startedAt).getTime()) / 1000)}</span>
+            <span className="block truncate text-headline">{session.name}</span>
+            <span className="block text-subhead tabular-nums text-ink-2">{fmtDuration((now - new Date(session.startedAt).getTime()) / 1000)}</span>
           </button>
           <Button size="md" onClick={() => setFinishing(true)}>
             Beenden
@@ -482,8 +482,8 @@ export default function Session() {
             Abhaken speichert einen Satz und startet die Pause. Ab dem zweiten Mal stehen Gewicht und Wiederholungen schon da.
           </EmptyState>
         )}
-        <Button block size="lg" variant="outline" className="!border-dashed" onClick={() => setPicker({ mode: 'add' })}>
-          <IconPlus size={20} strokeWidth={2.6} /> Übung hinzufügen
+        <Button block size="lg" variant="secondary" onClick={() => setPicker({ mode: 'add' })}>
+          <IconPlus size={20} /> Übung hinzufügen
         </Button>
       </main>
 
@@ -495,7 +495,7 @@ export default function Session() {
 
       <Sheet open={menu != null} onClose={() => setMenu(null)} title={menuEx?.name}>
         {menu != null && (
-          <Group className="!shadow-none">
+          <Group>
             {!menuHasSets && (
               <ListRow
                 title="Gegen andere Übung tauschen"
@@ -527,7 +527,7 @@ export default function Session() {
           </div>
         }
       >
-        <p className="pb-2 text-[15px] text-ink-2">
+        <p className="pb-2 text-subhead text-ink-2">
           {workSets
             ? `${count(workSets, 'Satz', 'Sätze')} in ${count(new Set(sets.map((s) => s.exerciseId)).size, 'Übung', 'Übungen')}. Nicht abgehakte Sätze werden nicht gespeichert.`
             : 'Kein Satz ist abgehakt, es gibt also nichts zu speichern.'}

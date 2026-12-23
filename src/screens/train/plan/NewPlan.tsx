@@ -38,7 +38,7 @@ export default function NewPlan() {
       large={false}
       actions={
         step === 'preview' ? (
-          <Button size="sm" variant="glass" onClick={() => setStep('questions')}>
+          <Button size="sm" variant="secondary" onClick={() => setStep('questions')}>
             Antworten ändern
           </Button>
         ) : undefined
@@ -52,17 +52,15 @@ export default function NewPlan() {
         </div>
       ) : step === 'questions' ? (
         <>
-          <Group className="mb-6 mt-2">
+          <Group className="mb-6">
             <ListRow
-              className="min-h-[72px]"
-              icon={<IconEdit size={18} />}
-              iconTone="train"
-              title={<b className="font-semibold">Selbst zusammenstellen</b>}
+              icon={<IconEdit size={20} />}
+              title="Selbst zusammenstellen"
               subtitle={own ? 'Entwurf weiterbearbeiten' : 'Tage und Übungen frei wählen'}
               onClick={() => navigate('/train/plan/own')}
             />
           </Group>
-          <h2 className="mb-4 px-1 text-title2">Oder erstellen lassen</h2>
+          <h2 className="mb-2.5 px-1 text-title3">Oder erstellen lassen</h2>
           <PlanQuestions value={draft.answers} onChange={(a) => draft.setAnswers(a)} />
           <StickyFooter>
             <Button

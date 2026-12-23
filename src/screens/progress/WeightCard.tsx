@@ -13,8 +13,8 @@ import { rateStatus, type RateStatus } from '../../lib/review'
 import { ema, ratePctPerWeek } from '../../lib/trends'
 import { deleteMetric, reduceDaily } from '../../store/metrics'
 import { getActiveGoal } from '../../store/profile'
-import { IconAlert, IconCheckCircle, IconPlus, IconTrash, IconTrendDown, IconTrendFlat, IconTrendUp } from '../../ui/icons'
-import { Group, IconButton, ListRow, Sheet } from '../../ui/kit'
+import { IconAlert, IconCheckCircle, IconPlus, IconScale, IconTrash, IconTrendDown, IconTrendFlat, IconTrendUp } from '../../ui/icons'
+import { CardTitle, Group, IconButton, ListRow, Sheet } from '../../ui/kit'
 import { useToast } from '../../ui/toast'
 import { WeightSheet } from '../shared/WeightSheet'
 import { TimeChart } from './charts'
@@ -71,37 +71,39 @@ export function WeightCard() {
     <div>
       <section className="grad-card grad-blue animate-rise p-5">
         <div className="flex items-start justify-between gap-3">
-          <h2 className="text-[15px] font-semibold text-white/85">Trendgewicht</h2>
+          <CardTitle onColor icon={<IconScale size={18} />}>
+            Trendgewicht
+          </CardTitle>
           <button
             type="button"
             aria-label="Gewicht eintragen"
             onClick={() => setLogging(true)}
-            className="btn-on-color press -mr-1 -mt-1 flex size-11 shrink-0 items-center justify-center rounded-full shadow-[0_10px_22px_-12px_rgba(0,0,0,0.45)]"
+            className="btn-on-color press -mr-1 -mt-1 flex size-11 shrink-0 items-center justify-center rounded-full"
           >
-            <IconPlus size={22} strokeWidth={2.6} />
+            <IconPlus size={22} />
           </button>
         </div>
 
         {!latest ? (
           <>
             <p className="mt-1 text-title2">Noch kein Gewicht</p>
-            <p className="mt-1 text-[15px] text-white/85">Wieg dich morgens vor dem Frühstück und trag es mit dem Plus ein. Der Trend glättet die täglichen Schwankungen.</p>
+            <p className="mt-1 text-subhead text-white/85">Wieg dich morgens vor dem Frühstück und trag es mit dem Plus ein. Der Trend glättet die täglichen Schwankungen.</p>
           </>
         ) : (
           <>
             <div className="mt-0.5 flex items-end justify-between gap-4">
-              <p className="text-[52px] font-bold leading-none tracking-[-0.035em]">
+              <p className="text-hero">
                 {fmt1(latest.value)}
-                <span className="ml-1 text-[20px] font-semibold tracking-normal text-white/85">kg</span>
+                <span className="ml-1 text-title3 tracking-normal text-white/85">kg</span>
               </p>
               {rate != null && (
                 <p className="pb-0.5 text-right">
-                  <span className="flex items-center justify-end gap-1 text-[19px] font-bold tabular-nums">
-                    <TrendIcon size={19} strokeWidth={2.4} />
+                  <span className="flex items-center justify-end gap-1 text-title3 tabular-nums">
+                    <TrendIcon size={19} />
                     {rate > 0 ? '+' : ''}
                     {fmt2(Math.round(rate * 100) / 100)} %
                   </span>
-                  <span className="block text-[15px] text-white/85">pro Woche</span>
+                  <span className="block text-subhead text-white/85">pro Woche</span>
                 </p>
               )}
             </div>
@@ -123,17 +125,17 @@ export function WeightCard() {
 
             <div className="mt-3 flex items-center justify-between gap-2">
               {status ? (
-                <div className="glass-on-color flex min-h-9 items-center gap-1.5 rounded-[18px] px-3 py-1.5 text-[15px] leading-snug tracking-[-0.015em]">
-                  {status === 'on' ? <IconCheckCircle size={17} className="shrink-0" /> : <IconAlert size={17} className="shrink-0" />}
+                <div className="glass-on-color flex min-h-9 items-center gap-1.5 rounded-2xl px-3 py-1.5 text-subhead leading-snug tracking-[-0.015em]">
+                  {status === 'on' ? <IconCheckCircle size={18} className="shrink-0" /> : <IconAlert size={18} className="shrink-0" />}
                   <p>
                     <span className="font-semibold">{STATUS[status]}</span>
                     {status !== 'on' && band && <span className="block text-white/85">(Ziel: {bandText(band)})</span>}
                   </p>
                 </div>
               ) : (
-                <p className="text-[15px] text-white/85">{rate == null ? 'Das Tempo erscheint nach 14 Tagen.' : ''}</p>
+                <p className="text-subhead text-white/85">{rate == null ? 'Das Tempo erscheint nach 14 Tagen.' : ''}</p>
               )}
-              <button type="button" onClick={() => setListing(true)} className="press -mr-2 min-h-9 shrink-0 px-2 text-[15px] font-semibold text-white">
+              <button type="button" onClick={() => setListing(true)} className="press -mr-2 min-h-9 shrink-0 px-2 text-subhead font-semibold text-white">
                 Alle Werte
               </button>
             </div>
@@ -144,8 +146,8 @@ export function WeightCard() {
 
       <WeightSheet open={logging} onClose={() => setLogging(false)} />
       <Sheet open={listing} onClose={() => setListing(false)} title="Gewicht">
-        <p className="mb-3 text-[15px] text-ink-2">Zum Ändern das Gewicht für denselben Tag noch einmal eintragen.</p>
-        <Group className="!shadow-none">
+        <p className="mb-3 text-subhead text-ink-2">Zum Ändern das Gewicht für denselben Tag noch einmal eintragen.</p>
+        <Group>
           {recent.map((m) => (
             <ListRow
               key={m.id}
@@ -153,7 +155,7 @@ export function WeightCard() {
               subtitle={`${formatDate(m.date)}${m.source === 'health' ? ' · importiert' : ''}`}
               chevron={false}
               detail={
-                <IconButton label={`Wert vom ${formatDate(m.date)} löschen`} className="size-10 text-ink-3" onClick={() => void remove(m)}>
+                <IconButton label={`Wert vom ${formatDate(m.date)} löschen`} className="-mr-2 text-ink-2" onClick={() => void remove(m)}>
                   <IconTrash size={18} />
                 </IconButton>
               }

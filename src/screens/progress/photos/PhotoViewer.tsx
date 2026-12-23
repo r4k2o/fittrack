@@ -43,8 +43,8 @@ export default function PhotoViewer() {
         </>
       }
     >
-      <div className="overflow-hidden rounded-[24px] bg-fill">{url && <img src={url} alt={`Foto ${POSE_LABEL[photo.pose]} vom ${formatDayLong(day)}`} className="w-full" />}</div>
-      <p className="mt-3 px-1 text-[15px] text-ink-2">
+      <div className="overflow-hidden rounded-2xl bg-fill">{url && <img src={url} alt={`Foto ${POSE_LABEL[photo.pose]} vom ${formatDayLong(day)}`} className="w-full" />}</div>
+      <p className="mt-3 px-1 text-subhead text-ink-2">
         {photo.isoWeek.replace(/^(\d+)-W(\d+)$/, 'KW $2, $1')}
         {photo.weightKg != null ? ` · ${fmt1(photo.weightKg)} kg an dem Tag` : ''}
         {photo.starred ? ' · markiert, bleibt beim neuen Foto dieser Woche' : ''}

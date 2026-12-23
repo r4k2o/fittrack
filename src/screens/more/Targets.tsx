@@ -49,10 +49,10 @@ export default function Targets() {
 
   return (
     <Screen back title="Kalorien und Makros">
-      <div className="space-y-4 pt-2">
+      <div className="space-y-4">
         <TargetsEditor inputs={inputs} onChange={setInputs} />
         {Math.abs(saved.weightKg - inputs.weightKg) >= 0.1 && (
-          <p className="text-center text-[15px] text-ink-2">
+          <p className="text-center text-subhead text-ink-2">
             Neu berechnet mit deinem aktuellen Gewicht ({fmt1(saved.weightKg)} → {fmt1(inputs.weightKg)} kg).
           </p>
         )}

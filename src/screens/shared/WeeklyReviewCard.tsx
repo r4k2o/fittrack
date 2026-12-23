@@ -7,19 +7,17 @@ import type { WeeklyReview } from '../../lib/review'
 import { GROUP_LABEL, VOLUME_MINIMUM } from '../../lib/volume'
 import { applyKcalChange } from '../../store/progress'
 import { IconAlert, IconCheckCircle, IconFood, IconFootprints, IconScale, IconSparkle, IconTimer, IconTrain } from '../../ui/icons'
-import { Button, Card, IconTile, type IconTone } from '../../ui/kit'
+import { Button, Card } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
 
-function Row({ icon, tone, label, children }: { icon: ReactNode; tone: IconTone; label: string; children: ReactNode }) {
+function Row({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
   return (
     <div className="flex items-start gap-3.5 py-3">
-      <IconTile tone={tone} size={30}>
-        {icon}
-      </IconTile>
+      <span className="mt-0.5 flex w-6 shrink-0 justify-center text-ink-2">{icon}</span>
       <div className="min-w-0 flex-1">
-        <p className="text-[15px] text-ink-2">{label}</p>
-        <div className="text-[17px]">{children}</div>
+        <p className="text-subhead text-ink-2">{label}</p>
+        <div className="text-base">{children}</div>
       </div>
     </div>
   )
@@ -36,9 +34,9 @@ export function WeeklyReviewCard({ review }: { review: WeeklyReview }) {
   const toast = useToast()
   const r = review
   return (
-    <Card className="animate-rise !p-4">
+    <Card className="animate-rise">
       <div className="divide-y divide-line">
-        <Row icon={<IconScale size={17} />} tone="body" label="Gewichtstrend">
+        <Row icon={<IconScale size={20} />} label="Gewichtstrend">
           {r.weightChangeKg != null ? (
             <>
               <span className="font-semibold tabular-nums">
@@ -47,7 +45,7 @@ export function WeeklyReviewCard({ review }: { review: WeeklyReview }) {
               </span>
               {r.rate != null && <span className="text-ink-2"> · {`${r.rate > 0 ? '+' : ''}${fmt2(Math.round(r.rate * 100) / 100)} % pro Woche`}</span>}
               {r.status && (
-                <span className={`mt-1 flex items-center gap-1 text-[15px] font-semibold ${r.status === 'on' ? 'text-brand-ink' : 'text-warn-ink'}`}>
+                <span className={`mt-1 flex items-center gap-1 text-subhead font-semibold ${r.status === 'on' ? 'text-brand-ink' : 'text-warn-ink'}`}>
                   {r.status === 'on' ? <IconCheckCircle size={14} /> : <IconAlert size={14} />}
                   {STATUS[r.status]}
                 </span>
@@ -57,7 +55,7 @@ export function WeeklyReviewCard({ review }: { review: WeeklyReview }) {
             <span className="text-ink-2">Zu wenige Messungen</span>
           )}
         </Row>
-        <Row icon={<IconFood size={17} />} tone="food" label="Essen">
+        <Row icon={<IconFood size={20} />} label="Essen">
           {r.adherence ? (
             <span>
               <b className="tabular-nums">{r.adherence.onTarget}</b> von {r.adherence.logged} erfassten Tagen im Ziel
@@ -67,7 +65,7 @@ export function WeeklyReviewCard({ review }: { review: WeeklyReview }) {
           )}
         </Row>
         {r.trained && (
-          <Row icon={<IconTrain size={17} />} tone="train" label="Muskeln">
+          <Row icon={<IconTrain size={20} />} label="Muskeln">
             {r.lowGroups.length ? (
               <span>
                 Unter {VOLUME_MINIMUM} Sätzen: {r.lowGroups.map((g) => `${GROUP_LABEL[g.group]} ${fmt1(g.sets).replace(/,0$/, '')}`).join(', ')}
@@ -78,20 +76,20 @@ export function WeeklyReviewCard({ review }: { review: WeeklyReview }) {
           </Row>
         )}
         {r.avgSteps != null && (
-          <Row icon={<IconFootprints size={17} />} tone="indigo" label="Schritte">
+          <Row icon={<IconFootprints size={20} />} label="Schritte">
             {fmtInt(r.avgSteps)} am Tag
           </Row>
         )}
         {r.cardioMin > 0 && (
-          <Row icon={<IconTimer size={17} />} tone="train" label="Cardio">
+          <Row icon={<IconTimer size={20} />} label="Cardio">
             {fmtInt(r.cardioMin)} von 150 moderaten Minuten (WHO)
           </Row>
         )}
       </div>
       {r.suggestion && (
-        <div className="mt-2 rounded-[18px] bg-fill p-3">
-          <p className="flex items-start gap-2 text-[15px]">
-            <IconSparkle size={17} className="mt-0.5 shrink-0 text-brand-ink" />
+        <div className="mt-2 rounded-2xl bg-fill p-3">
+          <p className="flex items-start gap-2 text-subhead">
+            <IconSparkle size={18} className="mt-0.5 shrink-0 text-ink-2" />
             {r.suggestion.text}
           </p>
           {r.suggestion.kcalDelta != null && (

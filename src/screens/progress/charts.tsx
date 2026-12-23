@@ -147,7 +147,7 @@ export function TimeChart({ series, from, to, format, axisFormat = format, heigh
         },
         y: {
           ...(range && { min: range.min, max: range.max }),
-          grid: { color: onColor ? 'rgba(255,255,255,0.18)' : css('--grid'), lineWidth: 1 },
+          grid: { color: onColor ? 'rgba(255,255,255,0.18)' : css('--line'), lineWidth: 1 },
           border: { display: false },
           ticks: { color: text, ...(range && { stepSize: range.stepSize }), font: { size: 12 }, callback: (v: number | string) => axisFormat(Number(v)) },
         },
@@ -171,7 +171,7 @@ export interface LegendItem {
 
 export function Legend({ items, className }: { items: LegendItem[]; className?: string }) {
   return (
-    <div className={cx('flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]', className)} aria-hidden>
+    <div className={cx('flex flex-wrap items-center gap-x-4 gap-y-1 text-footnote', className)} aria-hidden>
       {items.map((it) => (
         <span key={it.label} className="flex items-center gap-1.5">
           {it.kind === 'dot' && <span className="size-2 rounded-full" style={{ background: it.color }} />}

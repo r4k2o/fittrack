@@ -12,7 +12,7 @@ import { WEEKDAY_LONG } from '../../lib/volume'
 import { planAnswers, setHomeFor, trainingDay, type PlanDayFull } from '../../store/plans'
 import { activeSession } from '../../store/training'
 import { IconCheck, IconChevronRight, IconHome, IconMoon, IconPlay, IconTrain } from '../../ui/icons'
-import { cx, Segmented } from '../../ui/kit'
+import { CardTitle, cx, Segmented } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useStartWorkout } from './useStartWorkout'
 
@@ -30,13 +30,9 @@ function Shell({ tone, onOpen, openLabel, children }: { tone: Tone; onOpen?: () 
 
 function Label({ icon, children, right }: { icon: ReactNode; children: ReactNode; right?: ReactNode }) {
   return (
-    <div className="flex min-h-7 items-center justify-between gap-2 text-[15px] font-semibold text-white/80">
-      <span className="flex items-center gap-1.5">
-        {icon}
-        {children}
-      </span>
-      {right}
-    </div>
+    <CardTitle onColor icon={icon} aside={right}>
+      {children}
+    </CardTitle>
   )
 }
 
@@ -46,7 +42,7 @@ function Main({ title, sub, play }: { title: ReactNode; sub?: ReactNode; play?: 
     <div className="mt-2 flex items-center gap-4">
       <div className="min-w-0 flex-1">
         <h2 className="text-title1 [overflow-wrap:anywhere]">{title}</h2>
-        {sub && <p className="mt-1 text-[17px] text-white/85">{sub}</p>}
+        {sub && <p className="mt-1 text-base text-white/85">{sub}</p>}
       </div>
       {play && (
         <button
@@ -55,7 +51,7 @@ function Main({ title, sub, play }: { title: ReactNode; sub?: ReactNode; play?: 
           aria-label={play.label}
           disabled={play.disabled}
           onClick={play.onClick}
-          className="btn-on-color press flex size-[68px] shrink-0 items-center justify-center rounded-full shadow-[0_12px_26px_-12px_rgba(0,0,0,0.45)] disabled:opacity-60"
+          className="btn-on-color press flex size-[68px] shrink-0 items-center justify-center rounded-full disabled:opacity-60"
         >
           <IconPlay size={34} className="translate-x-px" />
         </button>
@@ -144,7 +140,7 @@ export function TrainingCard({ date, today, onOpen }: { date: string; today: str
     const secs = data.done.reduce((n, s) => n + (new Date(s.endedAt ?? s.startedAt).getTime() - new Date(s.startedAt).getTime()) / 1000, 0)
     return (
       <Shell tone="grad-green" onOpen={() => navigate(`/train/summary/${last.id}`)} openLabel="Zusammenfassung ansehen">
-        <Label icon={<IconCheck size={18} strokeWidth={2.6} />} right={<IconChevronRight size={18} />}>
+        <Label icon={<IconCheck size={18} />} right={<IconChevronRight size={18} />}>
           Erledigt
         </Label>
         <Main title={data.done.map((s) => s.name).join(', ')} sub={`${fmtMinutes(secs)} · ${count(data.stats?.workSets ?? 0, 'Satz', 'Sätze')}`} />
@@ -161,7 +157,7 @@ export function TrainingCard({ date, today, onOpen }: { date: string; today: str
           type="button"
           data-tap
           onClick={() => navigate('/train/plan/new')}
-          className="btn-on-color press mt-5 flex min-h-[52px] w-full items-center justify-center rounded-full text-[17px] font-semibold shadow-[0_10px_24px_-12px_rgba(0,0,0,0.35)]"
+          className="btn-on-color press mt-5 flex min-h-[52px] w-full items-center justify-center rounded-full text-headline"
         >
           Plan erstellen
         </button>
@@ -177,13 +173,13 @@ export function TrainingCard({ date, today, onOpen }: { date: string; today: str
         sub={date >= today && next ? `Als Nächstes: ${next.name}${next.weekday != null ? ` am ${WEEKDAY_LONG[next.weekday]}` : ''}` : undefined}
       />
       {catchUp && (
-        <div className="glass-on-color mt-5 flex items-center gap-3 rounded-[20px] py-2.5 pl-4 pr-2.5">
+        <div className="glass-on-color mt-5 flex items-center gap-3 rounded-2xl py-2.5 pl-4 pr-2.5">
           <span className="min-w-0 flex-1">
-            <span className="block text-[15px] text-white/80">{catchUp.weekday != null ? WEEKDAY_LONG[catchUp.weekday] : ''} verpasst</span>
-            <span className="block truncate text-[17px] font-semibold">{catchUp.name}</span>
+            <span className="block text-subhead text-white/85">{catchUp.weekday != null ? WEEKDAY_LONG[catchUp.weekday] : ''} verpasst</span>
+            <span className="block truncate text-headline">{catchUp.name}</span>
           </span>
           <button type="button" data-tap aria-label={`${catchUp.name} nachholen`} onClick={() => void start(catchUp, data.home)} className="btn-on-color press flex size-11 items-center justify-center rounded-full">
-            <IconPlay size={17} className="translate-x-px" />
+            <IconPlay size={18} className="translate-x-px" />
           </button>
         </div>
       )}

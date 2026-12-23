@@ -120,13 +120,13 @@ export default function PhotoCapture() {
         {shotUrl && <img src={shotUrl} alt="Das gerade aufgenommene Foto" className="absolute inset-0 size-full object-contain" />}
         {count != null && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/25" aria-live="assertive">
-            <span className="text-[120px] font-bold tabular-nums">{count}</span>
+            <span className="text-[120px] font-semibold tabular-nums">{count}</span>
           </div>
         )}
         {!live && !shot && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-8 text-center">
             <IconCamera size={40} className="opacity-70" />
-            <p className="text-[16px] opacity-80">{error ?? 'Kamera startet …'}</p>
+            <p className="text-base opacity-80">{error ?? 'Kamera startet …'}</p>
             {error && (
               <Button onClick={() => file.current?.click()}>
                 <IconImage size={18} /> System-Kamera nutzen
@@ -143,7 +143,7 @@ export default function PhotoCapture() {
           </div>
         </div>
         {live && !shot && (
-          <p className="absolute inset-x-0 bottom-3 px-6 text-center text-[15px] opacity-80">
+          <p className="absolute inset-x-0 bottom-3 px-6 text-center text-subhead opacity-80">
             {ghostUrl ? 'Richte dich am blassen Umriss vom letzten Mal aus. ' : ''}2,5 m Abstand, iPhone auf Brusthöhe, gleiches Licht und gleiche Kleidung.
           </p>
         )}
@@ -152,7 +152,7 @@ export default function PhotoCapture() {
       <div className="flex items-center justify-between gap-3 px-6 pb-[max(env(safe-area-inset-bottom),1rem)] pt-4">
         {shot ? (
           <>
-            <Button variant="glass" size="lg" className="!text-white" onClick={() => setShot(null)}>
+            <Button variant="secondary" size="lg" className="!bg-white/20 !text-white" onClick={() => setShot(null)}>
               Neu
             </Button>
             <Button size="lg" className="flex-1" onClick={() => void save()}>

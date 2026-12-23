@@ -12,14 +12,15 @@ import { useObjectUrl, useToday } from '../../hooks'
 import { LOW_CONFIDENCE, matchItems, type MatchedItem } from '../../lib/ai'
 import { relativeDay } from '../../lib/dates'
 import { count, fmtInt } from '../../lib/format'
-import { deleteEntries, logFood, MEAL_LABEL, MEALS, mealForNow } from '../../store/diary'
+import { deleteEntries, logFood, mealForNow } from '../../store/diary'
 import { recipeFoods } from '../../store/recipes'
 import { IconAlert, IconCamera, IconMinus, IconPlus, IconTrash } from '../../ui/icons'
-import { Button, cx, EmptyState, IconButton, Notice, NumberInput, Screen, Segmented, Spinner, StickyFooter } from '../../ui/kit'
+import { Button, cx, EmptyState, IconButton, Notice, NumberInput, Screen, Spinner, StickyFooter } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
 import { FoodSearchSheet } from './FoodSearchSheet'
 import { takePendingPhoto } from './pendingPhoto'
+import { MealChoice } from './MealChoice'
 
 interface Row extends MatchedItem {
   key: number
@@ -111,14 +112,14 @@ export default function PhotoLog() {
       <input ref={file} type="file" accept="image/*" className="hidden" onChange={(e) => void analyze(e.target.files?.[0]).finally(() => (e.target.value = ''))} />
 
       {!rows && photoUrl && (
-        <div className="relative mt-2 overflow-hidden rounded-[30px] shadow-[var(--shadow-card)]">
+        <div className="relative overflow-hidden rounded-card shadow-[var(--shadow-card)]">
           <img src={photoUrl} alt="Das Foto der Mahlzeit" className={cx('aspect-[4/5] w-full object-cover transition duration-500', busy && 'scale-105 brightness-75')} />
           {busy && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white" role="status">
               <span className="siri relative flex size-20 items-center justify-center rounded-full">
                 <Spinner className="relative size-8 text-white" />
               </span>
-              <p className="text-[17px] font-semibold">Erkenne dein Essen …</p>
+              <p className="text-headline">Erkenne dein Essen …</p>
             </div>
           )}
         </div>
@@ -140,11 +141,11 @@ export default function PhotoLog() {
       {rows && rows.length > 0 && (
         <>
           <div className="mt-3 flex items-center gap-3">
-            {photoUrl && <img src={photoUrl} alt="Das Foto der Mahlzeit" className="size-20 shrink-0 rounded-[16px] object-cover" />}
+            {photoUrl && <img src={photoUrl} alt="Das Foto der Mahlzeit" className="size-20 shrink-0 rounded-2xl object-cover" />}
             <div>
-              <p className="text-[15px] font-semibold text-ink-2">Gesamt</p>
-              <p className="text-[34px] font-bold leading-none tracking-tight tabular-nums">
-                {fmtInt(total)} <span className="text-[15px] font-semibold text-ink-2">kcal</span>
+              <p className="text-subhead font-semibold text-ink-2">Gesamt</p>
+              <p className="text-title leading-none tabular-nums">
+                {fmtInt(total)} <span className="text-subhead font-semibold text-ink-2">kcal</span>
               </p>
             </div>
           </div>
@@ -152,21 +153,21 @@ export default function PhotoLog() {
             {rows.map((r) => {
               const low = r.seen.confidence < LOW_CONFIDENCE
               return (
-                <div key={r.key} className={cx('p-3', !r.food && 'bg-warn-soft')}>
+                <div key={r.key} className={cx('px-4 py-3', !r.food && 'bg-warn-soft')}>
                   <div className="flex items-start gap-2">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[15px] font-semibold">{r.food ? r.food.name : 'Kein Treffer in deinen Lebensmitteln'}</p>
-                      <p className="truncate text-[13px] text-ink-2">
+                      <p className="truncate text-subhead font-semibold">{r.food ? r.food.name : 'Kein Treffer in deinen Lebensmitteln'}</p>
+                      <p className="truncate text-footnote text-ink-2">
                         Erkannt als „{r.seen.name}“{r.seen.grams ? `, etwa ${r.seen.grams} g` : ''}
                       </p>
                     </div>
                     {low && (
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warn-soft px-2 py-0.5 text-[13px] font-bold text-warn-ink">
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warn-soft px-2 py-0.5 text-footnote font-semibold text-warn-ink">
                         <IconAlert size={12} /> prüfen
                       </span>
                     )}
-                    <IconButton label={`${r.seen.name} entfernen`} className="-mr-1 -mt-1 size-9 text-ink-3" onClick={() => setRows(rows.filter((x) => x.key !== r.key))}>
-                      <IconTrash size={17} />
+                    <IconButton label={`${r.seen.name} entfernen`} className="-mr-2 -mt-2 text-ink-2" onClick={() => setRows(rows.filter((x) => x.key !== r.key))}>
+                      <IconTrash size={18} />
                     </IconButton>
                   </div>
                   <div className="mt-2 flex items-center gap-2">
@@ -177,23 +178,23 @@ export default function PhotoLog() {
                     <button type="button" aria-label="10 g mehr" className="press flex size-10 items-center justify-center rounded-full bg-fill" onClick={() => update(r.key, { grams: r.grams + 10 })}>
                       <IconPlus size={18} />
                     </button>
-                    <span className="ml-auto text-[15px] font-semibold tabular-nums">{r.food ? `${fmtInt((r.food.per100.kcal * r.grams) / 100)} kcal` : '–'}</span>
+                    <span className="ml-auto text-subhead font-semibold tabular-nums">{r.food ? `${fmtInt((r.food.per100.kcal * r.grams) / 100)} kcal` : '–'}</span>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {r.alternatives.slice(0, 3).map((alt) => (
-                      <button key={alt.id} type="button" className="press rounded-full bg-fill px-3 py-1 text-[13px] font-semibold" onClick={() => update(r.key, { food: alt, alternatives: [r.food, ...r.alternatives.filter((a) => a.id !== alt.id)].filter((x): x is Food => !!x) })}>
+                      <button key={alt.id} type="button" className="press rounded-full bg-fill px-3 py-1 text-footnote font-semibold" onClick={() => update(r.key, { food: alt, alternatives: [r.food, ...r.alternatives.filter((a) => a.id !== alt.id)].filter((x): x is Food => !!x) })}>
                         {alt.name}
                       </button>
                     ))}
-                    <button type="button" className="press rounded-full px-2 py-1 text-[13px] font-semibold text-brand-ink" onClick={() => setRematch(r.key)}>
+                    <button type="button" className="press rounded-full px-2 py-1 text-footnote font-semibold text-ink" onClick={() => setRematch(r.key)}>
                       {r.food ? 'Anderes …' : 'Lebensmittel wählen …'}
                     </button>
                   </div>
                 </div>
               )
             })}
-            <button type="button" className="press flex min-h-12 w-full items-center gap-2 px-4 text-[15px] font-semibold text-brand-ink" onClick={() => setRematch('new')}>
-              <IconPlus size={18} strokeWidth={2.6} /> Eintrag hinzufügen
+            <button type="button" className="press flex min-h-12 w-full items-center gap-2 px-4 text-subhead font-semibold text-ink" onClick={() => setRematch('new')}>
+              <IconPlus size={18} /> Eintrag hinzufügen
             </button>
           </div>
           {unmatched > 0 && (
@@ -206,7 +207,7 @@ export default function PhotoLog() {
           </Button>
           <StickyFooter>
             <div className="flex w-full flex-col gap-2">
-              <Segmented size="sm" value={meal} options={MEALS.map((m) => ({ value: m, label: MEAL_LABEL[m] }))} onChange={setMeal} />
+              <MealChoice value={meal} onChange={setMeal} />
               <Button block size="lg" disabled={!ready.length || unmatched > 0} onClick={() => void log()}>
                 Eintragen · {fmtInt(total)} kcal
               </Button>

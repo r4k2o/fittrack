@@ -3,11 +3,12 @@ import type { DiaryEntry, DiarySource, Food, Meal } from '../../db'
 import { localDay, relativeDay } from '../../lib/dates'
 import { fmt1, fmt2, fmtInt } from '../../lib/format'
 import { checkEnergy, scaleNutrients } from '../../lib/macros'
-import { deleteEntries, logFood, MEAL_LABEL, MEALS, restoreEntries, updatePortion } from '../../store/diary'
+import { deleteEntries, logFood, MEAL_LABEL, restoreEntries, updatePortion } from '../../store/diary'
 import { IconMinus, IconPlus } from '../../ui/icons'
-import { Button, Chip, Notice, NumberInput, Segmented, Sheet } from '../../ui/kit'
+import { Button, Chip, Notice, NumberInput, Sheet } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
+import { MealChoice } from './MealChoice'
 
 interface Props {
   open: boolean
@@ -18,7 +19,7 @@ interface Props {
   entry?: DiaryEntry | null
   source?: DiarySource
   onClose: () => void
-  onDone?: () => void
+  onDone?: (meal: Meal) => void
 }
 
 /** Grams step for the − / + buttons, scaled to the amount. */
@@ -77,21 +78,21 @@ export function PortionSheet({ open, food, date, meal: initialMeal, entry, sourc
     const e = await logFood(food, portion, meal, date, source)
     haptic('success')
     toast({ message: `${food.name} · ${fmtInt(e.macros.kcal)} kcal eingetragen`, action: { label: 'Rückgängig', onClick: () => void deleteEntries([e.id]) } })
-    onDone?.()
+    onDone?.(meal)
   }
 
   const save = async () => {
     if (!valid || !entry) return
     await updatePortion(entry, food, portion, meal)
     haptic()
-    onDone?.()
+    onDone?.(meal)
   }
 
   const remove = async () => {
     if (!entry) return
     const rows = await deleteEntries([entry.id])
     toast({ message: `${entry.name} gelöscht`, action: { label: 'Rückgängig', onClick: () => restoreEntries(rows) } })
-    onDone?.()
+    onDone?.(meal)
   }
 
   // servings scale with − / +; plain gram presets just set the amount
@@ -110,7 +111,7 @@ export function PortionSheet({ open, food, date, meal: initialMeal, entry, sourc
       title={
         <span className="block leading-tight">
           <span className="block truncate">{food.name}</span>
-          {food.brand && <span className="block truncate text-[15px] font-medium text-ink-2">{food.brand}</span>}
+          {food.brand && <span className="block truncate text-subhead text-ink-2">{food.brand}</span>}
         </span>
       }
       footer={
@@ -138,9 +139,9 @@ export function PortionSheet({ open, food, date, meal: initialMeal, entry, sourc
           </Notice>
         )}
 
-        <div className="flex items-center justify-between gap-3 rounded-[24px] bg-fill p-2">
-          <button type="button" aria-label="Weniger" onClick={() => nudge(-1)} className="press flex size-12 items-center justify-center rounded-full bg-surface shadow-[0_2px_8px_-3px_rgba(0,0,0,0.2)]">
-            <IconMinus size={22} strokeWidth={2.6} />
+        <div className="flex items-center justify-between gap-3 rounded-full bg-fill p-2">
+          <button type="button" aria-label="Weniger" onClick={() => nudge(-1)} className="press flex size-12 items-center justify-center rounded-full bg-surface">
+            <IconMinus size={22} />
           </button>
           <div className="flex min-w-0 flex-1 flex-col items-center">
             <NumberInput
@@ -152,12 +153,12 @@ export function PortionSheet({ open, food, date, meal: initialMeal, entry, sourc
               }}
               onEnter={entry ? save : add}
               className="w-full"
-              inputClassName="!min-h-12 !bg-transparent !border-transparent text-center !text-[34px] font-bold tracking-tight !shadow-none !px-2"
+              inputClassName="!min-h-12 !bg-transparent !border-transparent text-center !text-title !shadow-none !px-2"
             />
-            <span className="-mt-1 text-[15px] font-semibold text-ink-2">{serving ? `Gramm · ${fmt2(count)} × ${serving.name}` : 'Gramm'}</span>
+            <span className="-mt-1 text-subhead font-semibold text-ink-2">{serving ? `Gramm · ${fmt2(count)} × ${serving.name}` : 'Gramm'}</span>
           </div>
-          <button type="button" aria-label="Mehr" onClick={() => nudge(1)} className="press flex size-12 items-center justify-center rounded-full bg-surface shadow-[0_2px_8px_-3px_rgba(0,0,0,0.2)]">
-            <IconPlus size={22} strokeWidth={2.6} />
+          <button type="button" aria-label="Mehr" onClick={() => nudge(1)} className="press flex size-12 items-center justify-center rounded-full bg-surface">
+            <IconPlus size={22} />
           </button>
         </div>
 
@@ -179,10 +180,10 @@ export function PortionSheet({ open, food, date, meal: initialMeal, entry, sourc
           ))}
         </div>
 
-        <div className="grid grid-cols-4 divide-x divide-line rounded-[22px] border border-line py-3 text-center">
+        <div className="grid grid-cols-4 divide-x divide-line rounded-2xl bg-fill py-3 text-center">
           <div>
-            <div className="text-[22px] font-bold tracking-tight">{fmtInt(m.kcal)}</div>
-            <div className="text-[13px] font-semibold text-ink-2">kcal</div>
+            <div className="text-title2">{fmtInt(m.kcal)}</div>
+            <div className="text-footnote font-semibold text-ink-2">kcal</div>
           </div>
           {[
             { label: 'Eiweiß', v: m.protein, c: 'var(--protein)' },
@@ -190,8 +191,8 @@ export function PortionSheet({ open, food, date, meal: initialMeal, entry, sourc
             { label: 'Fett', v: m.fat, c: 'var(--fat)' },
           ].map((x) => (
             <div key={x.label}>
-              <div className="text-[22px] font-bold tracking-tight">{fmt1(x.v)}</div>
-              <div className="flex items-center justify-center gap-1 text-[13px] font-semibold text-ink-2">
+              <div className="text-title2">{fmt1(x.v)}</div>
+              <div className="flex items-center justify-center gap-1 text-footnote font-semibold text-ink-2">
                 <span className="size-2 rounded-full" style={{ background: x.c }} />
                 {x.label}
               </div>
@@ -199,10 +200,10 @@ export function PortionSheet({ open, food, date, meal: initialMeal, entry, sourc
           ))}
         </div>
 
-        <Segmented size="sm" value={meal} options={MEALS.map((x) => ({ value: x, label: MEAL_LABEL[x] }))} onChange={setMeal} />
-        <p className="text-center text-[13px] text-ink-3">
+        <p className="text-center text-footnote text-ink-2">
           Pro 100 g: {fmtInt(food.per100.kcal)} kcal · E {fmt1(food.per100.protein)} · K {fmt1(food.per100.carbs)} · F {fmt1(food.per100.fat)} g
         </p>
+        <MealChoice value={meal} onChange={setMeal} />
       </div>
     </Sheet>
   )

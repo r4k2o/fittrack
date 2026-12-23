@@ -1,6 +1,6 @@
 // The weekly summary on top of Progress: one card with one button. It opens the review
-// of the week and leads on to planning the next one. Bright while it is due (Sunday and
-// Monday), green with the planned days once it is done, quiet on the other days.
+// of the week and leads on to planning the next one. Green while it is due (Sunday and
+// Monday) and, with the planned days, once it is done; quiet on the other days.
 
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router-dom'
@@ -28,14 +28,14 @@ export function WeeklySummary() {
   const colored = due || !!checkin
 
   return (
-    <section className={cx('animate-rise', colored ? cx('grad-card p-5', due ? 'grad-coral' : 'grad-green') : 'card p-5')}>
+    <section className={cx('animate-rise', colored ? 'grad-card grad-green p-5' : 'card p-5')}>
       <div className="flex items-center gap-4">
         <div className="min-w-0 flex-1">
           <h2 className="flex items-center gap-2 text-title2">
             <IconCalendar size={24} className="shrink-0" /> Weekly Summary
           </h2>
-          <p className={cx('mt-1 flex items-center gap-1.5 text-[15px]', colored ? 'text-white/85' : 'text-ink-2')}>
-            {checkin && <IconCheck size={16} strokeWidth={2.8} className="shrink-0" />}
+          <p className={cx('mt-1 flex items-center gap-1.5 text-subhead', colored ? 'text-white/85' : 'text-ink-2')}>
+            {checkin && <IconCheck size={16} className="shrink-0" />}
             {sub}
           </p>
         </div>
@@ -45,7 +45,7 @@ export function WeeklySummary() {
           onClick={() => navigate('/progress/review')}
           className={cx(
             'press flex size-[60px] shrink-0 items-center justify-center rounded-full',
-            colored ? 'btn-on-color shadow-[0_12px_26px_-12px_rgba(0,0,0,0.45)]' : 'text-white [background:var(--coral-base)] shadow-[0_12px_24px_-12px_var(--coral-shadow)]',
+            colored ? 'btn-on-color' : 'btn-primary',
           )}
         >
           <IconPlay size={30} className="translate-x-px" />

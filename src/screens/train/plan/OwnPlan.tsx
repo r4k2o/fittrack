@@ -17,7 +17,7 @@ export default function OwnPlan() {
   if (draft) return <PlanEditor draft />
   return (
     <Screen back="/train/plan/new" title="Eigener Plan">
-      <section className="grad-card grad-violet animate-rise mt-2 p-5">
+      <section className="grad-card grad-violet animate-rise p-5">
         <h1 className="text-title2">An welchen Tagen trainierst du?</h1>
         <div className="mt-5 grid grid-cols-7 gap-1.5" role="group" aria-label="Trainingstage">
           {WEEKDAY_SHORT.map((w, d) => {
@@ -32,7 +32,7 @@ export default function OwnPlan() {
                   haptic()
                   setDays(on ? days.filter((x) => x !== d) : [...days, d])
                 }}
-                className={cx('press flex aspect-square items-center justify-center rounded-full text-[15px] font-bold', on ? 'btn-on-color' : 'glass-on-color')}
+                className={cx('press flex aspect-square items-center justify-center rounded-full text-subhead font-semibold', on ? 'btn-on-color' : 'glass-on-color')}
               >
                 {w}
               </button>
@@ -40,7 +40,7 @@ export default function OwnPlan() {
           })}
         </div>
       </section>
-      <p className="mt-4 px-2 text-center text-[15px] text-ink-2">Danach wählst du für jeden Tag die Übungen. Dein bisheriger Plan bleibt, bis du den neuen übernimmst.</p>
+      <p className="mt-4 px-2 text-center text-subhead text-ink-2">Danach wählst du für jeden Tag die Übungen. Dein bisheriger Plan bleibt, bis du den neuen übernimmst.</p>
       <StickyFooter>
         <Button
           block

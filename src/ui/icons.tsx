@@ -4,6 +4,12 @@ import type { ReactNode, SVGProps } from 'react'
 
 type IconProps = SVGProps<SVGSVGElement> & { size?: number }
 
+/**
+ * Lines look equally heavy at every size: a small icon gets a thicker stroke in its own
+ * units. Screens never set a stroke of their own.
+ */
+const stroke = (size: number) => Math.round((24 / size) * (1.2 + 0.035 * size) * 100) / 100
+
 function base(size: number, props: SVGProps<SVGSVGElement>) {
   return {
     width: size,
@@ -11,7 +17,7 @@ function base(size: number, props: SVGProps<SVGSVGElement>) {
     viewBox: '0 0 24 24',
     fill: 'none',
     stroke: 'currentColor',
-    strokeWidth: 2,
+    strokeWidth: stroke(size),
     strokeLinecap: 'round' as const,
     strokeLinejoin: 'round' as const,
     'aria-hidden': true,
@@ -295,7 +301,7 @@ type TabIconProps = IconProps & { filled?: boolean }
 
 const makeTab = (outline: ReactNode, solid: ReactNode) =>
   function TabIcon({ size = 26, filled, ...props }: TabIconProps) {
-    return <svg {...base(size, { strokeWidth: 1.9, ...props })}>{filled ? solid : outline}</svg>
+    return <svg {...base(size, props)}>{filled ? solid : outline}</svg>
   }
 
 const HOUSE = 'M3.2 11.2a1.6 1.6 0 0 1 .5-1.2l7.2-6.7a1.6 1.6 0 0 1 2.2 0l7.2 6.7a1.6 1.6 0 0 1 .5 1.2v8.5a1.1 1.1 0 0 1-1.1 1.1h-4.5v-4.3a3.2 3.2 0 0 0-6.4 0v4.3H4.3a1.1 1.1 0 0 1-1.1-1.1z'

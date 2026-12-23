@@ -83,7 +83,7 @@ export default function PlanEditor({ draft = false }: { draft?: boolean }) {
           </Button>
         </EmptyState>
         <Group>
-          <ListRow icon={<IconSearch size={18} />} iconTone="slate" title="Übungen" onClick={() => navigate('/train/exercises')} />
+          <ListRow icon={<IconSearch size={20} />} title="Übungen" onClick={() => navigate('/train/exercises')} />
         </Group>
       </Screen>
     )
@@ -150,17 +150,17 @@ export default function PlanEditor({ draft = false }: { draft?: boolean }) {
       title={draft ? 'Eigener Plan' : 'Trainingsplan'}
       actions={
         aiKey && !draft ? (
-          <Button size="sm" variant="glass" onClick={() => setAssistant(true)}>
+          <Button size="sm" variant="secondary" onClick={() => setAssistant(true)}>
             KI fragen
           </Button>
         ) : undefined
       }
     >
-      <Card className="!p-5">
+      <Card>
         <button type="button" className="press -m-1 block rounded-xl p-1 text-left" aria-label="Plan umbenennen" onClick={() => setRenaming(plan.name)}>
           <p className="text-title2">{plan.name}</p>
         </button>
-        <p className="mt-0.5 text-[15px] text-ink-2">
+        <p className="mt-0.5 text-subhead text-ink-2">
           {count(days.length, 'Einheit', 'Einheiten')} pro Woche{rows.length > 0 && ` · bis ${longest} Min`}{answers ? ` von ${answers.minutes}` : ''}
         </p>
         <div className="mt-4">
@@ -171,13 +171,12 @@ export default function PlanEditor({ draft = false }: { draft?: boolean }) {
       {!draft && (
         <Group className="mt-3">
           <ListRow
-            icon={<IconRepeat size={18} />}
-            iconTone="train"
+            icon={<IconRepeat size={20} />}
             title="Neuen Plan erstellen"
             subtitle={!isOwnPlan(plan) && (plan.generatorVersion ?? 0) < GENERATOR_VERSION ? 'Neu: 2 Sätze pro Übung, längere Pausen' : undefined}
             onClick={() => navigate('/train/plan/new')}
           />
-          <ListRow icon={<IconSearch size={18} />} iconTone="slate" title="Übungen" onClick={() => navigate('/train/exercises')} />
+          <ListRow icon={<IconSearch size={20} />} title="Übungen" onClick={() => navigate('/train/exercises')} />
         </Group>
       )}
 
@@ -205,16 +204,16 @@ export default function PlanEditor({ draft = false }: { draft?: boolean }) {
           </button>
         )
         return (
-          <Card key={d.id} className="animate-rise mt-3 !p-4" style={{ '--i': i } as CSSProperties}>
+          <Card key={d.id} className="animate-rise mt-3" style={{ '--i': i } as CSSProperties}>
             <div className="flex items-center gap-2">
               <button type="button" className="press min-w-0 flex-1 rounded-xl text-left" onClick={() => setDaySheet(d.id)}>
-                <p className="text-[15px] font-semibold text-ink-2">
+                <p className="text-subhead font-semibold text-ink-2">
                   {d.weekday != null ? WEEKDAY_LONG[d.weekday] : 'Flexibel'}
                   {d.exercises.length > 0 && ` · ca. ${minutes.get(d.id)} Min`}
                 </p>
-                <h3 className="truncate text-[19px] font-bold tracking-tight">{d.name}</h3>
+                <h3 className="truncate text-title3">{d.name}</h3>
               </button>
-              <IconButton label={`${d.name}: Optionen`} className="size-9 text-ink-2" onClick={() => setDaySheet(d.id)}>
+              <IconButton label={`${d.name}: Optionen`} className="text-ink-2" onClick={() => setDaySheet(d.id)}>
                 <IconDots size={20} />
               </IconButton>
             </div>
@@ -229,11 +228,11 @@ export default function PlanEditor({ draft = false }: { draft?: boolean }) {
             </div>
             {d.exercises.length ? (
               <Button size="sm" variant="secondary" className="mt-2" onClick={() => setPicker({ mode: 'add', dayId: d.id })}>
-                <IconPlus size={16} strokeWidth={2.6} /> Übung hinzufügen
+                <IconPlus size={16} /> Übung hinzufügen
               </Button>
             ) : (
               <Button block variant="secondary" className="mt-3" onClick={() => setPicker({ mode: 'add', dayId: d.id })}>
-                <IconPlus size={18} strokeWidth={2.6} /> Übungen auswählen
+                <IconPlus size={18} /> Übungen auswählen
               </Button>
             )}
           </Card>
@@ -247,9 +246,9 @@ export default function PlanEditor({ draft = false }: { draft?: boolean }) {
       )}
       <Button
         block
-        variant="outline"
+        variant="secondary"
         size="lg"
-        className="mt-3 !border-dashed"
+        className="mt-3"
         onClick={async () => {
           const used = new Set(days.map((d) => d.weekday))
           const free = [0, 1, 2, 3, 4, 5, 6].find((w) => !used.has(w)) ?? null
@@ -257,15 +256,15 @@ export default function PlanEditor({ draft = false }: { draft?: boolean }) {
           haptic()
         }}
       >
-        <IconPlus size={20} strokeWidth={2.6} /> Einheit hinzufügen
+        <IconPlus size={20} /> Einheit hinzufügen
       </Button>
 
       {rows.length > 0 && (
         <>
-          <Card className="mt-6 !p-4">
+          <Card className="mt-6">
             <VolumeBars volume={volume} targets={targets} />
           </Card>
-          <p className="mt-2 px-1 text-[13px] leading-relaxed text-ink-3">Hilfsmuskeln zählen halb.</p>
+          <p className="mt-2 px-1 text-footnote leading-relaxed text-ink-2">Hilfsmuskeln zählen halb.</p>
         </>
       )}
       {draft ? (
@@ -311,7 +310,7 @@ export default function PlanEditor({ draft = false }: { draft?: boolean }) {
                 ))}
               </div>
             </Field>
-            <Group className="!shadow-none">
+            <Group>
               {days.indexOf(sheetDay) > 0 && <ListRow title="Nach vorne" onClick={() => void movePlanDay(plan.id, sheetDay.id, -1)} />}
               {days.indexOf(sheetDay) < days.length - 1 && <ListRow title="Nach hinten" onClick={() => void movePlanDay(plan.id, sheetDay.id, 1)} />}
               <ListRow title="Einheit entfernen" destructive onClick={() => void removeDay(sheetDay.id)} />
@@ -355,7 +354,7 @@ export default function PlanEditor({ draft = false }: { draft?: boolean }) {
                 onChange={(n) => void updatePlanExercise(sheetRow.id, { targetRir: n })}
               />
             </Field>
-            <Group className="!shadow-none">
+            <Group>
               <ListRow
                 title="Übung tauschen"
                 subtitle="Gleiche Bewegung zuerst"
