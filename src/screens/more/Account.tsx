@@ -37,11 +37,11 @@ export default function Account() {
   return (
     <Screen title="Account">
       {backupDue && (
-        <button type="button" onClick={() => go('/more/backup')} className="press mb-4 flex w-full items-center gap-3.5 rounded-[20px] bg-warn-soft px-4 py-3.5 text-left text-warn-ink">
+        <button type="button" onClick={() => go('/more/backup')} className="press mb-4 flex w-full items-center gap-3.5 rounded-2xl bg-warn-soft px-4 py-3.5 text-left text-warn-ink">
           <IconShield size={22} className="shrink-0" />
           <span className="min-w-0 flex-1">
-            <span className="block text-[17px] font-semibold">{backupDue.never ? 'Noch kein Backup' : `Letztes Backup vor ${backupDue.days} Tagen`}</span>
-            <span className="block text-[15px] opacity-85">Deine Daten liegen nur auf diesem iPhone.</span>
+            <span className="block text-headline">{backupDue.never ? 'Noch kein Backup' : `Letztes Backup vor ${backupDue.days} Tagen`}</span>
+            <span className="block text-subhead opacity-85">Deine Daten liegen nur auf diesem iPhone.</span>
           </span>
           <IconChevronRight size={18} className="shrink-0 opacity-70" />
         </button>
@@ -53,9 +53,9 @@ export default function Account() {
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-title2">{goal ? GOALS[goal.type].label : 'Noch kein Ziel'}</p>
-            <p className="truncate text-[17px] text-white/85">{[weight ? `${fmt1(weight.value)} kg` : null, target ? `${fmtInt(target.kcal)} kcal/Tag` : null].filter(Boolean).join(' · ')}</p>
+            <p className="truncate text-base text-white/85">{[weight ? `${fmt1(weight.value)} kg` : null, target ? `${fmtInt(target.kcal)} kcal/Tag` : null].filter(Boolean).join(' · ')}</p>
           </div>
-          <IconChevronRight size={20} className="text-white/80" />
+          <IconChevronRight size={20} className="text-white/85" />
         </div>
         {target && (
           <div className="mt-4 grid grid-cols-3 gap-2 text-center">
@@ -64,9 +64,9 @@ export default function Account() {
               { label: 'Kohlenh.', g: target.carbsG },
               { label: 'Fett', g: target.fatG },
             ].map((m) => (
-              <div key={m.label} className="glass-on-color rounded-[16px] py-2.5">
-                <div className="text-[20px] font-bold tabular-nums">{m.g} g</div>
-                <div className="text-[15px] text-white/85">{m.label}</div>
+              <div key={m.label} className="glass-on-color rounded-2xl py-2.5">
+                <div className="text-title3 tabular-nums">{m.g} g</div>
+                <div className="text-subhead text-white/85">{m.label}</div>
               </div>
             ))}
           </div>
@@ -74,15 +74,15 @@ export default function Account() {
       </button>
 
       <Group className="mt-5">
-        <ListRow className="min-h-[60px]" icon={<IconSliders size={24} />} title="Kalorien und Makros" onClick={() => go('/more/targets')} />
-        <ListRow className="min-h-[60px]" icon={<IconSparkle size={24} />} title="KI-Funktionen" detail={aiKey ? 'An' : 'Aus'} onClick={() => go('/more/ai')} />
-        <ListRow className="min-h-[60px]" icon={<IconCloudUp size={24} />} title="Backup" detail={backupAge == null ? 'Nie' : backupAge === 0 ? 'Heute' : `vor ${backupAge} T.`} onClick={() => go('/more/backup')} />
+        <ListRow icon={<IconSliders size={24} />} title="Kalorien und Makros" onClick={() => go('/more/targets')} />
+        <ListRow icon={<IconSparkle size={24} />} title="KI-Funktionen" detail={aiKey ? 'An' : 'Aus'} onClick={() => go('/more/ai')} />
+        <ListRow icon={<IconCloudUp size={24} />} title="Backup" detail={backupAge == null ? 'Nie' : backupAge === 0 ? 'Heute' : `vor ${backupAge} T.`} onClick={() => go('/more/backup')} />
       </Group>
 
-      <Card className="mt-4 !p-4 !pt-3">
-        <p id="theme-label" className="flex min-h-8 items-center gap-3.5 text-[17px]">
-          <span className="flex size-8 items-center justify-center text-ink-2">
-            <IconContrast size={24} />
+      <Card className="mt-4 !p-4">
+        <p id="theme-label" className="flex items-center gap-3.5 text-base">
+          <span className="flex w-6 items-center justify-center text-ink-2">
+            <IconContrast size={20} />
           </span>
           Darstellung
         </p>
@@ -98,10 +98,10 @@ export default function Account() {
       </Card>
 
       <Group className="mt-4">
-        <ListRow className="min-h-[60px]" icon={<IconBasket size={24} />} title="Lebensmittel" onClick={() => go('/more/foods')} />
-        <ListRow className="min-h-[60px]" icon={<IconPhone size={24} />} title="Gerätetest" onClick={() => go('/more/device-check')} />
-        <ListRow className="min-h-[60px]" icon={<IconInfo size={24} />} title="Info" onClick={() => go('/more/about')} />
-        {import.meta.env.VITE_DEMO === '1' && <ListRow className="min-h-[60px]" icon={<IconUser size={24} />} title="Onboarding ansehen" onClick={() => go('/welcome')} />}
+        <ListRow icon={<IconBasket size={24} />} title="Lebensmittel" onClick={() => go('/more/foods')} />
+        <ListRow icon={<IconPhone size={24} />} title="Gerätetest" onClick={() => go('/more/device-check')} />
+        <ListRow icon={<IconInfo size={24} />} title="Info" onClick={() => go('/more/about')} />
+        {import.meta.env.VITE_DEMO === '1' && <ListRow icon={<IconUser size={24} />} title="Onboarding ansehen" onClick={() => go('/welcome')} />}
       </Group>
     </Screen>
   )

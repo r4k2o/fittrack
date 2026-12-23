@@ -16,7 +16,7 @@ const TIPS = ['Morgens vor dem Frühstück', 'Gleicher Ort, gleiches Licht', 'iP
 function Thumb({ photo, onOpen }: { photo: Photo; onOpen: () => void }) {
   const url = useObjectUrl(photo.thumbnail)
   return (
-    <button type="button" onClick={onOpen} className="press relative block aspect-[3/4] w-full overflow-hidden rounded-[14px] bg-fill" aria-label={`${POSE_LABEL[photo.pose]}, ${formatDayShort(localDay(new Date(photo.takenAt)))}`}>
+    <button type="button" onClick={onOpen} className="press relative block aspect-[3/4] w-full overflow-hidden rounded-2xl bg-fill" aria-label={`${POSE_LABEL[photo.pose]}, ${formatDayShort(localDay(new Date(photo.takenAt)))}`}>
       {url && <img src={url} alt="" className="size-full object-cover" />}
       {photo.starred && (
         <span className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full bg-black/45 text-amber-300">
@@ -47,7 +47,7 @@ export default function PhotosTab() {
       </div>
 
       <div className="card mt-3 p-3">
-        <div className="grid grid-cols-[4.5rem_1fr_1fr_1fr] gap-2 px-1 pb-2 text-center text-[13px] font-semibold text-ink-3">
+        <div className="grid grid-cols-[4.5rem_1fr_1fr_1fr] gap-2 px-1 pb-2 text-center text-footnote font-semibold text-ink-2">
           <span className="text-left">Woche</span>
           {POSES.map((p) => (
             <span key={p}>{POSE_LABEL[p]}</span>
@@ -58,8 +58,8 @@ export default function PhotosTab() {
             const any = POSES.map((p) => cell(w, p)).find(Boolean)
             return (
               <div key={w} className="grid grid-cols-[4.5rem_1fr_1fr_1fr] items-center gap-2">
-                <div className="text-[13px] leading-tight">
-                  <p className="font-bold">{w === thisWeek ? 'Diese Woche' : w.replace(/^\d{4}-W/, 'KW ')}</p>
+                <div className="text-footnote leading-tight">
+                  <p className="font-semibold">{w === thisWeek ? 'Diese Woche' : w.replace(/^\d{4}-W/, 'KW ')}</p>
                   {any?.weightKg != null && <p className="tabular-nums text-ink-2">{fmt1(any.weightKg)} kg</p>}
                 </div>
                 {POSES.map((p) => {
@@ -72,12 +72,12 @@ export default function PhotosTab() {
                       type="button"
                       aria-label={`Foto ${POSE_LABEL[p]} machen`}
                       onClick={() => navigate(`/progress/photos/new?pose=${p}`)}
-                      className="press flex aspect-[3/4] items-center justify-center rounded-[14px] border-2 border-dashed border-line text-ink-3"
+                      className="press flex aspect-[3/4] items-center justify-center rounded-2xl border-2 border-dashed border-line text-ink-3"
                     >
                       <IconPlus size={22} />
                     </button>
                   ) : (
-                    <span key={p} className="aspect-[3/4] rounded-[14px] bg-fill" />
+                    <span key={p} className="aspect-[3/4] rounded-2xl bg-fill" />
                   )
                 })}
               </div>
@@ -85,7 +85,7 @@ export default function PhotosTab() {
           })}
         </div>
       </div>
-      <div className="mt-4 px-1 text-[15px] text-ink-2">
+      <div className="mt-4 px-1 text-subhead text-ink-2">
         <p className="font-semibold text-ink">Tipps</p>
         <ul className="mt-1 list-disc space-y-0.5 pl-5 marker:text-ink-3">
           {TIPS.map((t) => (
@@ -94,7 +94,7 @@ export default function PhotosTab() {
         </ul>
       </div>
 
-      <p className="mt-6 flex items-start gap-1.5 px-1 text-[13px] leading-snug text-ink-3">
+      <p className="mt-6 flex items-start gap-1.5 px-1 text-footnote leading-snug text-ink-2">
         <IconLock size={13} className="mt-0.5 shrink-0" />
         Fotos bleiben auf diesem iPhone. Ins Backup kommen sie nur mit „Fotos einschließen“.
       </p>

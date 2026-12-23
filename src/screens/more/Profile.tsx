@@ -7,7 +7,7 @@ import { ACTIVITY_LEVELS, calculateTargets, GOALS, type TargetInputs } from '../
 import { validateAbout, type AboutDraft } from '../../lib/validate'
 import { latestMetric } from '../../store/metrics'
 import { buildInputs, getActiveGoal, getProfile, saveProfileAndTargets, targetFor } from '../../store/profile'
-import { Button, Field, Notice, NumberInput, Screen, SectionTitle, Segmented, TextInput } from '../../ui/kit'
+import { Button, CheckMark, Field, Notice, NumberInput, Screen, SectionTitle, Segmented, TextInput } from '../../ui/kit'
 import { useToast } from '../../ui/toast'
 
 type Overrides = Pick<TargetInputs, 'goalAdjustPct' | 'proteinPerKg' | 'fatPerKg' | 'kcalOverride' | 'useLeanMass'>
@@ -56,7 +56,7 @@ export default function Profile() {
 
   return (
     <Screen back title="Profil und Ziel">
-      <div className="space-y-4 pt-2">
+      <div className="space-y-4">
         <Field group label="Geschlecht" error={check.errors.sex}>
           <Segmented
             value={about.sex ?? ('' as Sex)}
@@ -84,21 +84,22 @@ export default function Profile() {
 
         <SectionTitle>Ziel</SectionTitle>
         <Segmented value={goal} options={(Object.keys(GOALS) as GoalType[]).map((g) => ({ value: g, label: GOALS[g].label }))} onChange={setGoal} />
-        <p className="px-1 text-[15px] text-ink-2">{GOALS[goal].blurb}</p>
+        <p className="px-1 text-subhead text-ink-2">{GOALS[goal].blurb}</p>
 
         <SectionTitle>Aktivität inklusive Training</SectionTitle>
         <div className="card overflow-hidden">
           {ACTIVITY_LEVELS.map((l) => (
             <label key={l.factor} className="flex min-h-14 cursor-pointer items-center gap-3 border-t border-line px-4 py-2 first:border-t-0">
-              <input type="radio" name="activity" className="size-5 accent-[var(--brand)]" checked={Math.abs(activity - l.factor) < 0.001} onChange={() => setActivity(l.factor)} />
+              <input type="radio" name="activity" className="peer sr-only" checked={Math.abs(activity - l.factor) < 0.001} onChange={() => setActivity(l.factor)} />
+              <CheckMark on={Math.abs(activity - l.factor) < 0.001} />
               <span>
-                <span className="block font-semibold">{l.label}</span>
-                <span className="block text-[15px] text-ink-2">{l.detail}</span>
+                <span className="block text-headline">{l.label}</span>
+                <span className="block text-subhead text-ink-2">{l.detail}</span>
               </span>
             </label>
           ))}
         </div>
-        {!ACTIVITY_LEVELS.some((l) => Math.abs(activity - l.factor) < 0.001) && <p className="px-1 text-[15px] text-ink-2">Dein Faktor {String(activity).replace('.', ',')} wurde mit dem Regler unter Ziele gesetzt.</p>}
+        {!ACTIVITY_LEVELS.some((l) => Math.abs(activity - l.factor) < 0.001) && <p className="px-1 text-subhead text-ink-2">Dein Faktor {String(activity).replace('.', ',')} wurde mit dem Regler unter Ziele gesetzt.</p>}
 
         {preview && (
           <Notice>

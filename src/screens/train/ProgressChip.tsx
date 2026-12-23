@@ -11,8 +11,8 @@ export function ProgressChip({ target, seconds, assisted, className }: { target:
   const kg = `${fmt2(Math.abs(target.deltaKg))} kg`
   const text = lighter ? `${kg} leichter` : target.step === 'reps' ? (seconds ? '+5 s' : '+1 Wdh.') : assisted ? `${kg} weniger Hilfe` : `+${kg}`
   return (
-    <span className={cx('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-bold', lighter ? 'bg-fill text-ink-2' : 'bg-brand-soft text-brand-ink', className)}>
-      <Icon size={13} strokeWidth={2.6} /> {text}
+    <span className={cx('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-footnote font-semibold', lighter ? 'bg-fill text-ink-2' : 'bg-brand-soft text-brand-ink', className)}>
+      <Icon size={13} /> {text}
     </span>
   )
 }

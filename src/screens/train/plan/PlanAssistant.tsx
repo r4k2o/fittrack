@@ -130,11 +130,11 @@ export function PlanAssistant({
           <Button block variant="secondary" onClick={() => void explain()} disabled={busy != null}>
             {busy === 'explain' ? <Spinner /> : <IconSparkle size={18} />} Plan erklären
           </Button>
-          {explanation && <p className="mt-3 whitespace-pre-wrap rounded-[18px] bg-fill p-3 text-[15px] leading-relaxed">{explanation}</p>}
+          {explanation && <p className="mt-3 whitespace-pre-wrap rounded-2xl bg-fill p-3 text-subhead leading-relaxed">{explanation}</p>}
         </section>
         {answers && (
           <section>
-            <p className="mb-1.5 px-1 text-[15px] font-semibold text-ink-2">Anpassen</p>
+            <p className="mb-1.5 px-1 text-subhead font-semibold text-ink-2">Anpassen</p>
             <TextInput placeholder="z. B. eine Woche Urlaub, nur Hotel-Gym" value={request} onChange={(e) => setRequest(e.target.value)} />
             <Button block className="mt-2" onClick={() => void adapt()} disabled={busy != null || !request.trim()}>
               {busy === 'adapt' ? <Spinner /> : 'Änderung vorschlagen'}
@@ -143,15 +143,15 @@ export function PlanAssistant({
         )}
         {error && <Notice tone="danger">{error}</Notice>}
         {proposal && (
-          <section className="rounded-[20px] bg-fill p-3">
-            <p className="text-[15px] font-semibold">{proposal.plan.name}</p>
-            <p className="mt-0.5 text-[15px] text-ink-2">Geändert: {proposal.changes.join('; ')}.</p>
-            {proposal.note && <p className="mt-1 text-[15px] text-ink-2">{proposal.note}</p>}
+          <section className="rounded-2xl bg-fill p-3">
+            <p className="text-subhead font-semibold">{proposal.plan.name}</p>
+            <p className="mt-0.5 text-subhead text-ink-2">Geändert: {proposal.changes.join('; ')}.</p>
+            {proposal.note && <p className="mt-1 text-subhead text-ink-2">{proposal.note}</p>}
             <div className="mt-3">
               <VolumeBars volume={proposal.plan.volume} targets={proposal.plan.targets} />
             </div>
             {proposal.plan.notes.slice(0, 4).map((n) => (
-              <p key={n.text} className="mt-2 text-[15px] text-ink-2">
+              <p key={n.text} className="mt-2 text-subhead text-ink-2">
                 {n.text}
               </p>
             ))}

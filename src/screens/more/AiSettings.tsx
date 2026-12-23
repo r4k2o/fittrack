@@ -38,7 +38,6 @@ export default function AiSettings() {
   return (
     <Screen back="/more" title="KI-Funktionen">
       <Segmented
-        className="mt-2"
         value={provider}
         options={(Object.keys(PROVIDERS) as AiProvider[]).map((k) => ({ value: k, label: PROVIDERS[k].label }))}
         onChange={(v) => {
@@ -49,14 +48,14 @@ export default function AiSettings() {
         }}
       />
 
-      <Card className="mt-4 !p-5">
-        <div className="space-y-3 text-[17px] leading-snug">
+      <Card className="mt-4">
+        <div className="space-y-3 text-base leading-snug">
           <p className="flex gap-3">
-            <IconZap size={21} className="mt-px shrink-0 text-ink-2" />
+            <IconZap size={20} className="mt-px shrink-0 text-ink-2" />
             {p.allowance}
           </p>
           <p className="flex gap-3">
-            <IconKey size={21} className="mt-px shrink-0 text-ink-2" />
+            <IconKey size={20} className="mt-px shrink-0 text-ink-2" />
             {p.keyHow}
           </p>
         </div>
@@ -64,7 +63,7 @@ export default function AiSettings() {
           href={p.keyUrl}
           target="_blank"
           rel="noreferrer"
-          className="press mt-4 flex min-h-12 items-center justify-center gap-2 rounded-full bg-fill text-[17px] font-semibold"
+          className="press mt-4 flex min-h-12 items-center justify-center gap-2 rounded-full bg-fill text-headline"
         >
           Schlüssel holen <IconArrowRight size={18} />
         </a>
@@ -84,15 +83,15 @@ export default function AiSettings() {
       </div>
 
       {savedKey && (
-        <Card className="mt-5 !p-5">
+        <Card className="mt-5">
           <div className="flex items-baseline justify-between">
-            <p className="text-[17px] font-semibold">Heute</p>
-            <p className="text-[15px] tabular-nums text-ink-2">
+            <p className="text-headline">Heute</p>
+            <p className="text-subhead tabular-nums text-ink-2">
               <b className="text-ink">{used ?? 0}</b> von {max} Anfragen
             </p>
           </div>
           <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-fill">
-            <div className="h-full rounded-full bg-brand" style={{ width: `${Math.min(100, ((used ?? 0) / max) * 100)}%` }} />
+            <div className="h-full rounded-full bg-ink" style={{ width: `${Math.min(100, ((used ?? 0) / max) * 100)}%` }} />
           </div>
           <Button block variant="secondary" className="mt-4" disabled={test?.busy} onClick={() => void run()}>
             {test?.busy ? <Spinner /> : 'Verbindung testen'}
@@ -117,7 +116,7 @@ export default function AiSettings() {
         </Card>
       )}
 
-      <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="press mx-auto mt-4 flex min-h-11 items-center gap-1.5 px-4 text-[15px] font-semibold text-ink-2">
+      <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="press mx-auto mt-4 flex min-h-11 items-center gap-1.5 px-4 text-subhead font-semibold text-ink-2">
         Modell und Tageslimit
         <IconChevronDown size={16} className={cx('transition-transform duration-300', more && 'rotate-180')} />
       </button>

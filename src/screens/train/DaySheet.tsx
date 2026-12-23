@@ -40,7 +40,7 @@ export function DaySheet({ day, date, today, onClose }: { day: PlanDayFull | nul
               onClose()
               void start(day, data?.home)
             }}
-            className="btn-on-color press flex min-h-14 w-full items-center justify-center rounded-full shadow-[0_12px_26px_-12px_rgba(0,0,0,0.45)] disabled:opacity-60"
+            className="btn-on-color press flex min-h-14 w-full items-center justify-center rounded-full disabled:opacity-60"
           >
             <IconPlay size={28} />
           </button>
@@ -49,7 +49,7 @@ export function DaySheet({ day, date, today, onClose }: { day: PlanDayFull | nul
     >
       {data && (
         <div className="pb-1">
-          <p className="text-[15px] text-white/85">
+          <p className="text-subhead text-white/85">
             {data.preview.minutes} Min · {count(data.preview.rows.length, 'Übung', 'Übungen')}
             {data.home ? ' · Zuhause' : ''}
           </p>
@@ -57,17 +57,17 @@ export function DaySheet({ day, date, today, onClose }: { day: PlanDayFull | nul
             {data.preview.rows.map((r) => (
               <li key={r.id} className="flex items-center gap-3 py-2.5">
                 <ExerciseIcon ex={r.exercise} size={60} onColor />
-                <span className="min-w-0 flex-1 text-[17px] font-semibold leading-snug">{r.name}</span>
+                <span className="min-w-0 flex-1 text-headline leading-snug">{r.name}</span>
                 <span className="shrink-0 text-right tabular-nums">
-                  <span className="block text-[17px] font-semibold">
+                  <span className="block text-headline">
                     {r.sets} × {repsText(r)}
                   </span>
-                  {data.weights.has(r.id) && <span className="block text-[15px] text-white/85">{fmt2(data.weights.get(r.id) ?? 0)} kg</span>}
+                  {data.weights.has(r.id) && <span className="block text-subhead text-white/85">{fmt2(data.weights.get(r.id) ?? 0)} kg</span>}
                 </span>
               </li>
             ))}
           </ul>
-          {data.preview.dropped.length > 0 && <p className="mt-2 text-[15px] text-white/75">Zuhause ohne Ersatz: {data.preview.dropped.join(', ')}</p>}
+          {data.preview.dropped.length > 0 && <p className="mt-2 text-subhead text-white/85">Zuhause ohne Ersatz: {data.preview.dropped.join(', ')}</p>}
         </div>
       )}
     </Sheet>

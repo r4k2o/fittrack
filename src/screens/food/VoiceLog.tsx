@@ -12,14 +12,15 @@ import { useToday } from '../../hooks'
 import type { MatchedItem } from '../../lib/ai'
 import { relativeDay } from '../../lib/dates'
 import { count, fmtInt } from '../../lib/format'
-import { deleteEntries, logFood, MEAL_LABEL, MEALS, mealForNow } from '../../store/diary'
+import { deleteEntries, logFood, mealForNow } from '../../store/diary'
 import { readSpoken } from '../../store/spoken'
 import { IconMic, IconTrash } from '../../ui/icons'
-import { Button, cx, IconButton, Notice, NumberInput, Screen, Segmented, Spinner, StickyFooter } from '../../ui/kit'
+import { Button, cx, IconButton, Notice, NumberInput, Screen, Spinner, StickyFooter } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { speechApi, type Recognition } from '../../ui/speech'
 import { useToast } from '../../ui/toast'
 import { FoodSearchSheet } from './FoodSearchSheet'
+import { MealChoice } from './MealChoice'
 
 interface Row {
   key: number
@@ -45,7 +46,7 @@ function MicButton({ phase, onClick, disabled, small }: { phase: Phase; onClick:
         className={cx('siri siri-glow press relative flex items-center justify-center rounded-full text-white transition-all duration-500', disabled && phase !== 'busy' && 'opacity-50', small ? 'size-20' : 'size-36', listening && 'siri-fast scale-105')}
       >
         <span className="relative">
-          {phase === 'busy' ? <Spinner className="size-10 text-white" /> : listening ? <span className="block size-10 rounded-[12px] bg-white" /> : <IconMic size={small ? 32 : 58} strokeWidth={2.1} />}
+          {phase === 'busy' ? <Spinner className="size-10 text-white" /> : listening ? <span className="block size-10 rounded-xl bg-white" /> : <IconMic size={small ? 32 : 58} />}
         </span>
       </button>
     </div>
@@ -163,7 +164,7 @@ export default function VoiceLog() {
   return (
     <Screen back title="Sprechen" subtitle={date !== today ? relativeDay(date, today) : undefined} large={false} bottomPad={false} className="pb-44">
       {cfg === null && (
-        <Notice tone="warn" className="mt-2">
+        <Notice tone="warn" >
           Zum Erkennen braucht die App einen KI-Zugang.{' '}
           <button type="button" className="font-semibold underline" onClick={() => navigate('/more/ai')}>
             KI einrichten
@@ -177,7 +178,7 @@ export default function VoiceLog() {
           <Levels />
         </div>
         {text && Api && (
-          <p className={cx('mt-4 max-w-sm px-4 text-center font-semibold leading-snug', found ? 'text-[17px] text-ink-2' : 'text-[22px]')} aria-live="polite">
+          <p className={cx('mt-4 max-w-sm px-4 text-center font-semibold leading-snug', found ? 'text-base text-ink-2' : 'text-title2')} aria-live="polite">
             „{text}“
           </p>
         )}
@@ -189,7 +190,7 @@ export default function VoiceLog() {
             onChange={(e) => changeText(e.target.value)}
             rows={2}
             placeholder="Mit dem Mikrofon der Tastatur diktieren"
-            className="card mt-6 w-full resize-none p-4 text-[17px] leading-snug outline-none placeholder:text-ink-3"
+            className="card mt-6 w-full resize-none p-4 text-base leading-snug outline-none placeholder:text-ink-3"
           />
         )}
       </section>
@@ -203,15 +204,15 @@ export default function VoiceLog() {
       {rows && rows.length > 0 && (
         <>
           <div className="mt-3 flex items-baseline justify-between px-1">
-            <h2 className="text-[18px] font-semibold">Erkannt</h2>
-            <span className="text-[15px] font-semibold tabular-nums text-ink-2">{fmtInt(kcal)} kcal</span>
+            <h2 className="text-title3">Erkannt</h2>
+            <span className="text-subhead font-semibold tabular-nums text-ink-2">{fmtInt(kcal)} kcal</span>
           </div>
           <div className="card mt-2 divide-y divide-line overflow-hidden !p-0">
             {rows.map((r, i) => (
               <div key={r.key} style={{ '--i': i } as CSSProperties} className={cx('animate-rise flex items-center gap-3 px-4 py-3', !r.food && 'bg-warn-soft')}>
                 <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setPick(r.key)}>
-                  <span className={cx('block truncate text-[17px] font-medium', !r.food && 'text-warn-ink')}>{r.food?.name ?? r.name}</span>
-                  <span className="block truncate text-[15px] text-ink-2">
+                  <span className={cx('block truncate text-base', !r.food && 'text-warn-ink')}>{r.food?.name ?? r.name}</span>
+                  <span className="block truncate text-subhead text-ink-2">
                     {r.food ? [r.food.brand, `${fmtInt((r.food.per100.kcal * r.grams) / 100)} kcal`].filter(Boolean).join(' · ') : 'Nicht gefunden – tippen zum Suchen'}
                   </span>
                 </button>
@@ -222,7 +223,7 @@ export default function VoiceLog() {
                   ariaLabel={`${r.name} Gramm`}
                   onChange={(g) => setRows((cur) => (cur ?? []).map((x) => (x.key === r.key ? { ...x, grams: g ?? 0 } : x)))}
                 />
-                <IconButton label={`${r.name} entfernen`} className="size-10 text-ink-3" onClick={() => setRows((cur) => (cur ?? []).filter((x) => x.key !== r.key))}>
+                <IconButton label={`${r.name} entfernen`} className="-mr-2 text-ink-2" onClick={() => setRows((cur) => (cur ?? []).filter((x) => x.key !== r.key))}>
                   <IconTrash size={18} />
                 </IconButton>
               </div>
@@ -234,7 +235,7 @@ export default function VoiceLog() {
       {rows && rows.length > 0 && (
         <StickyFooter>
           <div className="flex w-full flex-col gap-2">
-            <Segmented size="sm" value={meal} onChange={setMeal} options={MEALS.map((m) => ({ value: m, label: MEAL_LABEL[m] }))} />
+            <MealChoice value={meal} onChange={setMeal} />
             <Button block size="lg" disabled={!ready.length || !!unmatched} onClick={() => void log()}>
               {unmatched ? `${count(unmatched, 'Eintrag', 'Einträge')} ohne Lebensmittel` : `Eintragen · ${fmtInt(kcal)} kcal`}
             </Button>

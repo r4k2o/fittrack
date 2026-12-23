@@ -14,8 +14,10 @@ import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
 import { AdaptiveCard } from '../shared/AdaptiveCard'
 import { NutritionCard } from '../shared/NutritionCard'
-import { WeekStrip } from '../shared/WeekStrip'
+import { WeekStrip, type DayMark } from '../shared/WeekStrip'
 import { PortionSheet } from './PortionSheet'
+
+const NO_MARKS = new Map<string, DayMark>()
 
 /** "heute", "morgen" or a short date, for use inside a sentence. */
 function dayInSentence(day: string, today: string): string {
@@ -39,8 +41,8 @@ export default function Diary() {
   const entries = useLiveQuery(() => db.diaryEntries.where('date').equals(date).toArray(), [date])
   const week = weekStart(date)
   const logged = useLiveQuery(async () => {
-    const days = new Set<string>()
-    await db.diaryEntries.where('date').between(addDays(week, -7), addDays(week, 14), true, true).each((e) => days.add(e.date))
+    const days = new Map<string, DayMark>()
+    await db.diaryEntries.where('date').between(addDays(week, -7), addDays(week, 14), true, true).each((e) => days.set(e.date, 'logged'))
     return days
   }, [week])
   const [editing, setEditing] = useState<{ entry: DiaryEntry; food: Food } | null>(null)
@@ -96,18 +98,18 @@ export default function Diary() {
 
   return (
     <Screen
-      eyebrow={date === today ? formatDayLong(date) : relativeDay(date, today)}
       title="Essen"
+      subtitle={date === today ? formatDayLong(date) : relativeDay(date, today)}
       actions={
         <>
           {date !== today && <TodayButton onClick={() => setDate(today)} />}
-          <IconButton label="Tag wählen" variant="glass" onClick={() => setPickDay(true)}>
+          <IconButton label="Tag wählen" variant="fill" onClick={() => setPickDay(true)}>
             <IconCalendar size={20} />
           </IconButton>
         </>
       }
     >
-      <WeekStrip selected={date} today={today} onSelect={setDate} onWeek={(monday) => setDate(monday)} marked={logged} />
+      <WeekStrip selected={date} today={today} onSelect={setDate} onWeek={(monday) => setDate(monday)} marks={logged ?? NO_MARKS} />
 
       <NutritionCard date={date} className="mt-4" />
 
@@ -119,15 +121,15 @@ export default function Diary() {
             <div className="flex min-h-11 items-center gap-1 pl-1">
               <h2 className="min-w-0 flex-1 text-title3">
                 {MEAL_LABEL[meal]}
-                {rows.length > 0 && <span className="ml-2 text-[17px] font-normal tabular-nums text-ink-2">{fmtInt(kcal)} kcal</span>}
+                {rows.length > 0 && <span className="ml-2 text-base font-normal tabular-nums text-ink-2">{fmtInt(kcal)} kcal</span>}
               </h2>
               {rows.length > 0 && (
-                <IconButton label={`${MEAL_LABEL[meal]}: Optionen`} className="size-10 text-ink-2" onClick={() => setMealMenu(meal)}>
+                <IconButton label={`${MEAL_LABEL[meal]}: Optionen`} className="text-ink-2" onClick={() => setMealMenu(meal)}>
                   <IconDots size={20} />
                 </IconButton>
               )}
-              <IconButton label={`${MEAL_LABEL[meal]}: hinzufügen`} variant="fill" className="size-10" onClick={() => addTo(meal)}>
-                <IconPlus size={19} strokeWidth={2.4} />
+              <IconButton label={`${MEAL_LABEL[meal]}: hinzufügen`} variant="fill" onClick={() => addTo(meal)}>
+                <IconPlus size={20} />
               </IconButton>
             </div>
             {rows.length > 0 && (
@@ -137,16 +139,16 @@ export default function Diary() {
                     key={e.id}
                     onTap={() => void openEntry(e)}
                     actions={[
-                      { label: dayInSentence(nextDay, today) === 'morgen' ? 'Morgen' : 'Heute', icon: <IconCopy size={18} />, tone: 'brand', onClick: () => void copy([e], nextDay, e.name) },
+                      { label: dayInSentence(nextDay, today) === 'morgen' ? 'Morgen' : 'Heute', icon: <IconCopy size={18} />, tone: 'neutral', onClick: () => void copy([e], nextDay, e.name) },
                       { label: 'Löschen', icon: <IconTrash size={18} />, tone: 'danger', onClick: () => void remove([e.id], e.name) },
                     ]}
                   >
                     <div className="flex min-h-[60px] cursor-pointer items-center gap-3 px-4 py-2.5">
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[17px]">{e.name}</p>
-                        <p className="truncate text-[15px] text-ink-2">{[e.brand, entryAmount(e)].filter(Boolean).join(' · ')}</p>
+                        <p className="truncate text-base">{e.name}</p>
+                        <p className="truncate text-subhead text-ink-2">{[e.brand, entryAmount(e)].filter(Boolean).join(' · ')}</p>
                       </div>
-                      <p className="shrink-0 text-[17px] tabular-nums text-ink-2">{fmtInt(e.macros.kcal)} kcal</p>
+                      <p className="shrink-0 text-base tabular-nums text-ink-2">{fmtInt(e.macros.kcal)} kcal</p>
                     </div>
                   </SwipeRow>
                 ))}
@@ -173,11 +175,10 @@ export default function Diary() {
       <Sheet open={!!mealMenu} onClose={() => setMealMenu(null)} title={mealMenu ? MEAL_LABEL[mealMenu] : ''}>
         {mealMenu && (
           <div className="space-y-4">
-            <Group className="!shadow-none">
+            <Group>
               {date !== today && (
                 <ListRow
-                  icon={<IconCopy size={18} />}
-                  iconTone="body"
+                  icon={<IconCopy size={20} />}
                   title="Auf heute kopieren"
                   onClick={() => {
                     void copy(byMeal(mealMenu), today, MEAL_LABEL[mealMenu])
@@ -187,8 +188,7 @@ export default function Diary() {
               )}
               {addDays(date, 1) !== today && (
                 <ListRow
-                  icon={<IconCopy size={18} />}
-                  iconTone="body"
+                  icon={<IconCopy size={20} />}
                   title={`Auf ${dayInSentence(addDays(date, 1), today)} kopieren`}
                   onClick={() => {
                     void copy(byMeal(mealMenu), addDays(date, 1), MEAL_LABEL[mealMenu])
@@ -197,8 +197,7 @@ export default function Diary() {
                 />
               )}
               <ListRow
-                icon={<IconCalendar size={18} />}
-                iconTone="body"
+                icon={<IconCalendar size={20} />}
                 title="Auf anderen Tag kopieren"
                 onClick={() => {
                   setCopyMeal(mealMenu)
@@ -206,8 +205,7 @@ export default function Diary() {
                 }}
               />
               <ListRow
-                icon={<IconStar size={18} />}
-                iconTone="amber"
+                icon={<IconStar size={20} />}
                 title="Als Mahlzeit speichern"
                 subtitle="Später mit einem Tippen eintragen"
                 onClick={() => {
@@ -216,8 +214,7 @@ export default function Diary() {
                 }}
               />
               <ListRow
-                icon={<IconTrash size={18} />}
-                iconTone="danger"
+                icon={<IconTrash size={20} />}
                 title="Mahlzeit löschen"
                 destructive
                 onClick={() => {
@@ -246,7 +243,7 @@ export default function Diary() {
         {saving && (
           <div className="space-y-3 pb-1">
             <TextInput autoFocus placeholder="z. B. Frühstück wie immer" value={saving.name} onChange={(e) => setSaving({ ...saving, name: e.target.value })} />
-            <p className="px-1 text-[15px] text-ink-2">{byMeal(saving.meal).map((e) => e.name).join(', ')}</p>
+            <p className="px-1 text-subhead text-ink-2">{byMeal(saving.meal).map((e) => e.name).join(', ')}</p>
           </div>
         )}
       </Sheet>

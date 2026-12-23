@@ -16,8 +16,8 @@ import { ageOn, localDay } from '../../lib/dates'
 import { ACTIVITY_LEVELS, GOALS, type TargetInputs } from '../../lib/nutrition'
 import { validateAbout, type AboutDraft } from '../../lib/validate'
 import { buildInputs, completeOnboarding, saveProfileAndTargets, type AboutYou } from '../../store/profile'
-import { IconCamera, IconCheck, IconChevronDown, IconChevronLeft, IconFood, IconPhone, IconPlus, IconRepeat, IconScale, IconShare, IconShield, IconTrain, IconTrendDown, IconTrendFlat, IconTrendUp } from '../../ui/icons'
-import { Button, cx, Dots, Field, Group, IconButton, IconTile, ListRow, Notice, NumberInput, Segmented, Spinner, TextInput } from '../../ui/kit'
+import { IconCamera, IconChevronDown, IconChevronLeft, IconFood, IconPhone, IconPlus, IconRepeat, IconScale, IconShare, IconShield, IconTrain, IconTrendDown, IconTrendFlat, IconTrendUp } from '../../ui/icons'
+import { Button, CheckMark, cx, Dots, Field, Group, IconButton, IconTile, ListRow, Notice, NumberInput, Segmented, Spinner, TextInput } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { TargetsEditor } from '../shared/TargetsEditor'
 
@@ -45,33 +45,33 @@ function InstallCard() {
   ]
   return (
     <div className="relative flex min-h-dvh flex-col justify-center px-5 pb-10 pt-[env(safe-area-inset-top)]">
-      <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" className="mx-auto size-20 rounded-[22px] shadow-float" />
+      <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" className="mx-auto size-20 rounded-2xl shadow-float" />
       <h1 className="mt-6 text-center text-title">Balance installieren</h1>
-      <p className="mt-2 text-center text-[16px] text-ink-2">Sie läuft vom Home-Bildschirm wie jede andere App.</p>
+      <p className="mt-2 text-center text-base text-ink-2">Sie läuft vom Home-Bildschirm wie jede andere App.</p>
       <div className="card mx-auto mt-8 w-full max-w-sm space-y-4 p-5">
         {steps.map((s, i) => (
           <div key={i} className="flex items-start gap-3">
-            <IconTile tone="brand" size={34}>
+            <IconTile tone="brand">
               {s.icon}
             </IconTile>
-            <p className="pt-1.5 text-[15px] leading-snug">{s.text}</p>
+            <p className="pt-2.5 text-subhead leading-snug">{s.text}</p>
           </div>
         ))}
       </div>
-      <p className="mx-auto mt-5 max-w-sm text-center text-[15px] text-ink-2">Deine Daten liegen in der installierten App, die ihren eigenen Speicher hat, getrennt von Safari.</p>
+      <p className="mx-auto mt-5 max-w-sm text-center text-subhead text-ink-2">Deine Daten liegen in der installierten App, die ihren eigenen Speicher hat, getrennt von Safari.</p>
     </div>
   )
 }
 
 const FEATURES = [
   { icon: <IconFood size={18} />, tone: 'food' as const, title: 'Essen und Kalorien festhalten' },
-  { icon: <IconTrain size={18} />, tone: 'brand' as const, title: 'Training planen und Sätze loggen' },
-  { icon: <IconScale size={18} />, tone: 'protein' as const, title: 'Gewicht und Fortschritt verfolgen' },
+  { icon: <IconTrain size={18} />, tone: 'train' as const, title: 'Training planen und Sätze loggen' },
+  { icon: <IconScale size={18} />, tone: 'body' as const, title: 'Gewicht und Fortschritt verfolgen' },
 ]
 
-const GOAL_ICON: Record<GoalType, { icon: typeof IconTrendUp; tone: 'brand' | 'protein' | 'food' }> = {
-  bulk: { icon: IconTrendUp, tone: 'brand' },
-  maintain: { icon: IconTrendFlat, tone: 'protein' },
+const GOAL_ICON: Record<GoalType, { icon: typeof IconTrendUp; tone: 'train' | 'body' | 'food' }> = {
+  bulk: { icon: IconTrendUp, tone: 'train' },
+  maintain: { icon: IconTrendFlat, tone: 'body' },
   cut: { icon: IconTrendDown, tone: 'food' },
 }
 
@@ -79,7 +79,7 @@ function Intensity({ level }: { level: number }) {
   return (
     <span className="flex h-5 items-end gap-[3px]" aria-hidden>
       {[1, 2, 3, 4, 5].map((i) => (
-        <span key={i} className={cx('w-1.5 rounded-full', i <= level ? 'bg-brand' : 'bg-fill-strong')} style={{ height: 4 + i * 3 }} />
+        <span key={i} className={cx('w-1.5 rounded-full', i <= level ? 'bg-ink' : 'bg-fill-strong')} style={{ height: 4 + i * 3 }} />
       ))}
     </span>
   )
@@ -225,41 +225,33 @@ export default function Onboarding() {
 
       {step === 0 && (
         <section className="pt-4">
-          <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" className="animate-pop mx-auto size-[72px] rounded-[20px] shadow-float" />
-          <h1 style={{ fontFamily: "'Unbounded', var(--font-sans)" }} className="mt-6 text-center text-[38px] font-semibold uppercase leading-none tracking-[0.06em]">Balance</h1>
-          <p className="mt-3 text-center text-[19px] leading-snug text-ink-2">Consistency is not based on your willpower, it is based on your system. This app gives you exactly that system.</p>
+          <img src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" className="animate-pop mx-auto size-[72px] rounded-2xl shadow-float" />
+          <h1 style={{ fontFamily: "'Unbounded', var(--font-sans)" }} className="mt-6 text-center text-title uppercase leading-none">Balance</h1>
+          <p className="mt-3 text-center text-title3 leading-snug text-ink-2">Consistency is not based on your willpower, it is based on your system. This app gives you exactly that system.</p>
 
           <div className="mx-auto mt-8 w-fit space-y-3.5">
             {FEATURES.map((f, i) => (
               <div key={f.title} className="animate-rise flex items-center gap-3.5" style={{ '--i': i + 1 } as CSSProperties}>
-                <IconTile tone={f.tone} size={38}>
+                <IconTile tone={f.tone}>
                   {f.icon}
                 </IconTile>
-                <p className="text-[16px] font-semibold">{f.title}</p>
+                <p className="text-headline">{f.title}</p>
               </div>
             ))}
           </div>
 
           <div className="card mt-8 p-4">
             <button type="button" className="flex w-full items-center justify-between text-left" onClick={() => setNoticeOpen(!noticeOpen)} aria-expanded={noticeOpen}>
-              <span className="text-[15px] font-semibold">Gesundheitshinweis</span>
+              <span className="text-subhead font-semibold">Gesundheitshinweis</span>
               <IconChevronDown size={18} className={cx('text-ink-2 transition-transform duration-300', noticeOpen && 'rotate-180')} />
             </button>
-            <p className={cx('mt-2 text-[15px] leading-relaxed text-ink-2', !noticeOpen && 'line-clamp-3')}>{DISCLAIMER}</p>
+            <p className={cx('mt-2 text-subhead leading-relaxed text-ink-2', !noticeOpen && 'line-clamp-3')}>{DISCLAIMER}</p>
           </div>
 
           <label className="card press mt-3 flex min-h-[60px] cursor-pointer items-center gap-3 px-4">
             <input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} className="peer sr-only" />
-            <span
-              aria-hidden
-              className={cx(
-                'flex size-7 shrink-0 items-center justify-center rounded-full border-2 transition-colors peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-brand',
-                adult ? 'border-transparent btn-accent' : 'border-fill-strong',
-              )}
-            >
-              {adult && <IconCheck size={16} strokeWidth={3.2} />}
-            </span>
-            <span className="text-[15px] font-medium">Ich bin mindestens 18 und habe den Hinweis gelesen</span>
+            <CheckMark on={adult} />
+            <span className="text-subhead">Ich bin mindestens 18 und habe den Hinweis gelesen</span>
           </label>
         </section>
       )}
@@ -268,7 +260,7 @@ export default function Onboarding() {
         <section className="space-y-5 pt-2">
           <div>
             <h1 className="text-title">Über dich</h1>
-            <p className="mt-1.5 text-[16px] text-ink-2">Daraus berechnet die App deinen Kalorienbedarf.</p>
+            <p className="mt-1.5 text-base text-ink-2">Daraus berechnet die App deinen Kalorienbedarf.</p>
           </div>
           <div className="card space-y-5 p-4">
             <Field group label="Geschlecht" error={showErrors && check.errors.sex}>
@@ -306,7 +298,7 @@ export default function Onboarding() {
         <section className="space-y-6 pt-2">
           <div>
             <h1 className="text-title">Dein Ziel</h1>
-            <p className="mt-1.5 text-[16px] text-ink-2">Jederzeit unter Account änderbar.</p>
+            <p className="mt-1.5 text-base text-ink-2">Jederzeit unter Account änderbar.</p>
           </div>
           <div className="space-y-2.5" role="radiogroup" aria-label="Ziel">
             {(Object.keys(GOALS) as GoalType[]).map((g) => {
@@ -323,25 +315,23 @@ export default function Onboarding() {
                     setGoal(g)
                     setOverrides({ ...overrides, goalAdjustPct: undefined })
                   }}
-                  className={cx('card press flex w-full items-center gap-4 p-4 text-left transition-shadow', sel && 'ring-2 ring-brand')}
+                  className={cx('card press flex w-full items-center gap-4 p-4 text-left transition-shadow', sel && 'ring-2 ring-ink')}
                 >
-                  <IconTile tone={tone} size={44}>
-                    <Icon size={24} strokeWidth={2.4} />
+                  <IconTile tone={tone}>
+                    <Icon size={24} />
                   </IconTile>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[18px] font-bold">{GOALS[g].label}</span>
-                    <span className="block text-[15px] text-ink-2">{GOALS[g].blurb}</span>
+                    <span className="block text-title3">{GOALS[g].label}</span>
+                    <span className="block text-subhead text-ink-2">{GOALS[g].blurb}</span>
                   </span>
-                  <span className={cx('flex size-7 shrink-0 items-center justify-center rounded-full border-2', sel ? 'border-transparent btn-accent' : 'border-fill-strong')}>
-                    {sel && <IconCheck size={16} strokeWidth={3.2} />}
-                  </span>
+                  <CheckMark on={sel} />
                 </button>
               )
             })}
           </div>
           <div>
-            <h2 className="mb-2.5 px-1 text-[18px] font-semibold tracking-[-0.01em]">Wie aktiv bist du?</h2>
-            <p className="-mt-1.5 mb-3 px-1 text-[15px] text-ink-2">Training eingerechnet.</p>
+            <h2 className="px-1 text-title3">Wie aktiv bist du?</h2>
+            <p className="mb-2.5 px-1 text-subhead text-ink-2">Training eingerechnet.</p>
             <div className="card divide-y divide-line overflow-hidden" role="radiogroup" aria-label="Aktivität">
               {ACTIVITY_LEVELS.map((l, i) => {
                 const sel = activity === l.factor
@@ -355,14 +345,14 @@ export default function Onboarding() {
                       haptic()
                       setActivity(l.factor)
                     }}
-                    className={cx('flex min-h-16 w-full items-center gap-3.5 px-4 py-3 text-left transition-colors', sel ? 'bg-brand-soft' : 'active:bg-fill')}
+                    className={cx('flex min-h-16 w-full items-center gap-3.5 px-4 py-3 text-left transition-colors', 'active:bg-fill')}
                   >
                     <Intensity level={i + 1} />
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[16px] font-semibold">{l.label}</span>
-                      <span className="block text-[15px] text-ink-2">{l.detail}</span>
+                      <span className="block text-headline">{l.label}</span>
+                      <span className="block text-subhead text-ink-2">{l.detail}</span>
                     </span>
-                    {sel && <IconCheck size={20} strokeWidth={3} className="shrink-0 text-brand-ink" />}
+                    <CheckMark on={sel} />
                   </button>
                 )
               })}
@@ -375,7 +365,7 @@ export default function Onboarding() {
         <section className="space-y-4 pt-2">
           <div>
             <h1 className="text-title">Deine Ziele</h1>
-            <p className="mt-1.5 text-[16px] text-ink-2">Jederzeit änderbar.</p>
+            <p className="mt-1.5 text-base text-ink-2">Jederzeit änderbar.</p>
           </div>
           <TargetsEditor
             inputs={inputs}
@@ -391,7 +381,7 @@ export default function Onboarding() {
         <section className="space-y-4 pt-2">
           <div>
             <h1 className="text-title">Dein Training</h1>
-            <p className="mt-1.5 text-[16px] text-ink-2">Ein paar Fragen, dann steht deine Trainingswoche. Du kannst das auch später unter Training machen.</p>
+            <p className="mt-1.5 text-base text-ink-2">Ein paar Fragen, dann steht deine Trainingswoche. Du kannst das auch später unter Training machen.</p>
           </div>
           {draft.answers ? (
             <PlanQuestions value={draft.answers} onChange={draft.setAnswers} />
@@ -407,7 +397,7 @@ export default function Onboarding() {
         <section className="space-y-4 pt-2">
           <div>
             <h1 className="text-title">Deine erste Woche</h1>
-            <p className="mt-1.5 text-[16px] text-ink-2">Passt so? Mit den Pfeilen bekommst du andere Übungen.</p>
+            <p className="mt-1.5 text-base text-ink-2">Passt so? Mit den Pfeilen bekommst du andere Übungen.</p>
           </div>
           {draft.plan ? <PlanPreview plan={draft.plan} exercises={draft.exercises} fix={draft.fix} onFix={(f) => draft.setAnswers(f.answers)} /> : <Spinner />}
         </section>
@@ -417,13 +407,13 @@ export default function Onboarding() {
         <section className="space-y-4 pt-2">
           <div>
             <h1 className="text-title">Optionale Extras</h1>
-            <p className="mt-1.5 text-[16px] text-ink-2">Alles kann warten. Tippe auf eins, um es jetzt einzurichten, oder auf Fertig.</p>
+            <p className="mt-1.5 text-base text-ink-2">Alles kann warten. Tippe auf eins, um es jetzt einzurichten, oder auf Fertig.</p>
           </div>
           {planSaved && <Notice tone="ok">Dein Plan ist gespeichert. „Heute“ zeigt das nächste Training.</Notice>}
           <Group>
-            <ListRow icon={<IconCamera size={18} />} title="KI-Funktionen" subtitle="Foto und Sprechen, mit eigenem Schlüssel" onClick={() => void finish('/more/ai')} />
+            <ListRow icon={<IconCamera size={20} />} title="KI-Funktionen" subtitle="Essen per Foto und Sprache" onClick={() => void finish('/more/ai')} />
             <ListRow
-              icon={<IconShield size={18} />}
+              icon={<IconShield size={20} />}
               title="Backups"
               subtitle="Nach 7 Tagen ohne Backup kommt eine Erinnerung"
               onClick={() => void finish('/more/backup')}

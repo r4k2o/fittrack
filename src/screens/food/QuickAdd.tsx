@@ -5,9 +5,10 @@ import { useToday } from '../../hooks'
 import { relativeDay } from '../../lib/dates'
 import { fmtInt } from '../../lib/format'
 import { atwaterKcal } from '../../lib/macros'
-import { deleteEntries, logQuickAdd, MEAL_LABEL, MEALS, mealForNow, restoreEntries, updateQuickAdd } from '../../store/diary'
-import { Button, Field, NumberInput, Screen, Segmented, TextInput } from '../../ui/kit'
+import { deleteEntries, logQuickAdd, mealForNow, restoreEntries, updateQuickAdd } from '../../store/diary'
+import { Button, Field, NumberInput, Screen, TextInput } from '../../ui/kit'
 import { useToast } from '../../ui/toast'
+import { MealChoice } from './MealChoice'
 
 export default function QuickAdd() {
   const navigate = useNavigate()
@@ -63,7 +64,7 @@ export default function QuickAdd() {
 
   return (
     <Screen back={back} title="Quick-Add" subtitle={date !== today ? relativeDay(date, today) : undefined}>
-      <div className="space-y-4 pt-2">
+      <div className="space-y-4">
         <Field label="Kalorien">
           <NumberInput value={kcal} integer unit="kcal" autoFocus={!editId} ariaLabel="Kalorien" onChange={setKcal} onEnter={save} />
         </Field>
@@ -86,7 +87,7 @@ export default function QuickAdd() {
         <Field label="Name (optional)">
           <TextInput value={name} placeholder="z. B. Pasta im Restaurant" onChange={(e) => setName(e.target.value)} />
         </Field>
-        <Segmented size="sm" value={meal} options={MEALS.map((m) => ({ value: m, label: MEAL_LABEL[m] }))} onChange={setMeal} />
+        <MealChoice value={meal} onChange={setMeal} />
         <div className="flex gap-2 pt-2">
           {entry && (
             <Button variant="danger" onClick={remove}>

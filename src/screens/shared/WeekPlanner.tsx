@@ -109,8 +109,8 @@ export function WeekPlanner({
 
   return (
     <div>
-      <h2 className="px-1 text-title2">Wann hast du Zeit?</h2>
-      <p className="mb-3 mt-0.5 px-1 text-[15px] text-ink-2">
+      <h2 className="px-1 text-title3">Wann hast du Zeit?</h2>
+      <p className="mb-3 mt-0.5 px-1 text-subhead text-ink-2">
         {formatDayMonth(week)} bis {formatDayMonth(addDays(week, 6))}
       </p>
 
@@ -123,10 +123,10 @@ export function WeekPlanner({
               haptic()
               setSlots(presetFor(p.slots))
             }}
-            className="card press shrink-0 !rounded-[16px] px-3.5 py-2 text-left"
+            className="card press shrink-0 !rounded-2xl px-3.5 py-2 text-left"
           >
-            <span className="block text-[15px] font-semibold">{p.label}</span>
-            <span className="block text-[13px] text-ink-2">{p.hint}</span>
+            <span className="block text-subhead font-semibold">{p.label}</span>
+            <span className="block text-footnote text-ink-2">{p.hint}</span>
           </button>
         ))}
       </div>
@@ -138,7 +138,7 @@ export function WeekPlanner({
           const off = past(d)
           const isDropped = dropped.some((s) => s.weekday === d)
           return (
-            <div key={name} className={cx('transition-colors', on && 'bg-[color-mix(in_srgb,var(--train)_7%,transparent)]', off && 'opacity-40')}>
+            <div key={name} className={cx('transition-colors', off && 'opacity-40')}>
               <button
                 type="button"
                 disabled={off || (!on && full)}
@@ -148,21 +148,21 @@ export function WeekPlanner({
               >
                 <span
                   className={cx(
-                    'flex size-10 shrink-0 items-center justify-center rounded-full text-[15px] font-bold transition-all',
-                    on ? 'scale-105 text-white shadow-[0_6px_16px_-6px_var(--violet-shadow)] [background:var(--violet-base)]' : 'bg-fill text-ink-2',
+                    'flex size-10 shrink-0 items-center justify-center rounded-full text-subhead font-semibold transition-all',
+                    on ? 'text-white [background:var(--violet-base)]' : 'bg-fill text-ink-2',
                   )}
                 >
-                  {on ? <IconCheck size={18} strokeWidth={3} /> : WEEKDAY_SHORT[d]}
+                  {on ? <IconCheck size={18} /> : WEEKDAY_SHORT[d]}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[17px] font-semibold">{name}</span>
-                  <span className="block text-[13px] text-ink-2">
+                  <span className="block text-headline">{name}</span>
+                  <span className="block text-footnote text-ink-2">
                     {formatDayMonth(date)}
                     {off ? ' · vorbei' : on ? (isDropped ? ' · passt nicht in den Plan' : ` · ${byDay.get(d)} Min`) : ' · Ruhetag'}
                   </span>
                 </span>
                 {on && plan && !isDropped && (
-                  <span className="shrink-0 rounded-full bg-fill px-2.5 py-1 text-[13px] font-semibold text-ink-2">{plan.days.find((x) => x.weekday === d)?.name}</span>
+                  <span className="shrink-0 rounded-full bg-fill px-2.5 py-1 text-footnote font-semibold text-ink-2">{plan.days.find((x) => x.weekday === d)?.name}</span>
                 )}
               </button>
               {on && (
@@ -175,8 +175,8 @@ export function WeekPlanner({
                       aria-label={`${m} Minuten`}
                       onClick={() => setMinutes(d, m)}
                       className={cx(
-                        'press min-h-10 rounded-[12px] text-[15px] font-semibold tabular-nums',
-                        byDay.get(d) === m ? 'text-white [background:var(--violet-base)]' : 'bg-surface text-ink ring-1 ring-line',
+                        'press min-h-10 rounded-full text-subhead font-semibold tabular-nums',
+                        byDay.get(d) === m ? 'bg-ink text-page' : 'bg-fill text-ink',
                       )}
                     >
                       {m}
@@ -189,12 +189,12 @@ export function WeekPlanner({
         })}
       </div>
 
-      <div className="mt-3 flex items-center gap-3 rounded-[20px] bg-fill px-4 py-3">
+      <div className="mt-3 flex items-center gap-3 rounded-2xl bg-fill px-4 py-3">
         <IconClock size={20} className="shrink-0 text-ink-2" />
-        <p className="text-[15px]">
+        <p className="text-subhead">
           <b>{count(slots.length, 'Einheit', 'Einheiten')}</b>
           {slots.length > 0 && <> · {fmtMinutes(total * 60)} Training in der Woche</>}
-          {full && <span className="block text-[13px] text-ink-2">Ein Ruhetag bleibt immer frei.</span>}
+          {full && <span className="block text-footnote text-ink-2">Ein Ruhetag bleibt immer frei.</span>}
         </p>
       </div>
 
@@ -207,9 +207,9 @@ export function WeekPlanner({
       {slots.length === 0 ? (
         <Notice className="mt-3">Wähle mindestens einen Tag. Eine Woche ganz ohne Training musst du nicht planen: Der Plan wartet einfach.</Notice>
       ) : (
-        <div className="card mt-4 !p-4">
-          <p className="flex items-center gap-2 text-[15px] font-semibold text-ink-2">
-            <IconSparkle size={17} className="text-train" /> Dein Plan für die Woche
+        <div className="card mt-4">
+          <p className="flex items-center gap-2 text-subhead font-semibold text-ink-2">
+            <IconSparkle size={18} /> Dein Plan für die Woche
           </p>
           {!plan ? (
             <div className="flex justify-center py-6 text-ink-2">
@@ -221,19 +221,19 @@ export function WeekPlanner({
               <div className="mt-2 divide-y divide-line">
                 {plan.days.map((d) => (
                   <div key={d.name + d.weekday} className="flex items-center gap-3 py-2.5">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-[12px] bg-fill text-[13px] font-bold">{WEEKDAY_SHORT[d.weekday]}</span>
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-fill text-footnote font-semibold">{WEEKDAY_SHORT[d.weekday]}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[16px] font-semibold">{d.name}</span>
-                      <span className="block text-[13px] text-ink-2">
+                      <span className="block truncate text-headline">{d.name}</span>
+                      <span className="block text-footnote text-ink-2">
                         {count(d.exercises.length, 'Übung', 'Übungen')} · {count(d.exercises.reduce((n, x) => n + x.sets, 0), 'Satz', 'Sätze')}
                       </span>
                     </span>
-                    <span className="shrink-0 text-[15px] font-semibold tabular-nums">ca. {d.minutes} Min</span>
+                    <span className="shrink-0 text-subhead font-semibold tabular-nums">ca. {d.minutes} Min</span>
                   </div>
                 ))}
               </div>
               {plan.notes.filter((n) => n.kind === 'shortfall' || n.kind === 'cut').length > 0 && (
-                <div className="mt-2 rounded-[16px] bg-warn-soft px-3 py-2.5 text-[13px] leading-snug text-warn-ink">
+                <div className="mt-2 rounded-2xl bg-warn-soft px-3 py-2.5 text-footnote leading-snug text-warn-ink">
                   <p className="flex items-center gap-1.5 font-semibold">
                     <IconAlert size={14} /> Was nicht ganz in die Zeit passt
                   </p>
@@ -247,7 +247,7 @@ export function WeekPlanner({
                   </ul>
                 </div>
               )}
-              <p className="mt-2 text-[13px] text-ink-3">Deine bisherigen Übungen bleiben, wo sie passen, damit die Steigerung weiterläuft. Der Plan gilt, bis du wieder planst.</p>
+              <p className="mt-2 text-footnote text-ink-2">Deine bisherigen Übungen bleiben, wo sie passen, damit die Steigerung weiterläuft. Der Plan gilt, bis du wieder planst.</p>
             </>
           )}
         </div>

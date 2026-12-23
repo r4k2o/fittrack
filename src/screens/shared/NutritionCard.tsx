@@ -9,7 +9,7 @@ import { fmtInt } from '../../lib/format'
 import { sumNutrients } from '../../lib/macros'
 import { burnedKcal } from '../../store/cardio'
 import { IconChevronRight, IconFood } from '../../ui/icons'
-import { AnimatedNumber, cx } from '../../ui/kit'
+import { AnimatedNumber, CardTitle, cx } from '../../ui/kit'
 
 function Bar({ value, className }: { value: number; className?: string }) {
   return (
@@ -35,27 +35,24 @@ export function NutritionCard({ date, onClick, className }: { date: string; onCl
   ]
   const body = (
     <>
-      <div className="flex min-h-7 items-center justify-between gap-2 text-[15px] font-semibold text-white/80">
-        <span className="flex items-center gap-1.5">
-          <IconFood size={18} /> Ernährung
-        </span>
-        {onClick && <IconChevronRight size={18} />}
-      </div>
+      <CardTitle onColor icon={<IconFood size={18} />} aside={onClick && <IconChevronRight size={18} />}>
+        Ernährung
+      </CardTitle>
       <p className="mt-2 flex items-baseline gap-2">
-        <AnimatedNumber value={Math.abs(left)} className="text-[44px] font-bold leading-none tracking-[-0.03em] tabular-nums" />
-        <span className="text-[17px] font-semibold text-white/85">{over ? 'kcal drüber' : 'kcal übrig'}</span>
+        <AnimatedNumber value={Math.abs(left)} className="text-hero tabular-nums" />
+        <span className="text-headline text-white/85">{over ? 'kcal drüber' : 'kcal übrig'}</span>
       </p>
-      <p className="mt-1.5 text-[17px] text-white/80">
+      <p className="mt-1.5 text-base text-white/85">
         {fmtInt(totals.kcal)} von {fmtInt(kcalTarget)} kcal{burned ? ' inkl. Cardio' : ''}
       </p>
       <Bar value={kcalTarget ? totals.kcal / kcalTarget : 0} className="mt-4 h-2.5" />
       <div className="mt-5 grid grid-cols-3 gap-4">
         {macros.map((m) => (
           <div key={m.label} className="min-w-0">
-            <p className="truncate text-[15px] text-white/80">{m.label}</p>
-            <p className="truncate text-[17px] font-semibold tabular-nums">
+            <p className="truncate text-subhead text-white/85">{m.label}</p>
+            <p className="truncate text-headline tabular-nums">
               {fmtInt(m.value)}
-              <span className="text-[15px] font-normal text-white/75"> / {fmtInt(m.target)} g</span>
+              <span className="text-subhead font-normal text-white/85"> / {fmtInt(m.target)} g</span>
             </p>
             <Bar value={m.target ? m.value / m.target : 0} className="mt-2 h-1.5" />
           </div>

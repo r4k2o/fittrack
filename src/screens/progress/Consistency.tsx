@@ -10,8 +10,9 @@ import { addDays, formatDayLong, weekStart } from '../../lib/dates'
 import { count, fmt1 } from '../../lib/format'
 import { activePlan } from '../../store/plans'
 import { dayLoads } from '../../store/progress'
-import { cx } from '../../ui/kit'
+import { CardTitle, cx } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
+import { IconCalendar } from '../../ui/icons'
 
 const WEEKS = 16
 const ROW_LABEL = ['Mo', '', 'Mi', '', 'Fr', '', 'So']
@@ -30,8 +31,8 @@ function describe(date: string, d: DayLoad | undefined, today: string): string {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <p className="text-[28px] font-bold leading-tight tabular-nums tracking-tight">{value}</p>
-      <p className="mt-0.5 text-[15px] leading-snug text-ink-2">{label}</p>
+      <p className="text-title1 leading-tight tabular-nums">{value}</p>
+      <p className="mt-0.5 text-subhead leading-snug text-ink-2">{label}</p>
     </div>
   )
 }
@@ -51,15 +52,19 @@ export function ConsistencyCard() {
 
   return (
     <section className="card p-5">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-title3">Trainingskalender</h2>
-        <div className="flex shrink-0 items-center gap-1 text-[13px] text-ink-2" role="img" aria-label="Je kräftiger die Farbe, desto mehr Sätze">
+      <CardTitle
+        icon={<IconCalendar size={18} />}
+        aside={
+          <div className="flex shrink-0 items-center gap-1 text-footnote font-normal" role="img" aria-label="Je kräftiger die Farbe, desto mehr Sätze">
           {([0, 1, 2, 3, 4] as HeatLevel[]).map((l) => (
             <span key={l} className="size-3 rounded-[3px]" style={{ background: FILL[l] }} />
           ))}
           <span className="ml-0.5">mehr</span>
         </div>
-      </div>
+        }
+      >
+        Trainingskalender
+      </CardTitle>
       <div className="mt-3 grid grid-cols-3 gap-3">
         <Stat label="diese Woche" value={planDays ? `${c.thisWeek}/${planDays}` : String(c.thisWeek)} />
         <Stat label="Tage pro Woche" value={c.perWeek == null ? '–' : fmt1(Math.round(c.perWeek * 10) / 10)} />
@@ -76,7 +81,7 @@ export function ConsistencyCard() {
         {grid.weeks.map((w, col) => {
           const m = grid.months.find((x) => x.col === col)
           return (
-            <span key={w.monday} className="relative h-5 text-[13px] font-medium text-ink-2" aria-hidden>
+            <span key={w.monday} className="relative h-5 text-footnote text-ink-2" aria-hidden>
               {m && <span className="absolute left-0 top-0 whitespace-nowrap">{m.label}</span>}
             </span>
           )
@@ -112,7 +117,7 @@ export function ConsistencyCard() {
         ))}
       </div>
 
-      <p className="mt-3 min-h-10 text-[15px] text-ink-2" aria-live="polite">
+      <p className="mt-3 min-h-10 text-subhead text-ink-2" aria-live="polite">
         {describe(shown, loads.get(shown), today)}
       </p>
 
@@ -123,7 +128,7 @@ export function ConsistencyCard() {
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <>
-      <span className="flex items-center text-[12px] font-medium leading-none text-ink-2" aria-hidden>
+      <span className="flex items-center text-caption leading-none text-ink-2" aria-hidden>
         {label}
       </span>
       {children}

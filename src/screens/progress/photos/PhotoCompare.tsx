@@ -9,21 +9,21 @@ import { useObjectUrl } from '../../../hooks'
 import { addDays, formatDate, localDay } from '../../../lib/dates'
 import { fmt1 } from '../../../lib/format'
 import { listPhotos, POSE_LABEL, POSES, type Pose } from '../../../store/photos'
-import { Chip, EmptyState, Screen, Segmented } from '../../../ui/kit'
+import { Chip, EmptyState, Screen, Segmented, Select } from '../../../ui/kit'
 
 const caption = (p: Photo | undefined) => (p ? `${formatDate(localDay(new Date(p.takenAt)))}${p.weightKg != null ? ` · ${fmt1(p.weightKg)} kg` : ''}` : '')
 
 function PhotoSelect({ list, value, onChange, label }: { list: Photo[]; value: string; onChange: (id: string) => void; label: string }) {
   return (
     <label className="block min-w-0 flex-1">
-      <span className="mb-1 block px-1 text-[13px] font-semibold text-ink-2">{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="min-h-11 w-full rounded-2xl bg-fill px-3 text-[15px] outline-none">
+      <span className="mb-1.5 block px-1 text-subhead font-semibold text-ink-2">{label}</span>
+      <Select value={value} onChange={(e) => onChange(e.target.value)}>
         {list.map((p) => (
           <option key={p.id} value={p.id}>
             {caption(p)}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   )
 }
@@ -83,21 +83,21 @@ export default function PhotoCompare() {
                 { p: b, url: bUrl },
               ].map(({ p, url }, i) => (
                 <figure key={i} className="m-0">
-                  <div className="aspect-[3/4] overflow-hidden rounded-[18px] bg-fill">{url && <img src={url} alt={caption(p)} className="size-full object-cover" />}</div>
-                  <figcaption className="mt-1.5 text-center text-[15px] font-semibold text-ink-2">{caption(p)}</figcaption>
+                  <div className="aspect-[3/4] overflow-hidden rounded-2xl bg-fill">{url && <img src={url} alt={caption(p)} className="size-full object-cover" />}</div>
+                  <figcaption className="mt-1.5 text-center text-subhead font-semibold text-ink-2">{caption(p)}</figcaption>
                 </figure>
               ))}
             </div>
           ) : (
             <div className="mt-3">
-              <div className="relative aspect-[3/4] overflow-hidden rounded-[22px] bg-fill">
+              <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-fill">
                 {aUrl && <img src={aUrl} alt={caption(a)} className="absolute inset-0 size-full object-cover" />}
                 {bUrl && <img src={bUrl} alt={caption(b)} className="absolute inset-0 size-full object-cover" style={{ clipPath: `inset(0 0 0 ${split}%)` }} />}
                 <span className="pointer-events-none absolute inset-y-0 w-0.5 bg-white shadow" style={{ left: `${split}%` }} />
-                <span className="absolute bottom-2 left-2 rounded-full bg-black/50 px-2 py-0.5 text-[13px] font-semibold text-white">{caption(a)}</span>
-                <span className="absolute bottom-2 right-2 rounded-full bg-black/50 px-2 py-0.5 text-[13px] font-semibold text-white">{caption(b)}</span>
+                <span className="absolute bottom-2 left-2 rounded-full bg-black/50 px-2 py-0.5 text-footnote font-semibold text-white">{caption(a)}</span>
+                <span className="absolute bottom-2 right-2 rounded-full bg-black/50 px-2 py-0.5 text-footnote font-semibold text-white">{caption(b)}</span>
               </div>
-              <input type="range" min={0} max={100} value={split} aria-label="Zwischen den beiden Fotos schieben" onChange={(e) => setSplit(Number(e.target.value))} className="mt-3 h-11 w-full accent-[var(--body)]" />
+              <input type="range" min={0} max={100} value={split} aria-label="Zwischen den beiden Fotos schieben" onChange={(e) => setSplit(Number(e.target.value))} className="mt-3 h-11 w-full accent-[var(--ink)]" />
             </div>
           )}
         </>

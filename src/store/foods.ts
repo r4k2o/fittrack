@@ -1,5 +1,4 @@
 import { db, newRow, type Food, type Nutrients, type Serving } from '../db'
-import { addDays, localDay } from '../lib/dates'
 import { checkEnergy } from '../lib/macros'
 import { BASE_FOODS_VERSION } from '../data/baseFoods'
 import { BASE_LIST_NAME, parseBaseFoods } from '../lib/baseFoods'
@@ -62,25 +61,6 @@ export async function recentFoods(limit = 20): Promise<Food[]> {
       if (f.lastUsedAt) out.push(f)
     })
   return out
-}
-
-/** Foods logged most often in the last `days` days. */
-export async function frequentFoods(limit = 20, days = 60, today = localDay()): Promise<Food[]> {
-  const from = addDays(today, -days)
-  const counts = new Map<string, number>()
-  await db.diaryEntries
-    .where('date')
-    .between(from, today, true, true)
-    .each((e) => {
-      if (e.foodId) counts.set(e.foodId, (counts.get(e.foodId) ?? 0) + 1)
-    })
-  const ids = [...counts.entries()]
-    .filter(([, n]) => n >= 2)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, limit)
-    .map(([id]) => id)
-  const foods = await db.foods.bulkGet(ids)
-  return foods.filter((f): f is Food => !!f)
 }
 
 /** Scanned and hand-made foods, by name. */

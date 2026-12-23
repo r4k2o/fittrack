@@ -16,7 +16,7 @@ import { isOwnPlan } from '../../store/ownplan'
 import { activePlan, type PlanBundle } from '../../store/plans'
 import { getCheckin, planForWeek, saveCheckin } from '../../store/weekplan'
 import { IconCheck, IconChevronLeft, IconChevronRight, IconEdit, IconRepeat, IconTrain } from '../../ui/icons'
-import { Button, cx, Group, IconButton, ListRow, Screen, Spinner, StickyFooter } from '../../ui/kit'
+import { Button, CardTitle, cx, Group, IconButton, ListRow, Screen, Spinner, StickyFooter } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
 import { WeeklyReviewCard } from '../shared/WeeklyReviewCard'
@@ -25,8 +25,8 @@ import { WeekPlanner } from '../shared/WeekPlanner'
 /** A 1–5 answer as five large buttons with the words at both ends. */
 function Scale({ label, value, onChange, low, high }: { label: string; value: number | null; onChange: (v: number | null) => void; low: string; high: string }) {
   return (
-    <div className="card mt-4 !p-4">
-      <p className="text-[17px] font-semibold">{label}</p>
+    <div className="card mt-4 p-5">
+      <p className="text-headline">{label}</p>
       <div className="mt-3 grid grid-cols-5 gap-2" role="radiogroup" aria-label={label}>
         {[1, 2, 3, 4, 5].map((n) => (
           <button
@@ -39,15 +39,15 @@ function Scale({ label, value, onChange, low, high }: { label: string; value: nu
               onChange(value === n ? null : n)
             }}
             className={cx(
-              'press flex h-12 items-center justify-center rounded-[14px] text-[19px] font-bold tabular-nums transition-all',
-              value === n ? 'scale-105 text-white shadow-[0_8px_18px_-8px_rgba(0,0,0,0.4)] [background:var(--coral-base)]' : value != null && n < value ? 'bg-fill-strong text-ink' : 'bg-fill text-ink-2',
+              'press flex h-12 items-center justify-center rounded-full text-headline tabular-nums',
+              value === n ? 'bg-ink text-page' : 'bg-fill text-ink',
             )}
           >
             {n}
           </button>
         ))}
       </div>
-      <div className="mt-1.5 flex justify-between text-[13px] text-ink-3">
+      <div className="mt-1.5 flex justify-between text-footnote text-ink-2">
         <span>{low}</span>
         <span>{high}</span>
       </div>
@@ -63,11 +63,11 @@ function StepHeader({ steps, step, onStep }: { steps: string[]; step: number; on
           key={s}
           type="button"
           onClick={() => onStep(i)}
-          className={cx('press flex min-w-0 flex-1 flex-col items-start gap-1.5 rounded-[14px] px-1 pt-1 text-left')}
+          className={cx('press flex min-w-0 flex-1 flex-col items-start gap-1.5 rounded-2xl px-1 pt-1 text-left')}
           aria-current={i === step ? 'step' : undefined}
         >
-          <span className={cx('h-1.5 w-full rounded-full transition-colors', i <= step ? '[background:var(--coral-base)]' : 'bg-fill-strong')} />
-          <span className={cx('text-[13px] font-semibold', i === step ? 'text-ink' : 'text-ink-3')}>
+          <span className={cx('h-1.5 w-full rounded-full transition-colors', i <= step ? 'bg-ink' : 'bg-fill-strong')} />
+          <span className={cx('text-footnote font-semibold', i === step ? 'text-ink' : 'text-ink-3')}>
             {i + 1}. {s}
           </span>
         </button>
@@ -86,19 +86,17 @@ function TrainingWeek({ week, today }: { week: string; today: string }) {
   const days = new Set(data.sessions.map((s) => weekdayOf(s.date)))
   return (
     <div className="grad-card grad-violet animate-rise mb-4 p-5">
-      <p className="flex items-center gap-1.5 text-[15px] font-semibold text-white/80">
-        <IconTrain size={17} /> Training
-      </p>
+      <CardTitle onColor icon={<IconTrain size={18} />}>Training</CardTitle>
       <p className="mt-1 text-title1">
         {data.sessions.length} {data.planned ? `von ${data.planned} ` : ''}Einheiten
       </p>
       <div className="mt-4 flex justify-between gap-1">
         {WEEKDAY_SHORT.map((d, i) => (
           <span key={d} className="flex flex-1 flex-col items-center gap-1">
-            <span className={cx('flex size-9 items-center justify-center rounded-full text-[14px] font-bold', days.has(i) ? 'bg-white text-[var(--violet-ink)]' : 'glass-on-color text-white/80')}>
-              {days.has(i) ? <IconCheck size={17} strokeWidth={3} /> : d.slice(0, 1)}
+            <span className={cx('flex size-9 items-center justify-center rounded-full text-subhead font-semibold', days.has(i) ? 'bg-white text-[var(--violet-ink)]' : 'glass-on-color text-white/85')}>
+              {days.has(i) ? <IconCheck size={18} /> : d.slice(0, 1)}
             </span>
-            <span className="text-[12px] font-semibold text-white/75">{d}</span>
+            <span className="text-caption font-semibold text-white/85">{d}</span>
           </span>
         ))}
       </div>
@@ -112,15 +110,15 @@ function OwnWeek({ bundle, onEdit, onGenerate, onDone }: { bundle: PlanBundle; o
   return (
     <>
       <div className="grad-card grad-violet animate-rise p-5">
-        <p className="flex items-center gap-1.5 text-[15px] font-semibold text-white/80">
-          <IconTrain size={17} /> Dein eigener Plan
+        <p className="flex items-center gap-1.5 text-subhead font-semibold text-white/85">
+          <IconTrain size={18} /> Dein eigener Plan
         </p>
         <p className="mt-1 text-title1">{bundle.plan.name}</p>
         <ul className="mt-3 divide-y divide-white/20">
           {days.map((d) => (
             <li key={d.id} className="flex items-baseline justify-between gap-3 py-2.5">
-              <span className="min-w-0 truncate text-[17px] font-semibold">{d.name}</span>
-              <span className="shrink-0 text-[15px] text-white/80">
+              <span className="min-w-0 truncate text-headline">{d.name}</span>
+              <span className="shrink-0 text-subhead text-white/85">
                 {d.weekday != null ? WEEKDAY_LONG[d.weekday] : 'Flexibel'} · {count(d.exercises.length, 'Übung', 'Übungen')}
               </span>
             </li>
@@ -128,8 +126,8 @@ function OwnWeek({ bundle, onEdit, onGenerate, onDone }: { bundle: PlanBundle; o
         </ul>
       </div>
       <Group className="mt-3">
-        <ListRow icon={<IconEdit size={18} />} iconTone="train" title="Plan bearbeiten" onClick={onEdit} />
-        <ListRow icon={<IconRepeat size={18} />} iconTone="slate" title="Woche automatisch planen" subtitle="Ersetzt deinen eigenen Plan" onClick={onGenerate} />
+        <ListRow icon={<IconEdit size={20} />} title="Plan bearbeiten" onClick={onEdit} />
+        <ListRow icon={<IconRepeat size={20} />} title="Woche automatisch planen" subtitle="Ersetzt deinen eigenen Plan" onClick={onGenerate} />
       </Group>
       <StickyFooter>
         <Button block size="lg" onClick={onDone}>
@@ -196,13 +194,13 @@ export default function WeekReview() {
       {step === 0 && (
         <>
           <div className="mb-3 flex items-center justify-between">
-            <IconButton label="Woche davor" className="size-10" onClick={() => shift(-7)}>
+            <IconButton label="Woche davor" onClick={() => shift(-7)}>
               <IconChevronLeft size={20} />
             </IconButton>
-            <span className="text-[17px] font-semibold">
+            <span className="text-headline">
               {formatDayMonth(week)} bis {formatDayMonth(addDays(week, 6))}
             </span>
-            <IconButton label="Woche danach" className="size-10 disabled:opacity-30" disabled={week >= current} onClick={() => shift(7)}>
+            <IconButton label="Woche danach" className="disabled:opacity-30" disabled={week >= current} onClick={() => shift(7)}>
               <IconChevronRight size={20} />
             </IconButton>
           </div>

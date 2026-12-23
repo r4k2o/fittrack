@@ -20,14 +20,14 @@ export function WeekRhythm({ weekdays, done = [], today }: { weekdays: readonly 
         <span key={label} className="flex flex-1 flex-col items-center gap-1">
           <span
             className={cx(
-              'flex size-9 items-center justify-center rounded-full text-[15px] font-bold',
+              'flex size-9 items-center justify-center rounded-full text-subhead font-semibold',
               on.has(d) ? (done.includes(d) ? 'btn-accent' : 'text-white [background:var(--violet-base)]') : 'bg-fill text-ink-3',
               today === d && 'ring-2 ring-ink ring-offset-2 ring-offset-[var(--surface)]',
             )}
           >
             {label.slice(0, 1)}
           </span>
-          <span className="text-[12px] font-semibold text-ink-3">{label}</span>
+          <span className="text-caption font-semibold text-ink-2">{label}</span>
         </span>
       ))}
     </div>
@@ -40,8 +40,8 @@ export function ExerciseLine({ ex, x, trailing }: { ex?: Exercise; x: { sets: nu
     <div className="flex min-h-12 items-center gap-3 py-2">
       <ExerciseIcon ex={ex} />
       <div className="min-w-0 flex-1">
-        <p className="line-clamp-2 text-[15px] font-semibold leading-snug">{ex?.name ?? 'Übung'}</p>
-        <p className="text-[15px] tabular-nums text-ink-2">
+        <p className="line-clamp-2 text-base">{ex?.name ?? 'Übung'}</p>
+        <p className="text-subhead tabular-nums text-ink-2">
           {prescriptionText(x, ex?.unit === 'seconds')} · Pause {fmtRest(x.restSec)}
         </p>
       </div>
@@ -52,9 +52,9 @@ export function ExerciseLine({ ex, x, trailing }: { ex?: Exercise; x: { sets: nu
 
 export function SupersetFrame({ children }: { children: ReactNode }) {
   return (
-    <div className="relative my-1 rounded-[18px] bg-fill pl-3 pr-2">
-      <span className="absolute -top-2 left-3 inline-flex items-center gap-1 rounded-full bg-ink px-2 py-0.5 text-[11px] font-bold text-page">
-        <IconRepeat size={11} strokeWidth={2.6} /> Superset
+    <div className="relative my-1 rounded-2xl bg-fill pl-3 pr-2">
+      <span className="absolute -top-2 left-3 inline-flex items-center gap-1 rounded-full bg-ink px-2 py-0.5 text-caption font-semibold text-page">
+        <IconRepeat size={11} /> Superset
       </span>
       <div className="divide-y divide-line pt-1.5">{children}</div>
     </div>
@@ -106,9 +106,9 @@ export function PlanPreview({ plan, exercises, fix, onFix }: { plan: GeneratedPl
   const longest = Math.max(...plan.days.map((d) => d.minutes))
   return (
     <div className="space-y-3">
-      <Card className="!p-5">
+      <Card>
         <p className="text-title2">{splitFor(plan.answers).label}</p>
-        <p className="mt-0.5 text-[15px] text-ink-2">
+        <p className="mt-0.5 text-subhead text-ink-2">
           {plan.days.length} Tage pro Woche · bis {longest} Min pro Einheit
         </p>
         <div className="mt-4">
@@ -118,18 +118,18 @@ export function PlanPreview({ plan, exercises, fix, onFix }: { plan: GeneratedPl
 
       {plan.notes.length > 0 && <NoteList notes={plan.notes} fix={fix} onFix={onFix} />}
 
-      <Card className="!p-4">
+      <Card>
         <VolumeBars volume={plan.volume} targets={plan.targets} />
       </Card>
 
       {plan.days.map((d, i) => (
-        <Card key={d.name} className="animate-rise !p-4" style={{ '--i': i } as CSSProperties}>
+        <Card key={d.name} className="animate-rise" style={{ '--i': i } as CSSProperties}>
           <div className="flex items-baseline justify-between gap-2">
-            <h3 className="text-[18px] font-bold tracking-tight">
+            <h3 className="text-title3">
               <span className="text-ink-2">{WEEKDAY_SHORT[d.weekday]} · </span>
               {d.name}
             </h3>
-            <span className="text-[15px] font-semibold tabular-nums text-ink-2">ca. {d.minutes} Min</span>
+            <span className="text-subhead font-semibold tabular-nums text-ink-2">ca. {d.minutes} Min</span>
           </div>
           <div className="mt-1 divide-y divide-line">
             {d.exercises.map((x) => (

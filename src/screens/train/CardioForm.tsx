@@ -12,7 +12,7 @@ import { CARDIO_TYPES, estimateCardioKcal, intensityOf, paceText } from '../../l
 import { fmtInt } from '../../lib/format'
 import { bodyWeightKg, deleteCardio, lastCardio, restoreCardio, saveCardio } from '../../store/cardio'
 import { IconTrash } from '../../ui/icons'
-import { Button, Chip, cx, Field, IconButton, NumberInput, Screen, Spinner, StickyFooter, TextInput } from '../../ui/kit'
+import { Button, Chip, Field, IconButton, NumberInput, Screen, Spinner, StickyFooter, TextInput } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
 
@@ -135,30 +135,24 @@ export default function CardioForm() {
         ) : undefined
       }
     >
-      <div className="space-y-5 pt-2">
+      <div className="space-y-5">
         <Field label="Art" group>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="flex flex-wrap gap-2">
             {CARDIO_TYPES.map((t) => (
-              <button
-                key={t.value}
-                type="button"
-                aria-pressed={draft.type === t.value}
-                onClick={() => set({ type: t.value })}
-                className={cx('press min-h-12 rounded-[16px] px-2 text-[15px] font-semibold', draft.type === t.value ? 'bg-ink text-page' : 'card')}
-              >
+              <Chip key={t.value} active={draft.type === t.value} onClick={() => set({ type: t.value })}>
                 {t.label}
-              </button>
+              </Chip>
             ))}
           </div>
         </Field>
 
-        <Field label="Dauer" hint="Minuten">
-          <NumberInput value={draft.durationMin} integer ariaLabel="Dauer in Minuten" onChange={(n) => set({ durationMin: n })} inputClassName="text-[22px] font-semibold" />
+        <Field label="Dauer">
+          <NumberInput value={draft.durationMin} integer unit="Min" ariaLabel="Dauer in Minuten" onChange={(n) => set({ durationMin: n })} />
         </Field>
         <div className="-mt-2 flex flex-wrap gap-2">
           {[20, 30, 45, 60, 90].map((m) => (
             <Chip key={m} active={draft.durationMin === m} onClick={() => set({ durationMin: m })}>
-              {m} Min
+              {m}
             </Chip>
           ))}
         </div>
@@ -185,7 +179,7 @@ export default function CardioForm() {
             value={draft.rpe}
             aria-label="Anstrengung von 1 bis 10"
             onChange={(e) => set({ rpe: Number(e.target.value) })}
-            className="h-11 w-full accent-[var(--train)]"
+            className="h-11 w-full accent-[var(--ink)]"
           />
         </Field>
 
@@ -197,7 +191,7 @@ export default function CardioForm() {
             <NumberInput value={draft.kcal} integer ariaLabel="Verbrannte Kalorien" placeholder={estimate ? `≈ ${fmtInt(estimate)}` : '–'} onChange={(n) => set({ kcal: n })} />
           </Field>
         </div>
-        {!weight && <p className="-mt-2 px-1 text-[15px] text-ink-2">Trag einmal dein Gewicht ein, dann schätzt die App die Kalorien.</p>}
+        {!weight && <p className="-mt-2 px-1 text-subhead text-ink-2">Trag einmal dein Gewicht ein, dann schätzt die App die Kalorien.</p>}
 
         <Field label="Notizen">
           <TextInput value={draft.notes} placeholder="Optional" onChange={(e) => set({ notes: e.target.value })} />

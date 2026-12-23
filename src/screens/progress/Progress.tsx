@@ -17,8 +17,8 @@ export default function Progress() {
     <Screen
       title="Fortschritt"
       actions={
-        <Button size="sm" variant="glass" onClick={() => navigate('/progress/photos')}>
-          <IconImage size={17} /> Fotos
+        <Button size="sm" variant="secondary" onClick={() => navigate('/progress/photos')}>
+          <IconImage size={18} /> Fotos
         </Button>
       }
     >

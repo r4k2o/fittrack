@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isValidGtin, normalizeBarcode, upcEToUpcA } from './barcode'
 import { detectColumns, mapFoodRows, missingRequired, parseLocaleNumber, readFoodTable } from './foodImport'
-import { buildFoodIndex, normalizeTerm, searchFoods } from './foodSearch'
+import { buildFoodIndex, matchesName, normalizeTerm, searchFoods } from './foodSearch'
 
 describe('barcodes', () => {
   it('checks GTIN check digits', () => {
@@ -87,6 +87,23 @@ describe('food search', () => {
     expect(searchFoods(index, 'kase', new Map())).toEqual(['a'])
     expect(searchFoods(index, 'chick', new Map())).toEqual(['d'])
     expect(searchFoods(index, 'oatly', new Map())).toEqual(['c'])
+  })
+
+  it('finds own foods by name or brand, before the same thing from the list', () => {
+    const index = buildFoodIndex([
+      ...Array.from({ length: 60 }, (_, i) => ({ id: `list${i}`, name: `Joghurt Sorte ${i}` })),
+      { id: 'own', name: 'Joghurt vom Hof', brand: 'Huberbauer' },
+    ])
+    const usage = new Map([['own', { count: 0, own: true }]])
+    expect(searchFoods(index, 'joghurt', usage)[0]).toBe('own')
+    expect(searchFoods(index, 'huberb', usage)).toEqual(['own'])
+  })
+
+  it('finds a saved meal by the start of its words', () => {
+    expect(matchesName('Nach dem Training', 'train')).toBe(true)
+    expect(matchesName('Müsli am Morgen', 'musli mor')).toBe(true)
+    expect(matchesName('Nach dem Training', 'raining')).toBe(false)
+    expect(matchesName('Nach dem Training', '  ')).toBe(false)
   })
 
   it('tolerates typos and ranks recent and frequent foods first', () => {

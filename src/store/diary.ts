@@ -1,5 +1,4 @@
 import { db, newRow, type DiaryEntry, type DiarySource, type Food, type Meal, type Nutrients } from '../db'
-import { addDays } from '../lib/dates'
 import { roundNutrients, scaleNutrients } from '../lib/macros'
 import { recipeIdOf } from '../lib/recipes'
 
@@ -150,46 +149,6 @@ export async function dayEntries(date: string): Promise<DiaryEntry[]> {
 export async function mealEntries(date: string, meal: Meal): Promise<DiaryEntry[]> {
   const rows = await db.diaryEntries.where('[date+meal]').equals([date, meal]).toArray()
   return rows.sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-}
-
-export interface RecentMeal {
-  date: string
-  meal: Meal
-  entries: DiaryEntry[]
-  kcal: number
-}
-
-/**
- * The same meal on earlier days, newest first, skipping empty days and duplicates
- * (same foods and grams), for "add yesterday's lunch" in one tap.
- */
-export async function recentMeals(meal: Meal, beforeDate: string, lookbackDays = 14, limit = 3): Promise<RecentMeal[]> {
-  const from = addDays(beforeDate, -lookbackDays)
-  const rows = await db.diaryEntries
-    .where('[date+meal]')
-    .between([from, meal], [beforeDate, meal], true, false)
-    .filter((e) => e.meal === meal)
-    .toArray()
-  const byDate = new Map<string, DiaryEntry[]>()
-  for (const r of rows) {
-    const list = byDate.get(r.date) ?? []
-    list.push(r)
-    byDate.set(r.date, list)
-  }
-  const seen = new Set<string>()
-  const out: RecentMeal[] = []
-  for (const date of [...byDate.keys()].sort().reverse()) {
-    const entries = (byDate.get(date) ?? []).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-    const key = entries
-      .map((e) => `${e.foodId ?? e.name}:${e.grams ?? e.macros.kcal}`)
-      .sort()
-      .join('|')
-    if (seen.has(key)) continue
-    seen.add(key)
-    out.push({ date, meal, entries, kcal: entries.reduce((s, e) => s + e.macros.kcal, 0) })
-    if (out.length >= limit) break
-  }
-  return out
 }
 
 /** Sum of logged calories per day, for adherence and the expenditure estimate. */

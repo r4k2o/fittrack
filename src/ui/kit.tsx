@@ -1,5 +1,14 @@
 // UI building blocks. Tap targets are at least 44 points, number fields open the
 // numeric keypad, motion respects "reduce motion", and only sheets cover the screen.
+//
+// The app looks like one app because every screen is put together from these parts:
+// - Surfaces: white cards (Card, Group) and, for the one thing a page is about, a gradient
+//   card in the colour of its topic: food coral, training violet, body blue, done green.
+// - What you press is ink: filled for the main action, grey for the others, plain text for
+//   side actions. Green only means "done" or "on target".
+// - A choice: Segmented for a few options, Chip for a list; the chosen Chip is ink.
+// - Icons are plain lines in one weight; IconTile puts one on a soft tint of its topic.
+// - Text uses the type scale in index.css and nothing else.
 
 import {
   useEffect,
@@ -12,28 +21,24 @@ import {
   type InputHTMLAttributes,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  type SelectHTMLAttributes,
 } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { fmt2, fmtInt, parseDecimal } from '../lib/format'
-import { IconAlert, IconCheckCircle, IconChevronLeft, IconChevronRight, IconInfo, IconReturn, IconX } from './icons'
+import { IconAlert, IconCheck, IconCheckCircle, IconChevronLeft, IconChevronRight, IconInfo, IconMinus, IconPlus, IconReturn, IconSearch, IconX } from './icons'
 import { haptic, useAnimatedNumber } from './motion'
 
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' ')
 
-export type Tone = 'brand' | 'food' | 'train' | 'body' | 'neutral'
-
 // ---- buttons ----------------------------------------------------------------------
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'outline' | 'glass' | 'ink'
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'btn-primary disabled:opacity-40 disabled:saturate-50',
+  primary: 'btn-primary disabled:opacity-40',
   secondary: 'bg-fill text-ink disabled:opacity-40',
-  ghost: 'text-brand-ink disabled:opacity-40',
+  ghost: 'text-ink disabled:opacity-40',
   danger: 'bg-danger-soft text-danger disabled:opacity-40',
-  outline: 'border border-line text-ink disabled:opacity-40',
-  glass: 'glass text-ink disabled:opacity-40',
-  ink: 'bg-ink text-page disabled:opacity-40',
 }
 
 export function Button({
@@ -44,7 +49,7 @@ export function Button({
   children,
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' | 'lg'; block?: boolean }) {
-  const sizes = { sm: 'min-h-9 px-4 text-[15px]', md: 'min-h-11 px-5 text-[17px]', lg: 'min-h-[52px] px-6 text-[17px]' }
+  const sizes = { sm: 'min-h-9 px-4 text-subhead', md: 'min-h-11 px-5 text-base', lg: 'min-h-[52px] px-6 text-base' }
   return (
     <button
       type="button"
@@ -62,8 +67,8 @@ export function IconButton({
   children,
   variant = 'plain',
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; variant?: 'plain' | 'glass' | 'fill' }) {
-  const v = { plain: 'text-ink active:bg-fill', glass: 'glass text-ink shadow-float', fill: 'bg-fill text-ink' }[variant]
+}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; variant?: 'plain' | 'fill' }) {
+  const v = { plain: 'text-ink active:bg-fill', fill: 'bg-fill text-ink' }[variant]
   return (
     <button type="button" aria-label={label} title={label} className={cx('press inline-flex size-11 shrink-0 items-center justify-center rounded-full', v, className)} {...rest}>
       {children}
@@ -77,16 +82,14 @@ export function Card({
   className,
   children,
   onClick,
-  tone,
   style,
 }: {
   className?: string
   children: ReactNode
   onClick?: () => void
-  tone?: Tone
   style?: CSSProperties
 }) {
-  const cls = cx('card relative overflow-hidden p-5', tone && `tone-${tone} tinted`, className)
+  const cls = cx('card relative overflow-hidden p-5', className)
   if (onClick)
     return (
       <button type="button" onClick={onClick} style={style} className={cx(cls, 'press block w-full text-left')}>
@@ -100,63 +103,61 @@ export function Card({
   )
 }
 
-const TONE_VAR = {
-  brand: 'var(--good)',
-  food: 'var(--food)',
-  train: 'var(--train)',
-  body: 'var(--body)',
-  amber: 'var(--amber)',
-  pink: 'var(--pink)',
-  indigo: 'var(--indigo)',
-  slate: 'var(--slate)',
-  protein: 'var(--protein)',
-  danger: 'var(--danger)',
+const TINT = {
+  brand: ['var(--brand)', 'var(--brand-ink)'],
+  food: ['var(--food)', 'var(--food-ink)'],
+  train: ['var(--train)', 'var(--train-ink)'],
+  body: ['var(--body)', 'var(--body-ink)'],
 } as const
 
-export type IconTone = keyof typeof TONE_VAR
+export type IconTone = keyof typeof TINT
 
-/** A coloured rounded square holding a white glyph, like the icons in iOS Settings. */
-export function IconTile({ tone = 'slate', size = 30, children, className }: { tone?: IconTone; size?: number; children: ReactNode; className?: string }) {
-  const c = TONE_VAR[tone]
+/** An icon on a soft tint of its topic's colour, for the few places that lead somewhere big. */
+export function IconTile({ tone, size = 44, children, className }: { tone: IconTone; size?: number; children: ReactNode; className?: string }) {
+  const [tint, ink] = TINT[tone]
   return (
     <span
-      className={cx('inline-flex shrink-0 items-center justify-center text-white', className)}
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size * 0.28,
-        background: `linear-gradient(180deg, color-mix(in oklab, ${c} 78%, white), ${c})`,
-      }}
+      className={cx('inline-flex shrink-0 items-center justify-center', className)}
+      style={{ width: size, height: size, borderRadius: size * 0.32, color: ink, background: `color-mix(in srgb, ${tint} var(--tint), transparent)` }}
     >
       {children}
     </span>
   )
 }
 
+/** The heading of a card: small, with its icon. On a gradient card it turns white. */
+export function CardTitle({ icon, children, aside, onColor, className }: { icon: ReactNode; children: ReactNode; aside?: ReactNode; onColor?: boolean; className?: string }) {
+  return (
+    <div className={cx('flex min-h-7 items-center justify-between gap-3 text-subhead font-semibold', onColor ? 'text-white/85' : 'text-ink-2', className)}>
+      <h2 className="flex min-w-0 items-center gap-1.5">
+        <span className="shrink-0">{icon}</span>
+        <span className="truncate">{children}</span>
+      </h2>
+      {aside}
+    </div>
+  )
+}
+
 /**
- * A screen. Tab roots get an iOS large title that hands over to a compact glass bar
- * on scroll; pushed screens (with `back`) get the compact bar from the start.
+ * A screen. Tab roots get a large title (the day goes below it, as `subtitle`) that hands
+ * over to a compact glass bar on scroll; pushed screens (with `back`) get the bar at once.
  */
 export function Screen({
   title,
-  eyebrow,
   subtitle,
   back,
   actions,
   children,
   className,
-  tone = 'neutral',
   large,
   bottomPad = true,
 }: {
   title?: ReactNode
-  eyebrow?: ReactNode
   subtitle?: ReactNode
   back?: boolean | string
   actions?: ReactNode
   children: ReactNode
   className?: string
-  tone?: Tone
   large?: boolean
   bottomPad?: boolean
 }) {
@@ -167,18 +168,17 @@ export function Screen({
   useEffect(() => {
     const el = sentinel.current
     if (!el || typeof IntersectionObserver === 'undefined') return
-    const io = new IntersectionObserver(([e]) => setScrolled(!e.isIntersecting), { rootMargin: '-60px 0px 0px 0px' })
+    const io = new IntersectionObserver(([e]) => setScrolled(!e.isIntersecting), { rootMargin: isLarge ? '-60px 0px 0px 0px' : '0px' })
     io.observe(el)
     return () => io.disconnect()
-  }, [])
+  }, [isLarge])
   const showBar = !isLarge || scrolled
   return (
-    <div className={cx(`tone-${tone}`, 'relative mx-auto min-h-dvh w-full max-w-xl', bottomPad && 'pb-[calc(env(safe-area-inset-bottom)+7.5rem)]')}>
-      <div aria-hidden className="ambient pointer-events-none fixed inset-x-0 top-0 -z-10 mx-auto h-[70vh] max-w-xl" />
+    <div className={cx('relative mx-auto min-h-dvh w-full max-w-xl', bottomPad && 'pb-[calc(env(safe-area-inset-bottom)+7.5rem)]')}>
       <header
         className={cx(
-          'sticky top-0 z-20 px-2 pt-[env(safe-area-inset-top)] transition-[background-color,border-color,backdrop-filter] duration-300',
-          showBar && scrolled ? 'border-b border-line bg-page/70 backdrop-blur-xl backdrop-saturate-150' : 'border-b border-transparent',
+          'sticky top-0 z-20 px-2 pt-[env(safe-area-inset-top)] transition-[background-color,backdrop-filter] duration-300',
+          scrolled && 'bg-page/75 backdrop-blur-xl backdrop-saturate-150',
         )}
       >
         <div className="flex min-h-13 items-center gap-1">
@@ -196,15 +196,14 @@ export function Screen({
           {actions && <div className="flex items-center gap-1 pr-1">{actions}</div>}
         </div>
       </header>
-      {isLarge && (title || eyebrow) && (
-        <div className="px-5 pb-2 pt-1">
-          {eyebrow && <p className="text-footnote font-semibold text-ink-2">{eyebrow}</p>}
-          {title && <h1 className="text-title">{title}</h1>}
-          {subtitle && <p className="mt-1 text-[15px] text-ink-2">{subtitle}</p>}
+      {isLarge && title && (
+        <div className="px-5 pb-3">
+          <h1 className="text-title">{title}</h1>
+          {subtitle && <p className="text-subhead text-ink-2">{subtitle}</p>}
         </div>
       )}
-      <div ref={sentinel} aria-hidden className="h-px" />
-      <main className={cx('px-4', className)}>{children}</main>
+      <div ref={sentinel} aria-hidden className={isLarge ? 'h-px' : 'absolute top-0 h-px'} />
+      <main className={cx('px-4', !isLarge && 'pt-2', className)}>{children}</main>
     </div>
   )
 }
@@ -220,8 +219,8 @@ export function StickyFooter({ children }: { children: ReactNode }) {
 
 export function SectionTitle({ children, action, className }: { children: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <div className={cx('mb-2.5 mt-8 flex min-h-9 items-end justify-between gap-2 px-1', className)}>
-      <h2 className="text-title2">{children}</h2>
+    <div className={cx('mb-2.5 mt-7 flex items-end justify-between gap-2 px-1', className)}>
+      <h2 className="text-title3">{children}</h2>
       {action}
     </div>
   )
@@ -232,7 +231,6 @@ export function ListRow({
   subtitle,
   detail,
   icon,
-  iconTone,
   picture,
   onClick,
   chevron = !!onClick,
@@ -243,7 +241,6 @@ export function ListRow({
   subtitle?: ReactNode
   detail?: ReactNode
   icon?: ReactNode
-  iconTone?: IconTone
   /** Leading picture at its own size, in place of an icon. */
   picture?: ReactNode
   onClick?: () => void
@@ -254,17 +251,12 @@ export function ListRow({
   const inner = (
     <>
       {picture}
-      {icon &&
-        (iconTone ? (
-          <IconTile tone={iconTone}>{icon}</IconTile>
-        ) : (
-          <span className="flex size-8 shrink-0 items-center justify-center text-ink-2">{icon}</span>
-        ))}
+      {icon && <span className={cx('flex w-6 shrink-0 items-center justify-center', !destructive && 'text-ink-2', destructive && 'text-danger')}>{icon}</span>}
       <span className="min-w-0 flex-1 py-0.5">
-        <span className={cx('text-[17px]', picture ? 'line-clamp-2 leading-snug' : 'block truncate', destructive && 'text-danger')}>{title}</span>
-        {subtitle && <span className="block truncate text-[15px] text-ink-2">{subtitle}</span>}
+        <span className={cx('text-base', picture ? 'line-clamp-2 leading-snug' : 'block truncate', destructive && 'text-danger')}>{title}</span>
+        {subtitle && <span className="block truncate text-subhead text-ink-2">{subtitle}</span>}
       </span>
-      {detail != null && <span className="shrink-0 text-right text-[17px] text-ink-2">{detail}</span>}
+      {detail != null && <span className="shrink-0 text-right text-base text-ink-2">{detail}</span>}
       {chevron && <IconChevronRight size={18} className="shrink-0 text-ink-3" />}
     </>
   )
@@ -292,9 +284,9 @@ export function TodayButton({ onClick, className }: { onClick: () => void; class
         haptic()
         onClick()
       }}
-      className={cx('press animate-pop-in inline-flex min-h-9 items-center gap-1.5 rounded-full bg-ink pl-3 pr-3.5 text-[15px] font-semibold text-page shadow-float', className)}
+      className={cx('press animate-pop-in inline-flex min-h-9 items-center gap-1.5 rounded-full bg-ink pl-3 pr-3.5 text-subhead font-semibold text-page shadow-float', className)}
     >
-      <IconReturn size={16} strokeWidth={2.4} />
+      <IconReturn size={16} />
       Heute
     </button>
   )
@@ -309,8 +301,8 @@ export function TodayButton({ onClick, className }: { onClick: () => void; class
  */
 export function Field({ label, hint, error, children, group }: { label: ReactNode; hint?: ReactNode; error?: ReactNode; children: ReactNode; group?: boolean }) {
   const id = useId()
-  const foot = error ? <span className="mt-1.5 block px-1 text-[15px] font-medium text-danger">{error}</span> : hint ? <span className="mt-1.5 block px-1 text-[15px] text-ink-2">{hint}</span> : null
-  const head = 'mb-1.5 block px-1 text-[15px] font-semibold text-ink-2'
+  const foot = error ? <span className="mt-1.5 block px-1 text-subhead text-danger">{error}</span> : hint ? <span className="mt-1.5 block px-1 text-subhead text-ink-2">{hint}</span> : null
+  const head = 'mb-1.5 block px-1 text-subhead font-semibold text-ink-2'
   if (group)
     return (
       <div role="group" aria-labelledby={id} className="block">
@@ -330,11 +322,40 @@ export function Field({ label, hint, error, children, group }: { label: ReactNod
   )
 }
 
-const inputCls =
-  'min-h-[52px] w-full rounded-2xl border border-transparent bg-fill px-4 text-ink outline-none transition-[border-color,box-shadow] placeholder:text-ink-3 focus:border-brand focus:shadow-[0_0_0_4px_var(--brand-soft)]'
+export const inputCls =
+  'min-h-[52px] w-full rounded-2xl border-[1.5px] border-transparent bg-[var(--field)] px-4 text-ink outline-none transition-[border-color] placeholder:text-ink-3 focus:border-ink'
 
 export function TextInput({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cx(inputCls, className)} {...rest} />
+}
+
+export function Select({ className, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return <select className={cx(inputCls, className)} {...rest} />
+}
+
+/** The one search field: a pill with a clear button. */
+export function SearchField({ value, onChange, className, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & { value: string; onChange: (v: string) => void }) {
+  return (
+    <div className={cx('relative', className)}>
+      <IconSearch size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-2" />
+      <input
+        type="search"
+        enterKeyHint="search"
+        autoComplete="off"
+        autoCorrect="off"
+        spellCheck={false}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={cx(inputCls, '!rounded-full !pl-12 !pr-12')}
+        {...rest}
+      />
+      {value && (
+        <button type="button" aria-label="Suche leeren" className="absolute right-1 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-ink-2" onClick={() => onChange('')}>
+          <IconX size={18} />
+        </button>
+      )}
+    </div>
+  )
 }
 
 /**
@@ -405,15 +426,14 @@ export function NumberInput({
         }}
         className={cx(inputCls, 'tabular-nums', unit && 'pr-14', inputClassName)}
       />
-      {unit && <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-[15px] font-medium text-ink-3">{unit}</span>}
+      {unit && <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-subhead text-ink-2">{unit}</span>}
     </div>
   )
 }
 
-/** A segmented control whose thumb slides to the chosen option. */
 /**
- * A segmented control whose thumb slides to the chosen option. "strong" is a dark
- * pill for switching a whole view; "glass" sits on a gradient card.
+ * A segmented control whose thumb slides to the chosen option. "glass" sits on a
+ * gradient card.
  */
 export function Segmented<T extends string | number>({
   value,
@@ -428,20 +448,19 @@ export function Segmented<T extends string | number>({
   onChange: (v: T) => void
   className?: string
   size?: 'xs' | 'sm' | 'md'
-  tone?: 'default' | 'strong' | 'glass'
+  tone?: 'default' | 'glass'
 }) {
   const index = options.findIndex((o) => o.value === value)
   const n = options.length
   // four or more long labels do not fit at 15 pt on a phone
   const tight = n >= 4 && options.some((o) => typeof o.label === 'string' && o.label.length > 9)
-  const track = { default: 'bg-fill', strong: 'bg-fill', glass: 'glass-on-color' }[tone]
+  const track = { default: 'bg-fill', glass: 'glass-on-color' }[tone]
   const thumb = {
     default: 'bg-surface shadow-[0_2px_8px_-2px_rgba(0,0,0,0.18)] dark:bg-white/18',
-    strong: 'bg-ink shadow-[0_4px_12px_-4px_rgba(0,0,0,0.35)]',
     glass: 'bg-white shadow-[0_4px_14px_-6px_rgba(0,0,0,0.3)]',
   }[tone]
-  const on = { default: 'text-ink', strong: 'text-page', glass: 'text-[var(--g-ink)]' }[tone]
-  const off = { default: 'text-ink-2', strong: 'text-ink-2', glass: 'text-white/90' }[tone]
+  const on = { default: 'text-ink', glass: 'text-[var(--g-ink)]' }[tone]
+  const off = { default: 'text-ink-2', glass: 'text-white/85' }[tone]
   return (
     <div role="radiogroup" className={cx('relative flex rounded-full p-1', track, className)}>
       {index >= 0 && (
@@ -459,10 +478,10 @@ export function Segmented<T extends string | number>({
           aria-checked={o.value === value}
           onClick={() => onChange(o.value)}
           className={cx(
-            'relative z-10 flex flex-1 items-center justify-center gap-1.5 rounded-full px-2 font-semibold transition-colors duration-200',
+            'relative z-10 flex min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition-colors duration-200',
             // the small one keeps a 44 pt tap area through an invisible margin
             { xs: "min-h-7 before:absolute before:-inset-y-2.5 before:inset-x-0 before:content-['']", sm: 'min-h-9', md: 'min-h-11' }[size],
-            size === 'xs' ? 'text-[14px]' : tight ? 'px-0.5 text-[14px] tracking-[-0.01em]' : 'text-[15px]',
+            tight ? 'text-footnote tracking-tight' : size === 'xs' ? 'px-2 text-footnote' : 'px-2 text-subhead',
             o.value === value ? on : off,
           )}
         >
@@ -478,8 +497,8 @@ export function Toggle({ checked, onChange, label, hint, disabled }: { checked: 
   return (
     <div className={cx('flex min-h-[58px] items-center gap-3 px-4 py-2', disabled && 'opacity-50')}>
       <label htmlFor={id} className="min-w-0 flex-1">
-        <span className="block text-[17px]">{label}</span>
-        {hint && <span className="block text-[15px] text-ink-2">{hint}</span>}
+        <span className="block text-base">{label}</span>
+        {hint && <span className="block text-subhead text-ink-2">{hint}</span>}
       </label>
       <button
         id={id}
@@ -503,13 +522,22 @@ export function Chip({ active, onClick, children, className }: { active?: boolea
       onClick={onClick}
       aria-pressed={active}
       className={cx(
-        'press inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-[15px] font-semibold',
-        active ? 'bg-ink text-page' : 'card !rounded-full text-ink',
+        'press inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-subhead font-semibold',
+        active ? 'bg-ink text-page' : 'bg-fill text-ink',
         className,
       )}
     >
       {children}
     </button>
+  )
+}
+
+/** The round mark of a chosen option in a list of choices. */
+export function CheckMark({ on }: { on: boolean }) {
+  return (
+    <span aria-hidden className={cx('flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors', on ? 'border-transparent bg-ink text-page' : 'border-fill-strong')}>
+      {on && <IconCheck size={14} />}
+    </span>
   )
 }
 
@@ -522,7 +550,7 @@ export function Notice({ tone = 'info', children, className }: { tone?: 'info' |
   }
   const Icon = tone === 'ok' ? IconCheckCircle : tone === 'info' ? IconInfo : IconAlert
   return (
-    <div className={cx('flex gap-3 rounded-[18px] px-4 py-3 text-[15px] leading-snug', tones[tone], className)}>
+    <div className={cx('flex gap-3 rounded-2xl px-4 py-3 text-subhead leading-snug', tones[tone], className)}>
       <Icon size={18} className="mt-0.5 shrink-0" />
       <div className="min-w-0 flex-1">{children}</div>
     </div>
@@ -532,14 +560,13 @@ export function Notice({ tone = 'info', children, className }: { tone?: 'info' |
 export function EmptyState({ icon, title, children }: { icon?: ReactNode; title: ReactNode; children?: ReactNode }) {
   return (
     <div className="flex flex-col items-center px-6 py-10 text-center">
-      {icon && <div className="mb-4 flex size-16 items-center justify-center rounded-[22px] bg-fill text-ink-2">{icon}</div>}
+      {icon && <div className="mb-4 flex size-16 items-center justify-center rounded-2xl bg-fill text-ink-2">{icon}</div>}
       <p className="text-title3">{title}</p>
-      {children && <div className="mt-1.5 max-w-xs text-[17px] text-ink-2">{children}</div>}
+      {children && <div className="mt-1.5 max-w-xs text-base text-ink-2">{children}</div>}
     </div>
   )
 }
 
-/** A bottom sheet. Closes on the backdrop, the close button, Escape, or a drag down. */
 /**
  * The part of the screen the iOS keyboard leaves free, while it is open. Safari and
  * Home Screen apps lay the keyboard over the page, so anything fixed to the bottom
@@ -567,7 +594,7 @@ function useVisibleArea(active: boolean): { top: number; height: number } | null
   return area
 }
 
-/** A panel from the bottom; `tone` gives it the gradient of the card it belongs to. */
+/** A panel from the bottom, closed by the backdrop, the button, Escape or a drag down. `tone` gives it the gradient of the card it belongs to. */
 export function Sheet({ open, onClose, title, children, footer, tone }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; footer?: ReactNode; tone?: 'grad-violet' }) {
   const [drag, setDrag] = useState(0)
   const start = useRef<{ y: number; t: number } | null>(null)
@@ -604,19 +631,19 @@ export function Sheet({ open, onClose, title, children, footer, tone }: { open: 
     <div className="fixed inset-x-0 top-0 z-50 flex h-dvh items-end justify-center" style={area ? { top: area.top, height: area.height } : undefined} role="dialog" aria-modal="true">
       <button type="button" aria-label="Schließen" className="animate-fade fixed inset-0 bg-black/45 backdrop-blur-[2px]" onClick={onClose} />
       <div
-        className={cx('animate-sheet relative flex w-full max-w-xl flex-col', tone ? `grad-card !rounded-b-none !rounded-t-[32px] ${tone}` : 'rounded-t-[32px] bg-surface text-ink shadow-float', area ? 'max-h-[96%]' : 'max-h-[92%] pb-[env(safe-area-inset-bottom)]')}
+        className={cx('animate-sheet relative flex w-full max-w-xl flex-col', tone ? `grad-card !rounded-b-none !rounded-t-card ${tone}` : 'rounded-t-card bg-surface text-ink shadow-float', area ? 'max-h-[96%]' : 'max-h-[92%] pb-[env(safe-area-inset-bottom)]')}
         style={{ transform: drag ? `translateY(${drag}px)` : undefined, transition: drag ? 'none' : 'transform 260ms var(--ease-spring)' }}
       >
         <div className="touch-none cursor-grab select-none" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
           <div className={cx('mx-auto mt-2 h-1.5 w-10 rounded-full', tone ? 'bg-white/45' : 'bg-fill-strong')} />
           <div className="flex items-center gap-2 px-5 pb-1 pt-2">
-            <div className="min-w-0 flex-1 text-[19px] font-bold tracking-tight">{title}</div>
+            <div className="min-w-0 flex-1 text-title3">{title}</div>
             <IconButton label="Schließen" variant={tone ? 'plain' : 'fill'} className={cx('-mr-1 size-9', tone && 'glass-on-color !text-white')} onClick={onClose} onPointerDown={(e) => e.stopPropagation()}>
               <IconX size={18} />
             </IconButton>
           </div>
         </div>
-        <div className="overflow-y-auto overscroll-contain px-5 pb-5 pt-1">{children}</div>
+        <div className="in-sheet overflow-y-auto overscroll-contain px-5 pb-5 pt-1">{children}</div>
         {footer && <div className={cx('border-t px-5 pb-3 pt-3', tone ? 'border-white/20' : 'border-line')}>{footer}</div>}
       </div>
     </div>
@@ -638,17 +665,17 @@ export function MacroBar({ label, value, target, color, track, unit = 'g', compa
       <div className="h-full rounded-full transition-[width] duration-700 ease-[var(--ease-out)]" style={{ width: `${pct * 100}%`, background: over ? 'var(--warn)' : color }} />
     </div>
   )
-  const overTag = over && <span className="ml-1 rounded-full bg-warn-soft px-1.5 py-px text-[12px] font-semibold text-warn-ink">drüber</span>
+  const overTag = over && <span className="ml-1 rounded-full bg-warn-soft px-1.5 py-px text-caption font-semibold text-warn-ink">drüber</span>
   if (compact)
     // stacked for narrow columns: name, then amount, then the meter
     return (
       <div className="min-w-0">
-        <div className="flex items-center gap-1.5 text-[13px] font-semibold">
+        <div className="flex items-center gap-1.5 text-footnote font-semibold">
           <span className="size-2 shrink-0 rounded-full" style={{ background: color }} />
           <span className="truncate">{label}</span>
         </div>
-        <div className="mb-1.5 mt-0.5 truncate text-[13px] text-ink-2">
-          <span className="text-[15px] font-bold text-ink">{fmtInt(value)}</span> / {fmtInt(target)} {unit}
+        <div className="mb-1.5 mt-0.5 truncate text-footnote text-ink-2">
+          <span className="text-subhead font-semibold text-ink">{fmtInt(value)}</span> / {fmtInt(target)} {unit}
           {overTag}
         </div>
         {bar}
@@ -656,7 +683,7 @@ export function MacroBar({ label, value, target, color, track, unit = 'g', compa
     )
   return (
     <div>
-      <div className="mb-1.5 flex items-baseline justify-between gap-2 text-[15px]">
+      <div className="mb-1.5 flex items-baseline justify-between gap-2 text-subhead">
         <span className="flex items-center gap-1.5 font-semibold">
           <span className="size-2 rounded-full" style={{ background: color }} />
           {label}
@@ -756,12 +783,12 @@ export function Sparkline({ values, color = 'var(--body)', width = 120, height =
 export function Stepper({ value, onChange, step = 1, min = 0, format = (n: number) => String(n) }: { value: number; onChange: (n: number) => void; step?: number; min?: number; format?: (n: number) => string }) {
   return (
     <div className="flex items-center gap-1 rounded-full bg-fill p-1">
-      <button type="button" aria-label="Weniger" className="press size-10 rounded-full text-xl font-semibold active:bg-surface" onClick={() => onChange(Math.max(min, Math.round((value - step) * 100) / 100))}>
-        −
+      <button type="button" aria-label="Weniger" className="press flex size-10 items-center justify-center rounded-full active:bg-surface" onClick={() => onChange(Math.max(min, Math.round((value - step) * 100) / 100))}>
+        <IconMinus size={18} />
       </button>
       <span className="min-w-12 text-center font-semibold tabular-nums">{format(value)}</span>
-      <button type="button" aria-label="Mehr" className="press size-10 rounded-full text-xl font-semibold active:bg-surface" onClick={() => onChange(Math.round((value + step) * 100) / 100)}>
-        +
+      <button type="button" aria-label="Mehr" className="press flex size-10 items-center justify-center rounded-full active:bg-surface" onClick={() => onChange(Math.round((value + step) * 100) / 100)}>
+        <IconPlus size={18} />
       </button>
     </div>
   )
@@ -771,7 +798,7 @@ export function Dots({ count, active }: { count: number; active: number }) {
   return (
     <div className="flex justify-center gap-1.5" aria-label={`Schritt ${active + 1} von ${count}`}>
       {Array.from({ length: count }, (_, i) => (
-        <span key={i} className={cx('h-1.5 rounded-full transition-all duration-300', i === active ? 'w-7 bg-brand' : i < active ? 'w-1.5 bg-brand/50' : 'w-1.5 bg-fill-strong')} />
+        <span key={i} className={cx('h-1.5 rounded-full transition-all duration-300', i === active ? 'w-7 bg-ink' : i < active ? 'w-1.5 bg-ink/50' : 'w-1.5 bg-fill-strong')} />
       ))}
     </div>
   )
@@ -786,7 +813,7 @@ export function Spinner({ className }: { className?: string }) {
 export interface SwipeAction {
   label: string
   icon: ReactNode
-  tone: 'danger' | 'neutral' | 'brand'
+  tone: 'danger' | 'neutral'
   onClick: () => void
 }
 
@@ -842,8 +869,8 @@ export function SwipeRow({ children, actions, onTap, className }: { children: Re
               a.onClick()
             }}
             className={cx(
-              'flex flex-1 flex-col items-center justify-center gap-1 text-[13px] font-semibold text-white',
-              a.tone === 'danger' ? 'bg-[var(--danger)]' : a.tone === 'brand' ? 'bg-[var(--body)]' : 'bg-[var(--slate)]',
+              'flex flex-1 flex-col items-center justify-center gap-1 text-footnote font-semibold text-white',
+              a.tone === 'danger' ? 'bg-[var(--danger)]' : 'bg-[var(--slate)]',
             )}
           >
             {a.icon}

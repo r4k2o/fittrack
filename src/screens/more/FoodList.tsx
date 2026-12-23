@@ -14,10 +14,9 @@ import { importFoodList, myFoods, removeFoodList, seedBaseFoods } from '../../st
 import { BASE_LIST_NAME } from '../../lib/baseFoods'
 import { setSetting } from '../../store/settings'
 import { IconUpload } from '../../ui/icons'
-import { Button, Card, EmptyState, Field, Group, ListRow, Notice, Screen, SectionTitle, Sheet, Spinner, TextInput } from '../../ui/kit'
+import { Button, Card, EmptyState, Field, Group, ListRow, Notice, Screen, SectionTitle, Select, Sheet, Spinner, TextInput } from '../../ui/kit'
 import { useToast } from '../../ui/toast'
 
-const selectCls = 'min-h-11 w-full rounded-xl bg-fill px-3 text-[15px] outline-none focus:ring-2 focus:ring-accent'
 
 export default function FoodList() {
   const navigate = useNavigate()
@@ -66,20 +65,20 @@ export default function FoodList() {
       <Card>
         {meta ? (
           <>
-            <p className="text-xl font-bold">{meta.name}</p>
-            <p className="text-[15px] text-ink-2">
+            <p className="text-title3">{meta.name}</p>
+            <p className="text-subhead text-ink-2">
               {fmtInt(meta.count)} Lebensmittel · {meta.name === BASE_LIST_NAME ? 'eingebaut' : `importiert am ${formatDate(localDay(new Date(meta.importedAt)))}`}
             </p>
             {meta.name === BASE_LIST_NAME && (
-              <p className="mt-2 text-[15px] text-ink-2">
+              <p className="mt-2 text-subhead text-ink-2">
                 Typische Durchschnittswerte pro 100 g mit österreichischen Namen und üblichen Portionen. Markenprodukte findest du in der Suche unter „Online suchen“ oder per Barcode.
               </p>
             )}
           </>
         ) : (
           <>
-            <p className="text-xl font-bold">Keine Lebensmittelliste</p>
-            <p className="mt-1 text-[15px] text-ink-2">Die Suche findet nur, was du gescannt oder angelegt hast, und online Markenprodukte.</p>
+            <p className="text-title3">Keine Lebensmittelliste</p>
+            <p className="mt-1 text-subhead text-ink-2">Die Suche findet nur, was du gescannt oder angelegt hast, und online Markenprodukte.</p>
             <Button
               block
               className="mt-3"
@@ -106,10 +105,10 @@ export default function FoodList() {
       )}
 
       <SectionTitle>Woher bekommen</SectionTitle>
-      <Card className="space-y-2 text-[15px] text-ink-2">
+      <Card className="space-y-2 text-subhead text-ink-2">
         <p>
           <b className="text-ink">BLS 4.0</b>, der Bundeslebensmittelschlüssel (7.140 Lebensmittel), ist kostenlos auf{' '}
-          <a className="text-brand-ink underline" href="https://blsdb.de" target="_blank" rel="noreferrer">
+          <a className="text-ink underline" href="https://blsdb.de" target="_blank" rel="noreferrer">
             blsdb.de
           </a>
           . Den Download in Numbers oder Excel öffnen, als CSV exportieren und hier importieren. Vor dem öffentlichen Teilen die Lizenz lesen.
@@ -154,7 +153,7 @@ export default function FoodList() {
       >
         {table && mapped && (
           <div className="space-y-4 pb-2">
-            <p className="text-[15px] text-ink-2">
+            <p className="text-subhead text-ink-2">
               {fmtInt(table.rows.length)} Zeilen, {table.header.length} Spalten. Jeder Wert unten ist einer Spalte zugeordnet; ändere falsche Zuordnungen.
             </p>
             <Field label="Name der Liste">
@@ -163,9 +162,8 @@ export default function FoodList() {
             <div className="space-y-2">
               {FIELDS.map((f: FieldKey) => (
                 <label key={f} className="grid grid-cols-[9rem_1fr] items-center gap-2">
-                  <span className="text-[15px] font-medium">{FIELD_LABEL[f]}</span>
-                  <select
-                    className={selectCls}
+                  <span className="text-subhead">{FIELD_LABEL[f]}</span>
+                  <Select
                     value={map[f] ?? ''}
                     onChange={(e) => {
                       const v = e.target.value
@@ -181,15 +179,15 @@ export default function FoodList() {
                         {h || `Spalte ${i + 1}`}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               ))}
             </div>
             {missing.length > 0 && <Notice tone="danger">Spalte wählen für: {missing.map((m) => FIELD_LABEL[m]).join(', ')}.</Notice>}
             {mapped.foods.length > 0 && (
               <div>
-                <p className="mb-1 text-[13px] font-semibold text-ink-2">Vorschau, pro 100 g</p>
-                <table className="w-full text-[15px] tabular-nums">
+                <p className="mb-1 text-footnote font-semibold text-ink-2">Vorschau, pro 100 g</p>
+                <table className="w-full text-subhead tabular-nums">
                   <tbody className="divide-y divide-line">
                     {mapped.foods.slice(0, 5).map((f) => (
                       <tr key={f.key}>

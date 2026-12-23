@@ -97,23 +97,23 @@ export default function Summary() {
 
   return (
     <Screen back="/train" title={session.name} subtitle={formatDayLong(session.date)}>
-      <Card className="animate-rise mt-1 !p-6 text-center">
+      <Card className="animate-rise text-center">
         <span className="animate-pop mx-auto flex size-16 items-center justify-center rounded-full btn-accent">
-          <IconCheck size={34} strokeWidth={3} />
+          <IconCheck size={34} />
         </span>
         <p className="mt-4 text-title2">Training geschafft</p>
-        <p className="mt-1 text-[15px] text-ink-2">
+        <p className="mt-1 text-subhead text-ink-2">
           {session.name} · {formatDayLong(session.date)}
         </p>
-        <div className="mt-5 grid grid-cols-3 divide-x divide-line rounded-[18px] bg-fill py-3">
+        <div className="mt-5 grid grid-cols-3 divide-x divide-line rounded-2xl bg-fill py-3">
           {[
             { label: 'Dauer', value: fmtDuration(duration) },
             { label: 'Sätze', value: fmtInt(stats.workSets) },
             { label: 'Volumen, kg', value: fmtInt(stats.volumeKg) },
           ].map((x) => (
             <div key={x.label}>
-              <div className="truncate text-[24px] font-bold tracking-tight">{x.value}</div>
-              <div className="text-[13px] font-semibold text-ink-2">{x.label}</div>
+              <div className="truncate text-title2">{x.value}</div>
+              <div className="text-footnote font-semibold text-ink-2">{x.label}</div>
             </div>
           ))}
         </div>
@@ -122,15 +122,15 @@ export default function Summary() {
       {records && records.length > 0 && (
         <>
           <SectionTitle>Rekorde</SectionTitle>
-          <Card className="space-y-4 !p-4">
+          <Card className="space-y-4">
             {records.map((r) => (
               <div key={r.exerciseId} className="flex items-center gap-3">
-                <IconTile tone="amber" size={38}>
-                  <IconTrophy size={20} />
+                <IconTile tone="train">
+                  <IconTrophy size={22} />
                 </IconTile>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{name(r.exerciseId)}</span>
-                  <span className="block text-[15px] text-ink-2">
+                  <span className="block text-subhead text-ink-2">
                     Geschätztes 1RM {fmt1(r.e1rm)} kg{r.previous != null ? `, vorher ${fmt1(r.previous)} kg` : ' · erster Rekord'}
                   </span>
                 </span>
@@ -149,24 +149,24 @@ export default function Summary() {
           const seconds = exercises.find((e) => e.id === exId)?.unit === 'seconds'
           const best = Math.max(...list.map((s) => e1rm(s.weightKg, s.reps) ?? 0))
           return (
-            <Card key={exId} className="!p-4">
+            <Card key={exId} >
               <div className="flex items-center gap-3">
                 <ExerciseIcon ex={exercises.find((e) => e.id === exId)} />
                 <div className="min-w-0">
                   <p className="line-clamp-2 font-semibold leading-snug">{name(exId)}</p>
-                  {best > 0 && <p className="text-[13px] font-semibold text-ink-3">e1RM {fmt1(best)} kg</p>}
+                  {best > 0 && <p className="text-footnote font-semibold text-ink-2">e1RM {fmt1(best)} kg</p>}
                 </div>
               </div>
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {list.map((s) => (
-                  <span key={s.id} className="rounded-full bg-fill px-2.5 py-1 text-[15px] font-semibold tabular-nums">
+                  <span key={s.id} className="rounded-full bg-fill px-2.5 py-1 text-subhead font-semibold tabular-nums">
                     {fmt2(s.weightKg)} × {s.reps}
                   </span>
                 ))}
               </div>
               {target && (
                 <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-3">
-                  <p className="min-w-0 text-[15px] text-ink-2">
+                  <p className="min-w-0 text-subhead text-ink-2">
                     Nächstes Mal <span className="font-semibold tabular-nums text-ink">{targetText(target, seconds)}</span>
                   </p>
                   <ProgressChip target={target} seconds={seconds} assisted={ASSISTED.has(exId)} className="shrink-0" />
@@ -201,7 +201,7 @@ export default function Summary() {
           </Button>
         }
       >
-        <p className="mb-3 text-[15px] text-ink-2">Gleiche Übungen und Satzzahl. Beim nächsten Mal startet jeder Satz mit den Werten von heute.</p>
+        <p className="mb-3 text-subhead text-ink-2">Gleiche Übungen und Satzzahl. Beim nächsten Mal startet jeder Satz mit den Werten von heute.</p>
         <TextInput autoFocus placeholder="z. B. Oberkörper A" value={naming ?? ''} onChange={(e) => setNaming(e.target.value)} />
       </Sheet>
     </Screen>

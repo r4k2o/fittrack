@@ -10,8 +10,8 @@ import { KCAL_TOLERANCE, kcalDays, targetLookup, type KcalDay } from '../../lib/
 import { WEEKDAY_SHORT } from '../../lib/volume'
 import { weekdayOf } from '../../lib/weekplan'
 import { allTargets, dayIntakes } from '../../store/progress'
-import { IconCheck } from '../../ui/icons'
-import { cx } from '../../ui/kit'
+import { IconCheck, IconFood } from '../../ui/icons'
+import { CardTitle, cx } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { Legend } from './charts'
 
@@ -59,21 +59,21 @@ export function KcalCard() {
   if (days.every((d) => d.kcal == null))
     return (
       <section className="card animate-rise p-5">
-        <h2 className="text-title3">Kalorien</h2>
-        <p className="mt-1 text-[15px] text-ink-2">Sobald du Mahlzeiten einträgst, siehst du hier jeden Tag gegen dein Ziel.</p>
+        <CardTitle icon={<IconFood size={18} />}>Kalorien</CardTitle>
+        <p className="mt-1 text-subhead text-ink-2">Sobald du Mahlzeiten einträgst, siehst du hier jeden Tag gegen dein Ziel.</p>
       </section>
     )
 
   return (
     <section className="card animate-rise p-5">
-      <h2 className="text-title3">Kalorien</h2>
+      <CardTitle icon={<IconFood size={18} />}>Kalorien</CardTitle>
       {judged.length > 0 ? (
         <p className="mt-2 flex items-baseline gap-2">
-          <span className="text-[44px] font-bold leading-none tracking-[-0.035em]">{reached}</span>
-          <span className="text-[17px] font-semibold text-ink-2">von {judged.length === 1 ? 'einem Tag' : `${judged.length} Tagen`} im Ziel</span>
+          <span className="text-hero">{reached}</span>
+          <span className="text-headline text-ink-2">von {judged.length === 1 ? 'einem Tag' : `${judged.length} Tagen`} im Ziel</span>
         </p>
       ) : (
-        <p className="mt-1 text-[15px] text-ink-2">Heute läuft noch. Ab morgen siehst du, ob du dein Ziel erreicht hast.</p>
+        <p className="mt-1 text-subhead text-ink-2">Heute läuft noch. Ab morgen siehst du, ob du dein Ziel erreicht hast.</p>
       )}
 
       <div className="relative mt-5" style={{ height: HEIGHT }}>
@@ -94,7 +94,7 @@ export function KcalCard() {
                 className={cx('flex w-[68%] max-w-6 shrink-0 items-end justify-center rounded-t-[4px] pb-1 text-surface transition-[height,opacity] duration-300', picked && d.date !== picked && 'opacity-45')}
                 style={{ height: d.kcal ? y(d.kcal) : 2, background: COLOR[d.status] }}
               >
-                {d.status === 'reached' && <IconCheck size={13} strokeWidth={3.4} />}
+                {d.status === 'reached' && <IconCheck size={13} />}
               </span>
             </button>
           ))}
@@ -108,15 +108,15 @@ export function KcalCard() {
           />
         ))}
       </div>
-      <div className="mt-1.5 flex border-t border-line pt-1.5 text-center text-[12px] font-medium text-ink-2" aria-hidden>
+      <div className="mt-1.5 flex border-t border-line pt-1.5 text-center text-caption text-ink-2" aria-hidden>
         {days.map((d) => (
-          <span key={d.date} className={cx('min-w-0 flex-1', d.date === today && 'font-bold text-ink')}>
+          <span key={d.date} className={cx('min-w-0 flex-1', d.date === today && 'font-semibold text-ink')}>
             {WEEKDAY_SHORT[weekdayOf(d.date)]}
           </span>
         ))}
       </div>
 
-      <p className="mt-3 min-h-5 text-[15px] text-ink-2" aria-live="polite">
+      <p className="mt-3 min-h-5 text-subhead text-ink-2" aria-live="polite">
         {shown ? describe(shown, today) : average != null ? `Im Schnitt ${fmtInt(average)} kcal am Tag` : ''}
       </p>
       <Legend

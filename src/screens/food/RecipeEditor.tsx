@@ -8,8 +8,8 @@ import { db, type Food } from '../../db'
 import { fmt1, fmtInt } from '../../lib/format'
 import { recipeTotals } from '../../lib/recipes'
 import { deleteRecipe, restoreRecipe, saveRecipe, type RecipeDraft } from '../../store/recipes'
-import { IconPlus, IconTrash } from '../../ui/icons'
-import { Button, Card, EmptyState, Field, IconButton, Notice, NumberInput, Screen, Spinner, Stepper, StickyFooter, TextInput } from '../../ui/kit'
+import { IconFood, IconPlus, IconTrash } from '../../ui/icons'
+import { Button, Card, CardTitle, EmptyState, Field, IconButton, Notice, NumberInput, Screen, Spinner, Stepper, StickyFooter, TextInput } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
 import { FoodSearchSheet } from './FoodSearchSheet'
@@ -83,25 +83,25 @@ export default function RecipeEditor() {
         ) : undefined
       }
     >
-      <div className="space-y-4 pt-2">
+      <div className="space-y-4">
         <Field label="Name">
           <TextInput value={draft.name} placeholder="z. B. Hähnchen-Curry" onChange={(e) => set({ name: e.target.value })} />
         </Field>
 
-        <Card className="!p-5">
-          <p className="text-[15px] font-semibold text-ink-2">Pro Portion{t.servingG > 0 ? ` · ${fmtInt(t.servingG)} g` : ''}</p>
+        <Card>
+          <CardTitle icon={<IconFood size={18} />}>Pro Portion{t.servingG > 0 ? ` · ${fmtInt(t.servingG)} g` : ''}</CardTitle>
           <p className="mt-0.5 flex items-baseline gap-1.5">
-            <span className="text-[44px] font-bold leading-none tracking-[-0.04em] tabular-nums">{fmtInt(t.perServing.kcal)}</span>
-            <span className="text-[15px] font-semibold text-ink-2">kcal</span>
+            <span className="text-hero tabular-nums">{fmtInt(t.perServing.kcal)}</span>
+            <span className="text-headline text-ink-2">kcal</span>
           </p>
-          <div className="mt-3 grid grid-cols-3 gap-2 text-[15px]">
+          <div className="mt-3 grid grid-cols-3 gap-2 text-subhead">
             {[
               { label: 'Eiweiß', v: t.perServing.protein, c: 'var(--protein)' },
               { label: 'Kohlenh.', v: t.perServing.carbs, c: 'var(--carbs)' },
               { label: 'Fett', v: t.perServing.fat, c: 'var(--fat)' },
             ].map((x) => (
               <div key={x.label}>
-                <p className="flex items-center gap-1 text-[13px] font-semibold text-ink-2">
+                <p className="flex items-center gap-1 text-footnote font-semibold text-ink-2">
                   <span className="size-2 rounded-full" style={{ background: x.c }} />
                   {x.label}
                 </p>
@@ -109,21 +109,21 @@ export default function RecipeEditor() {
               </div>
             ))}
           </div>
-          <p className="mt-3 text-[15px] text-ink-2">
+          <p className="mt-3 text-subhead text-ink-2">
             Pro 100 g Gericht: {fmtInt(t.per100.kcal)} kcal · {fmt1(t.per100.protein)} g Eiweiß
           </p>
         </Card>
 
         <div className="flex items-center justify-between gap-3 px-1">
           <div>
-            <p className="text-[16px] font-semibold">Portionen</p>
-            <p className="text-[15px] text-ink-2">Wie viele Portionen das Gericht ergibt</p>
+            <p className="text-headline">Portionen</p>
+            <p className="text-subhead text-ink-2">Wie viele Portionen das Gericht ergibt</p>
           </div>
           <Stepper value={draft.servings} min={1} onChange={(n) => set({ servings: Math.max(1, Math.round(n)) })} />
         </div>
 
         <section>
-          <h2 className="mb-2 px-1 text-[18px] font-semibold tracking-[-0.01em]">Zutaten</h2>
+          <h2 className="mb-2.5 px-1 text-title3">Zutaten</h2>
           {t.missing > 0 && (
             <Notice tone="warn" className="mb-2">
               {t.missing} {t.missing === 1 ? 'Zutat ist' : 'Zutaten sind'} nicht mehr in deinen Lebensmitteln und zählen nicht mit.
@@ -135,22 +135,22 @@ export default function RecipeEditor() {
               return (
                 <div key={`${ing.foodId}-${i}`} className="flex items-center gap-2 py-2 pl-4 pr-2">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[15px] font-medium">{f?.name ?? 'Fehlendes Lebensmittel'}</p>
-                    <p className="text-[15px] tabular-nums text-ink-2">{f ? `${fmtInt((f.per100.kcal * ing.grams) / 100)} kcal` : '—'}</p>
+                    <p className="truncate text-base">{f?.name ?? 'Fehlendes Lebensmittel'}</p>
+                    <p className="text-subhead tabular-nums text-ink-2">{f ? `${fmtInt((f.per100.kcal * ing.grams) / 100)} kcal` : '—'}</p>
                   </div>
                   <NumberInput value={ing.grams || null} ariaLabel={`${f?.name ?? 'Zutat'}, Gramm roh`} onChange={(n) => setGrams(i, n)} className="w-24" inputClassName="text-right" />
-                  <span className="text-[15px] text-ink-2">g</span>
-                  <IconButton label={`${f?.name ?? 'Zutat'} entfernen`} className="size-9 text-ink-3" onClick={() => set({ ingredients: draft.ingredients.filter((_, j) => j !== i) })}>
+                  <span className="text-subhead text-ink-2">g</span>
+                  <IconButton label={`${f?.name ?? 'Zutat'} entfernen`} className="text-ink-2" onClick={() => set({ ingredients: draft.ingredients.filter((_, j) => j !== i) })}>
                     <IconTrash size={18} />
                   </IconButton>
                 </div>
               )
             })}
-            <button type="button" className="press flex min-h-12 w-full items-center gap-2 px-4 text-[15px] font-semibold text-brand-ink" onClick={() => setAdding(true)}>
-              <IconPlus size={18} strokeWidth={2.6} /> Zutat hinzufügen
+            <button type="button" className="press flex min-h-12 w-full items-center gap-2 px-4 text-subhead font-semibold text-ink" onClick={() => setAdding(true)}>
+              <IconPlus size={18} /> Zutat hinzufügen
             </button>
           </div>
-          <p className="mt-2 px-1 text-[15px] text-ink-2">Zutaten roh wiegen. Gesamt: {fmtInt(t.rawG)} g.</p>
+          <p className="mt-2 px-1 text-subhead text-ink-2">Zutaten roh wiegen. Gesamt: {fmtInt(t.rawG)} g.</p>
         </section>
 
         <Field label="Gewicht gekocht" hint={`Das fertige Gericht ohne Topf wiegen. Leer nimmt das Rohgewicht (${fmtInt(t.rawG)} g).`}>

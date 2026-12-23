@@ -62,8 +62,8 @@ const TAB_ROOTS: string[] = TABS.map((t) => t.to)
 const NO_TABS = [/^\/welcome/, /^\/food\/scan/, /^\/train\/session\//, /^\/train\/plan\/(new|own)/, /^\/food\/recipe\//, /^\/train\/cardio\/./, /^\/progress\/photos\/new/, /^\/food\/photo/, /^\/food\/voice/, /^\/progress\/review/, /^\/more\/targets/, /^\/assistant/]
 
 /**
- * Symbols only, on a bar of Liquid Glass: the page shows through, bends at the rim, and a
- * brighter lens glides to the open tab, stretching on the way (index.css: .lg).
+ * Symbols only, on a bar of Liquid Glass: the page shows through, and a soft lens
+ * glides to the open tab, stretching on the way (index.css: .lg).
  */
 function TabBar() {
   const backupDue = useBackupDue()
@@ -81,7 +81,6 @@ function TabBar() {
     <nav aria-label="Hauptmenü" className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-5 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
       <div className="lg pointer-events-auto mx-auto flex max-w-sm p-1">
         <span aria-hidden className="lg-body" />
-        <span aria-hidden className="lg-rim" />
         <span aria-hidden className="lg-lens-track" style={{ width: `calc((100% - 8px) / ${TABS.length})`, transform: `translateX(${index * 100}%)` }}>
           <span key={moves} className={cx('lg-lens', moves > 0 && 'lg-lens-move')} />
         </span>
@@ -97,8 +96,8 @@ function TabBar() {
               className={cx('press relative flex min-h-14 flex-1 items-center justify-center rounded-full text-ink')}
             >
               <span className="relative">
-                <Icon size={27} filled={active} className={cx('transition-opacity duration-300', active ? moves > 0 && 'animate-tab' : 'opacity-65')} />
-                {due && <span aria-hidden className="absolute -right-1 -top-0.5 size-2.5 rounded-full bg-danger shadow-[0_0_0_2px_var(--surface)]" />}
+                <Icon size={27} filled={active} className={cx('transition-opacity duration-300', active ? moves > 0 && 'animate-tab' : 'opacity-85')} />
+                {due && <span aria-hidden className="absolute -right-1 -top-0.5 size-2.5 rounded-full bg-danger" />}
               </span>
             </NavLink>
           )
@@ -130,7 +129,7 @@ function AssistantButton() {
 
 function Splash() {
   return (
-    <div className="flex min-h-dvh items-center justify-center text-muted">
+    <div className="flex min-h-dvh items-center justify-center text-ink-2">
       <Spinner />
     </div>
   )

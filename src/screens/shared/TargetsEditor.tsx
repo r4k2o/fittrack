@@ -71,7 +71,6 @@ function EditableNumber({ value, label, onChange, className }: { value: number; 
         onBlur={commit}
         onKeyDown={(e) => e.key === 'Enter' && field.current?.blur()}
         className={cx('w-full min-w-0 rounded-xl bg-white/20 text-center', className)}
-        // inline, because the field rules in index.css are outside Tailwind's layers
         style={{ fontSize: 'inherit', outline: 'none' }}
       />
     )
@@ -109,7 +108,7 @@ export function TargetsEditor({ inputs, onChange }: { inputs: TargetInputs; onCh
   return (
     <div className="space-y-3">
       <section className="grad-card grad-coral animate-rise p-5">
-        <div className="flex min-h-9 items-center justify-between gap-2 text-[15px] font-semibold text-white/85">
+        <div className="flex min-h-9 items-center justify-between gap-2 text-subhead font-semibold text-white/85">
           <span className="flex items-center gap-1.5">
             <IconFood size={18} /> Tagesziel
           </span>
@@ -126,16 +125,16 @@ export function TargetsEditor({ inputs, onChange }: { inputs: TargetInputs; onCh
 
         <div className="mt-4 flex items-center gap-2">
           <StepButton large label="Weniger Kalorien" onStep={() => set('kcal', next(r.kcal, 50, -1))}>
-            <IconMinus size={24} strokeWidth={2.4} />
+            <IconMinus size={24} />
           </StepButton>
           <div className="min-w-0 flex-1 text-center">
-            <div className="text-[clamp(40px,13vw,52px)] font-bold leading-[1.1] tracking-[-0.035em]">
+            <div className="text-hero">
               <EditableNumber value={r.kcal} label="Kalorien" onChange={(n) => set('kcal', n)} />
             </div>
-            <p className="text-[17px] font-semibold text-white/85">kcal am Tag</p>
+            <p className="text-headline text-white/85">kcal am Tag</p>
           </div>
           <StepButton large label="Mehr Kalorien" onStep={() => set('kcal', next(r.kcal, 50, 1))}>
-            <IconPlus size={24} strokeWidth={2.4} />
+            <IconPlus size={24} />
           </StepButton>
         </div>
 
@@ -150,24 +149,24 @@ export function TargetsEditor({ inputs, onChange }: { inputs: TargetInputs; onCh
             <div key={m.field} className="flex items-center gap-1.5 py-3 last:pb-0">
               <span aria-hidden className={cx('mr-1.5 size-2.5 shrink-0 rounded-full max-[359px]:hidden', m.shade)} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[17px] font-semibold">{m.label}</p>
-                <p className="text-[15px] tabular-nums text-white/80">{Math.round((m.kcal / total) * 100)} %</p>
+                <p className="truncate text-headline">{m.label}</p>
+                <p className="text-subhead tabular-nums text-white/85">{Math.round((m.kcal / total) * 100)} %</p>
               </div>
               <StepButton label={`Weniger ${m.label}`} onStep={() => set(m.field, next(m.g, 5, -1))}>
-                <IconMinus size={20} strokeWidth={2.4} />
+                <IconMinus size={20} />
               </StepButton>
-              <div className="flex w-19 shrink-0 max-[359px]:w-15 items-baseline justify-center gap-0.5 text-[22px] font-bold tabular-nums tracking-tight">
+              <div className="flex w-19 shrink-0 max-[359px]:w-15 items-baseline justify-center gap-0.5 text-title2 tabular-nums">
                 <EditableNumber value={m.g} label={`${m.label} in Gramm`} onChange={(n) => set(m.field, n)} className="!w-auto max-w-14" />
-                <span className="text-[15px] font-semibold text-white/80">g</span>
+                <span className="text-subhead font-semibold text-white/85">g</span>
               </div>
               <StepButton label={`Mehr ${m.label}`} onStep={() => set(m.field, next(m.g, 5, 1))}>
-                <IconPlus size={20} strokeWidth={2.4} />
+                <IconPlus size={20} />
               </StepButton>
             </div>
           ))}
         </div>
       </section>
-      <p className="px-2 text-center text-[15px] text-ink-2">Die anderen Werte passen sich an.</p>
+      <p className="px-2 text-center text-subhead text-ink-2">Die anderen Werte passen sich an.</p>
 
       {r.warnings.filter((w) => w.code !== 'lowCarbs').map((w) => (
         <Notice key={w.code} tone="warn">

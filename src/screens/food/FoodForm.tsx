@@ -10,8 +10,8 @@ import { normalizeBarcode } from '../../lib/barcode'
 import { fmtInt } from '../../lib/format'
 import { checkEnergy } from '../../lib/macros'
 import { deleteFood, saveFood, updateFood, type NewFood } from '../../store/foods'
-import { IconChevronDown, IconWarn } from '../../ui/icons'
-import { Button, cx, Field, NumberInput, Screen, TextInput } from '../../ui/kit'
+import { IconChevronDown } from '../../ui/icons'
+import { Button, cx, Field, Notice, NumberInput, Screen, TextInput } from '../../ui/kit'
 import { useToast } from '../../ui/toast'
 import { PortionSheet } from './PortionSheet'
 
@@ -109,7 +109,7 @@ export default function FoodForm() {
 
   return (
     <Screen back title={existing ? 'Lebensmittel bearbeiten' : 'Neues Lebensmittel'} subtitle={existing ? undefined : 'Werte pro 100 g vom Etikett'}>
-      <div className="space-y-4 pt-2">
+      <div className="space-y-4">
         <Field label="Name">
           <TextInput value={name} autoFocus={!foodId && !name} onChange={(e) => setName(e.target.value)} placeholder="z. B. Skyr natur" />
         </Field>
@@ -122,8 +122,8 @@ export default function FoodForm() {
           </Field>
         </div>
 
-        <div className="card p-4">
-          <p className="mb-3 font-semibold">Pro 100 g</p>
+        <div className="card p-5">
+          <p className="mb-3 text-headline">Pro 100 g</p>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Energie">
               <NumberInput value={v.kcal} unit="kcal" ariaLabel="Energie pro 100 g" onChange={set('kcal')} />
@@ -138,7 +138,7 @@ export default function FoodForm() {
               <NumberInput value={v.fat} unit="g" ariaLabel="Fett pro 100 g" onChange={set('fat')} />
             </Field>
           </div>
-          <button type="button" className="mt-3 flex items-center gap-1 text-[15px] font-semibold text-brand-ink" onClick={() => setMore(!more)} aria-expanded={more}>
+          <button type="button" className="mt-3 flex items-center gap-1 text-subhead font-semibold text-ink" onClick={() => setMore(!more)} aria-expanded={more}>
             Ballaststoffe, Zucker, gesättigte Fette, Salz
             <IconChevronDown size={16} className={cx('transition-transform', more && 'rotate-180')} />
           </button>
@@ -161,14 +161,11 @@ export default function FoodForm() {
         </div>
 
         {energy && !energy.ok && (
-          <div className="flex gap-3 rounded-2xl bg-warn-soft px-4 py-3 text-[15px] text-warn">
-            <IconWarn size={18} className="mt-0.5 shrink-0" />
-            <span>
+          <Notice tone="warn">
               {fmtInt(per100?.kcal ?? 0)} kcal passen nicht zu den Makros, die {fmtInt(energy.computedKcal)} kcal ergeben. Steht kJ im kcal-Feld oder ist es ein Tippfehler? Speichern geht trotzdem.
-            </span>
-          </div>
+            </Notice>
         )}
-        {macroError && <p className="text-[15px] text-danger">{macroError}</p>}
+        {macroError && <p className="text-subhead text-danger">{macroError}</p>}
 
         <div className="grid grid-cols-2 gap-3">
           <Field label="Portion (optional)">
