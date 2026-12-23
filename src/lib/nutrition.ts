@@ -19,6 +19,19 @@ export const ACTIVITY_LEVELS: readonly ActivityLevel[] = [
   { factor: 1.9, label: 'Extrem', detail: 'Schwere körperliche Arbeit plus Training oder 2 × täglich' },
 ]
 
+/** What the onboarding asks: the day without sport. Training is counted on top. */
+export const EVERYDAY = [
+  { value: 0, label: 'Meist im Sitzen', detail: 'Büro, Schule oder Studium' },
+  { value: 1, label: 'Viel auf den Beinen', detail: 'Zum Beispiel Verkauf, Pflege oder viel zu Fuß' },
+  { value: 2, label: 'Körperliche Arbeit', detail: 'Zum Beispiel Bau, Lager oder Landwirtschaft' },
+] as const
+
+/** The activity factor from everyday life and training days: up to 3 days raise it one level, more raise it two. */
+export function activityFor(everyday: number, trainingDays: number): number {
+  const level = everyday + (trainingDays === 0 ? 0 : trainingDays <= 3 ? 1 : 2)
+  return ACTIVITY_LEVELS[Math.min(ACTIVITY_LEVELS.length - 1, level)].factor
+}
+
 export interface GoalInfo {
   label: string
   blurb: string

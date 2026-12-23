@@ -10,7 +10,7 @@ import { db, type Exercise, type PlanExercise, type Session as SessionRow, type 
 import { useNow, useSetting, useWakeLock } from '../../hooks'
 import { count, fmtDuration } from '../../lib/format'
 import type { NextTarget } from '../../lib/progression'
-import { SETS_PER_EXERCISE } from '../../lib/planner'
+import { alternativesFor, SETS_PER_EXERCISE } from '../../lib/planner'
 import { ASSISTED, defaultRepRange, defaultRestSec } from '../../lib/training'
 import {
   deleteSession,
@@ -29,7 +29,7 @@ import { Button, cx, EmptyState, Group, IconButton, ListRow, NumberInput, Sheet,
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
 import { ExercisePicker } from './ExercisePicker'
-import { ExerciseIcon } from '../shared/ExerciseIcon'
+import { MotionIcon } from '../shared/ExerciseMotion'
 import { ProgressChip } from './ProgressChip'
 
 // ---- rest timer ----------------------------------------------------------------
@@ -265,7 +265,7 @@ function ExerciseCard({
   return (
     <section className="card animate-rise p-4" style={{ '--i': index } as CSSProperties}>
       <div className="flex items-start gap-3">
-        <ExerciseIcon ex={ex} size={56} />
+        <MotionIcon ex={ex} size={56} />
         <div className="min-w-0 flex-1">
           <h2 className="text-title3 leading-snug">{ex.name}</h2>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -353,8 +353,11 @@ export default function Session() {
   const prescriptions = useLiveQuery(async () => (planDayId ? db.planExercises.where('planDayId').equals(planDayId).toArray() : []), [planDayId])
   const now = useNow(1000)
   const [rest, setRestState] = useState<Rest | null>(() => loadRest(id))
-  const [picker, setPicker] = useState<{ mode: 'add' } | { mode: 'swap'; index: number } | null>(null)
-  const [menu, setMenu] = useState<number | null>(null)
+  const [picker, setPicker] = useState<{ mode: 'add' } | { mode: 'swap'; id: string } | null>(null)
+  /** The exercise whose menu is open, by id: positions shift when one is missing from the library. */
+  const [menuId, setMenu] = useState<string | null>(null)
+  const swapping = picker?.mode === 'swap'
+  const library = useLiveQuery(async () => (swapping ? db.exercises.toArray() : null), [swapping])
   const [finishing, setFinishing] = useState(false)
   const [renaming, setRenaming] = useState<string | null>(null)
   useWakeLock(!!session && !session.endedAt)
@@ -396,18 +399,21 @@ export default function Session() {
 
   const pick = async (ex: Exercise) => {
     if (!picker) return
-    if (picker.mode === 'add') await setSessionExercises(session.id, [...ids, ex.id])
-    else await swapSessionExercise(session, picker.index, ex.id)
     haptic()
     setPicker(null)
+    if (picker.mode === 'add') {
+      await setSessionExercises(session.id, [...ids, ex.id])
+      return
+    }
+    const { dropped, undo } = await swapSessionExercise(session, picker.id, ex.id)
+    if (dropped) toast({ message: `Getauscht, ${count(dropped, 'Satz', 'Sätze')} entfernt`, action: { label: 'Rückgängig', onClick: () => void undo() } })
   }
 
-  const remove = async (index: number) => {
-    const exId = ids[index]
+  const remove = async (exId: string) => {
     const removed = sets.filter((s) => s.exerciseId === exId)
     await db.transaction('rw', db.sessions, db.setLogs, async () => {
       await db.setLogs.bulkDelete(removed.map((s) => s.id))
-      await setSessionExercises(session.id, ids.filter((_, i) => i !== index))
+      await setSessionExercises(session.id, ids.filter((i) => i !== exId))
     })
     setMenu(null)
     toast({
@@ -422,9 +428,10 @@ export default function Session() {
     })
   }
 
-  const move = async (index: number, dir: -1 | 1) => {
+  const move = async (exId: string, dir: -1 | 1) => {
+    const index = ids.indexOf(exId)
     const j = index + dir
-    if (j < 0 || j >= ids.length) return
+    if (index < 0 || j < 0 || j >= ids.length) return
     const next = [...ids]
     ;[next[index], next[j]] = [next[j], next[index]]
     await setSessionExercises(session.id, next)
@@ -443,8 +450,9 @@ export default function Session() {
     navigate(`/train/summary/${session.id}`, { replace: true })
   }
 
-  const menuEx = menu != null ? exercises.find((e) => e.id === ids[menu]) : undefined
-  const menuHasSets = menu != null && sets.some((s) => s.exerciseId === ids[menu])
+  const menuEx = exercises.find((e) => e.id === menuId)
+  const menuHasSets = sets.some((s) => s.exerciseId === menuId)
+  const swapEx = picker?.mode === 'swap' ? exercises.find((e) => e.id === picker.id) : undefined
 
   return (
     <div className="relative mx-auto min-h-dvh max-w-xl pb-[calc(env(safe-area-inset-bottom)+8.5rem)]">
@@ -474,7 +482,7 @@ export default function Session() {
             prescription={planned.get(ex.id)}
             partner={partnerOf(ex.id)}
             onRest={(sec) => setRest({ endsAt: Date.now() + sec * 1000, total: sec })}
-            onMenu={() => setMenu(index)}
+            onMenu={() => setMenu(ex.id)}
           />
         ))}
         {exercises.length === 0 && (
@@ -490,24 +498,23 @@ export default function Session() {
       <RestBar rest={rest} onChange={setRest} />
 
       <Sheet open={!!picker} onClose={() => setPicker(null)} title={picker?.mode === 'swap' ? 'Übung tauschen' : 'Übung hinzufügen'}>
-        <ExercisePicker onPick={(e) => void pick(e)} exclude={ids} />
+        <ExercisePicker onPick={(e) => void pick(e)} exclude={ids} suggest={swapEx && library ? alternativesFor(swapEx, library).filter((e) => !ids.includes(e.id)) : undefined} />
       </Sheet>
 
-      <Sheet open={menu != null} onClose={() => setMenu(null)} title={menuEx?.name}>
-        {menu != null && (
+      <Sheet open={!!menuEx} onClose={() => setMenu(null)} title={menuEx?.name}>
+        {menuEx && (
           <Group>
-            {!menuHasSets && (
-              <ListRow
-                title="Gegen andere Übung tauschen"
-                onClick={() => {
-                  setPicker({ mode: 'swap', index: menu })
-                  setMenu(null)
-                }}
-              />
-            )}
-            {menu > 0 && <ListRow title="Nach oben" onClick={() => void move(menu, -1)} />}
-            {menu < ids.length - 1 && <ListRow title="Nach unten" onClick={() => void move(menu, 1)} />}
-            <ListRow title={menuHasSets ? 'Mit Sätzen entfernen' : 'Entfernen'} destructive onClick={() => void remove(menu)} />
+            <ListRow
+              title="Gegen andere Übung tauschen"
+              subtitle={menuHasSets ? 'Abgehakte Sätze fallen weg' : undefined}
+              onClick={() => {
+                setPicker({ mode: 'swap', id: menuEx.id })
+                setMenu(null)
+              }}
+            />
+            {ids[0] !== menuEx.id && <ListRow title="Nach oben" onClick={() => void move(menuEx.id, -1)} />}
+            {ids.at(-1) !== menuEx.id && <ListRow title="Nach unten" onClick={() => void move(menuEx.id, 1)} />}
+            <ListRow title={menuHasSets ? 'Mit Sätzen entfernen' : 'Entfernen'} destructive onClick={() => void remove(menuEx.id)} />
           </Group>
         )}
       </Sheet>

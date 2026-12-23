@@ -9,7 +9,7 @@ import { fmt1, fmtInt } from '../../lib/format'
 import { GOALS } from '../../lib/nutrition'
 import { latestMetric } from '../../store/metrics'
 import { getActiveGoal } from '../../store/profile'
-import { IconBasket, IconChevronRight, IconCloudUp, IconContrast, IconInfo, IconPhone, IconShield, IconSliders, IconSparkle, IconUser } from '../../ui/icons'
+import { IconBasket, IconChevronRight, IconCloudUp, IconContrast, IconInfo, IconPhone, IconPlay, IconShield, IconSliders, IconSparkle, IconUser } from '../../ui/icons'
 import { Card, Group, ListRow, Screen, Segmented } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { setTheme, useTheme, type Theme } from '../../ui/theme'
@@ -101,7 +101,8 @@ export default function Account() {
         <ListRow icon={<IconBasket size={24} />} title="Lebensmittel" onClick={() => go('/more/foods')} />
         <ListRow icon={<IconPhone size={24} />} title="Gerätetest" onClick={() => go('/more/device-check')} />
         <ListRow icon={<IconInfo size={24} />} title="Info" onClick={() => go('/more/about')} />
-        {import.meta.env.VITE_DEMO === '1' && <ListRow icon={<IconUser size={24} />} title="Onboarding ansehen" onClick={() => go('/welcome')} />}
+        {/* for now, while the onboarding is being worked on */}
+        <ListRow icon={<IconPlay size={24} />} title="Onboarding" subtitle="Vorschau, ändert nichts an deinen Daten" onClick={() => go('/welcome?preview')} />
       </Group>
     </Screen>
   )

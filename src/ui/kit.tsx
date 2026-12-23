@@ -154,7 +154,8 @@ export function Screen({
 }: {
   title?: ReactNode
   subtitle?: ReactNode
-  back?: boolean | string
+  /** true goes back in history, a path goes there, a function closes an overlay. */
+  back?: boolean | string | (() => void)
   actions?: ReactNode
   children: ReactNode
   className?: string
@@ -183,7 +184,7 @@ export function Screen({
       >
         <div className="flex min-h-13 items-center gap-1">
           {back ? (
-            <IconButton label="Zurück" onClick={() => (typeof back === 'string' ? navigate(back) : navigate(-1))}>
+            <IconButton label="Zurück" onClick={() => (typeof back === 'function' ? back() : typeof back === 'string' ? navigate(back) : navigate(-1))}>
               <IconChevronLeft />
             </IconButton>
           ) : (
@@ -572,7 +573,7 @@ export function EmptyState({ icon, title, children }: { icon?: ReactNode; title:
  * Home Screen apps lay the keyboard over the page, so anything fixed to the bottom
  * would sit behind it; null without a keyboard.
  */
-function useVisibleArea(active: boolean): { top: number; height: number } | null {
+export function useVisibleArea(active: boolean): { top: number; height: number } | null {
   const [area, setArea] = useState<{ top: number; height: number } | null>(null)
   useEffect(() => {
     const vv = window.visualViewport

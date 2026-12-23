@@ -6,6 +6,7 @@ import { db, newRow, type Exercise, type Plan, type PlanDay, type PlanExercise, 
 import { addDays, localDay, weekStart } from '../lib/dates'
 import { homeVersion } from '../lib/home'
 import { prescriptionFor, SETS_PER_EXERCISE, type GeneratedPlan, type PlanAnswers, type PlannedDay } from '../lib/planner'
+import { applyChange } from '../lib/shortweek'
 import { countsAsCompound, sessionMinutes } from '../lib/volume'
 import { getSetting, setSetting } from './settings'
 import { startSession } from './training'
@@ -31,11 +32,23 @@ export async function loadPlan(planId: string): Promise<PlanBundle | null> {
 }
 
 /**
- * The plan in use: a plan built ahead for a week that has begun, else the active
- * generated plan, or null. Only reads, so it works inside live queries; the flags
+ * The plan in use on a day: a plan built ahead for a week that has begun, else the active
+ * generated plan, with what was changed for that week alone. Or null. Only reads, so it works inside live queries; the flags
  * catch up in applyScheduledPlan.
  */
 export async function activePlan(today = localDay()): Promise<PlanBundle | null> {
+  const [bundle, changes] = await Promise.all([regularPlan(today), getSetting('weekChanges')])
+  const change = changes[weekStart(today)]
+  if (!bundle || change?.planId !== bundle.plan.id) return bundle
+  const ids = [...new Set(bundle.days.flatMap((d) => d.exercises.map((x) => x.exerciseId)))]
+  const library = new Map((await db.exercises.bulkGet(ids)).flatMap((e) => (e ? [[e.id, e] as const] : [])))
+  const days = applyChange(bundle.days, change, library)
+  // an empty week is meant when every session was left out, not when the plan has since changed
+  return days.length || !change.days.length ? { ...bundle, days } : bundle
+}
+
+/** The plan itself, without what was cut for a single week. */
+export async function regularPlan(today = localDay()): Promise<PlanBundle | null> {
   const scheduled = await getSetting('scheduledPlan')
   if (scheduled && scheduled.from <= today) {
     const bundle = await loadPlan(scheduled.planId)
@@ -532,7 +545,7 @@ export async function trainingMarks(monday: string, today = localDay()): Promise
 
 /** The last plan's answers, or a start built from the profile and the nutrition goal. */
 export async function defaultAnswers(): Promise<PlanAnswers> {
-  const active = await activePlan()
+  const active = await regularPlan()
   const prev = active ? planAnswers(active.plan) : null
   if (prev) return { ...prev, weekdays: undefined, dayMinutes: undefined }
   const profile = await db.profile.get('me')

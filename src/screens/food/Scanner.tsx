@@ -1,9 +1,10 @@
 // Barcode to product: camera preview with a framing box → decoder → local foods
 // first (a product scanned once works offline) → Open Food Facts on a miss →
-// confirmation card → portion screen. A product nobody knows can be added by hand once;
-// it is saved with its barcode.
+// confirmation card. From the food page it goes on to the portion screen; a recipe takes
+// the product as an ingredient. A product nobody knows can be added by hand once; it is
+// saved with its barcode.
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import type { Food, Meal } from '../../db'
 import { detectBarcode, detectInFile } from '../../adapters/barcode'
@@ -26,18 +27,21 @@ type Phase =
   | { kind: 'noCamera'; reason: string }
   | { kind: 'lookup'; code: string }
   | { kind: 'product'; food: NewFood }
-  | { kind: 'portion'; food: Food }
+  | { kind: 'done' }
   | { kind: 'notFound'; code: string; name?: string; brand?: string }
   | { kind: 'error'; code: string; message: string }
 
-export default function Scanner() {
-  const navigate = useNavigate()
+/** What the food form starts from when a product is unknown or needs a correction. */
+export interface FormStart {
+  barcode?: string
+  name?: string
+  brand?: string
+  draft?: NewFood
+}
+
+/** The camera view. `onFood` gets the product and a way to scan again. */
+export function ScanView({ onFood, onForm, onClose, children }: { onFood: (food: Food, again: () => void) => void; onForm: (start: FormStart) => void; onClose: () => void; children?: ReactNode }) {
   const toast = useToast()
-  const today = useToday()
-  const [params] = useSearchParams()
-  const meal = (params.get('meal') as Meal | null) ?? mealForNow()
-  const date = params.get('d') ?? today
-  const diary = `/food${date !== today ? `?d=${date}` : ''}`
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -57,13 +61,16 @@ export default function Scanner() {
     streamRef.current = null
   }, [])
 
+  // the callbacks may change between renders without restarting the camera
+  const done = useRef<(food: Food) => void>(() => undefined)
+
   const lookup = useCallback(
     async (code: string) => {
       stopCamera()
       setPhase({ kind: 'lookup', code })
       const local = await findByBarcode(code)
       if (local) {
-        setPhase({ kind: 'portion', food: local })
+        done.current(local)
         return
       }
       const res = await fetchProduct(code)
@@ -151,6 +158,12 @@ export default function Scanner() {
   }, [startCamera, stopCamera])
 
   const restart = () => void startCamera(() => false)
+  useEffect(() => {
+    done.current = (food) => {
+      setPhase({ kind: 'done' })
+      onFood(food, restart)
+    }
+  })
 
   const toggleTorch = async () => {
     const track = streamRef.current?.getVideoTracks()[0]
@@ -184,18 +197,7 @@ export default function Scanner() {
     void lookup(code)
   }
 
-  const confirmProduct = async (food: NewFood) => {
-    const saved = await saveFood(food)
-    setPhase({ kind: 'portion', food: saved })
-  }
-
-  /** Where the food form goes after saving. */
-  const target: Record<string, string> = { meal, ...(date !== today ? { d: date } : {}) }
-
-  const labelForm = (code: string, name?: string, brand?: string) => {
-    const q = new URLSearchParams({ ...target, barcode: code, ...(name ? { name } : {}), ...(brand ? { brand } : {}) })
-    navigate(`/food/new?${q}`, { replace: true })
-  }
+  const confirmProduct = async (food: NewFood) => done.current(await saveFood(food))
 
   const product = phase.kind === 'product' ? phase.food : null
   const energy = product ? checkEnergy(product.per100) : null
@@ -216,7 +218,7 @@ export default function Scanner() {
       </div>
 
       <div className="absolute inset-x-0 top-0 flex items-center justify-between px-3 pt-[calc(env(safe-area-inset-top)+0.5rem)]">
-        <button type="button" aria-label="Scanner schließen" onClick={() => navigate(-1)} className="press flex size-12 items-center justify-center rounded-full bg-white/15 backdrop-blur-xl">
+        <button type="button" aria-label="Scanner schließen" onClick={onClose} className="press flex size-12 items-center justify-center rounded-full bg-white/15 backdrop-blur-xl">
           <IconX />
         </button>
         {torch.supported && (
@@ -272,7 +274,7 @@ export default function Scanner() {
         footer={
           product && (
             <div className="flex gap-2">
-              <Button variant="secondary" onClick={() => navigate(`/food/new?${new URLSearchParams(target)}`, { state: { draft: product }, replace: true })}>
+              <Button variant="secondary" onClick={() => onForm({ draft: product })}>
                 Erst bearbeiten
               </Button>
               <Button className="flex-1" size="lg" onClick={() => void confirmProduct(product)}>
@@ -330,7 +332,7 @@ export default function Scanner() {
               <Button variant="secondary" onClick={restart}>
                 Neu scannen
               </Button>
-              <Button className="flex-1" size="lg" onClick={() => labelForm(phase.code, phase.kind === 'notFound' ? phase.name : undefined, phase.kind === 'notFound' ? phase.brand : undefined)}>
+              <Button className="flex-1" size="lg" onClick={() => onForm({ barcode: phase.code, ...(phase.kind === 'notFound' ? { name: phase.name, brand: phase.brand } : {}) })}>
                 Selbst hinzufügen
               </Button>
             </div>
@@ -352,15 +354,39 @@ export default function Scanner() {
         </div>
       </Sheet>
 
+      {children}
+    </div>
+  )
+}
+
+/** The scanner as its own page: the product goes to the portion screen and the diary. */
+export default function Scanner() {
+  const navigate = useNavigate()
+  const today = useToday()
+  const [params] = useSearchParams()
+  const meal = (params.get('meal') as Meal | null) ?? mealForNow()
+  const date = params.get('d') ?? today
+  const [found, setFound] = useState<{ food: Food; again: () => void } | null>(null)
+
+  const form = ({ draft, barcode, name, brand }: FormStart) => {
+    const q = new URLSearchParams({ meal, ...(date !== today ? { d: date } : {}), ...(barcode ? { barcode } : {}), ...(name ? { name } : {}), ...(brand ? { brand } : {}) })
+    navigate(`/food/new?${q}`, { replace: true, ...(draft ? { state: { draft } } : {}) })
+  }
+
+  return (
+    <ScanView onFood={(food, again) => setFound({ food, again })} onForm={form} onClose={() => navigate(-1)}>
       <PortionSheet
-        open={phase.kind === 'portion'}
-        food={phase.kind === 'portion' ? phase.food : null}
+        open={!!found}
+        food={found?.food ?? null}
         date={date}
         meal={meal}
         source="barcode"
-        onClose={restart}
-        onDone={() => navigate(diary, { replace: true })}
+        onClose={() => {
+          setFound(null)
+          found?.again()
+        }}
+        onDone={() => navigate(`/food${date !== today ? `?d=${date}` : ''}`, { replace: true })}
       />
-    </div>
+    </ScanView>
   )
 }

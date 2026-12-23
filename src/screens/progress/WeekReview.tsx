@@ -1,31 +1,30 @@
-// The weekly summary as one flow in two steps: how the week went, then the next week
-// planned by days and minutes. A plan put together by hand is not rebuilt; it is only
-// shown. Earlier weeks can be looked at with the arrows.
+// The weekly summary as one flow in two steps: how the week went, with its words, figures
+// and photos, then the next week, which carries on as planned unless there is less time.
+// Earlier weeks can be looked at with the arrows.
 
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { db } from '../../db'
 import { useToday } from '../../hooks'
-import { addDays, formatDayMonth, weekStart } from '../../lib/dates'
-import { count } from '../../lib/format'
-import { WEEKDAY_LONG, WEEKDAY_SHORT } from '../../lib/volume'
+import { addDays, formatDayMonth, isoWeek, weekStart } from '../../lib/dates'
+import { WEEKDAY_SHORT } from '../../lib/volume'
 import { planWeekFor, reviewWeekFor, weekdayOf, type WeekSlot } from '../../lib/weekplan'
+import { listPhotos, POSE_LABEL, POSES } from '../../store/photos'
 import { reviewForWeek } from '../../store/progress'
-import { isOwnPlan } from '../../store/ownplan'
-import { activePlan, type PlanBundle } from '../../store/plans'
-import { getCheckin, planForWeek, saveCheckin } from '../../store/weekplan'
-import { IconCheck, IconChevronLeft, IconChevronRight, IconEdit, IconRepeat, IconTrain } from '../../ui/icons'
-import { Button, CardTitle, cx, Group, IconButton, ListRow, Screen, Spinner, StickyFooter } from '../../ui/kit'
+import { getCheckin, saveCheckin } from '../../store/weekplan'
+import { weekTraining } from '../../store/weektext'
+import { IconCamera, IconCheck, IconChevronLeft, IconChevronRight, IconTrain } from '../../ui/icons'
+import { Button, CardTitle, cx, IconButton, Screen, Spinner, StickyFooter } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
 import { WeeklyReviewCard } from '../shared/WeeklyReviewCard'
-import { WeekPlanner } from '../shared/WeekPlanner'
+import { PhotoCell, photoOf } from './photos/PhotoCell'
+import { WeekAhead } from './WeekAhead'
+import { WeekWords } from './WeekWords'
 
 /** A 1–5 answer as five large buttons with the words at both ends. */
 function Scale({ label, value, onChange, low, high }: { label: string; value: number | null; onChange: (v: number | null) => void; low: string; high: string }) {
   return (
-    <div className="card mt-4 p-5">
+    <div className="card mt-3 p-5">
       <p className="text-headline">{label}</p>
       <div className="mt-3 grid grid-cols-5 gap-2" role="radiogroup" aria-label={label}>
         {[1, 2, 3, 4, 5].map((n) => (
@@ -76,16 +75,12 @@ function StepHeader({ steps, step, onStep }: { steps: string[]; step: number; on
   )
 }
 
-function TrainingWeek({ week, today }: { week: string; today: string }) {
-  const data = useLiveQuery(async () => {
-    const sessions = (await db.sessions.where('date').between(week, addDays(week, 6), true, true).toArray()).filter((s) => !!s.endedAt)
-    const plan = await activePlan(today)
-    return { sessions, planned: plan?.days.length ?? null }
-  }, [week, today])
+function TrainingWeek({ week }: { week: string }) {
+  const data = useLiveQuery(() => weekTraining(week), [week])
   if (!data) return null
   const days = new Set(data.sessions.map((s) => weekdayOf(s.date)))
   return (
-    <div className="grad-card grad-violet animate-rise mb-4 p-5">
+    <div className="grad-card grad-violet animate-rise mb-3 p-5">
       <CardTitle onColor icon={<IconTrain size={18} />}>Training</CardTitle>
       <p className="mt-1 text-title1">
         {data.sessions.length} {data.planned ? `von ${data.planned} ` : ''}Einheiten
@@ -104,37 +99,22 @@ function TrainingWeek({ week, today }: { week: string; today: string }) {
   )
 }
 
-/** The coming week of a plan by hand: it stays as it is unless the user says otherwise. */
-function OwnWeek({ bundle, onEdit, onGenerate, onDone }: { bundle: PlanBundle; onEdit: () => void; onGenerate: () => void; onDone: () => void }) {
-  const days = [...bundle.days].sort((a, b) => (a.weekday ?? 7) - (b.weekday ?? 7))
+/** This week's progress photos; they are the same ones as under "Fotos". */
+function PhotoWeek({ today, back }: { today: string; back: string }) {
+  const photos = useLiveQuery(() => listPhotos(), [])
+  if (!photos) return null
   return (
-    <>
-      <div className="grad-card grad-violet animate-rise p-5">
-        <p className="flex items-center gap-1.5 text-subhead font-semibold text-white/85">
-          <IconTrain size={18} /> Dein eigener Plan
-        </p>
-        <p className="mt-1 text-title1">{bundle.plan.name}</p>
-        <ul className="mt-3 divide-y divide-white/20">
-          {days.map((d) => (
-            <li key={d.id} className="flex items-baseline justify-between gap-3 py-2.5">
-              <span className="min-w-0 truncate text-headline">{d.name}</span>
-              <span className="shrink-0 text-subhead text-white/85">
-                {d.weekday != null ? WEEKDAY_LONG[d.weekday] : 'Flexibel'} · {count(d.exercises.length, 'Übung', 'Übungen')}
-              </span>
-            </li>
-          ))}
-        </ul>
+    <section className="card mt-3 p-5">
+      <CardTitle icon={<IconCamera size={18} />}>Fortschrittsfotos</CardTitle>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        {POSES.map((p) => (
+          <div key={p}>
+            <PhotoCell pose={p} photo={photoOf(photos, isoWeek(today), p)} back={back} />
+            <p className="mt-1.5 text-center text-footnote text-ink-2">{POSE_LABEL[p]}</p>
+          </div>
+        ))}
       </div>
-      <Group className="mt-3">
-        <ListRow icon={<IconEdit size={20} />} title="Plan bearbeiten" onClick={onEdit} />
-        <ListRow icon={<IconRepeat size={20} />} title="Woche automatisch planen" subtitle="Ersetzt deinen eigenen Plan" onClick={onGenerate} />
-      </Group>
-      <StickyFooter>
-        <Button block size="lg" onClick={onDone}>
-          So lassen
-        </Button>
-      </StickyFooter>
-    </>
+    </section>
   )
 }
 
@@ -151,21 +131,15 @@ export default function WeekReview() {
   const step = week === current && params.get('step') === '1' ? 1 : 0
   const setStep = (n: number) => {
     haptic()
-    setParams({ step: String(n) }, { replace: true })
+    put({ step: String(n) })
     window.scrollTo({ top: 0 })
   }
 
   const review = useLiveQuery(() => reviewForWeek(week), [week])
   const saved = useLiveQuery(() => getCheckin(current), [current])
-  const own = useLiveQuery(async () => {
-    const bundle = await planForWeek(planFor, today)
-    return bundle && isOwnPlan(bundle.plan) ? bundle : null
-  }, [planFor, today])
-  const [generate, setGenerate] = useState(false)
-  const [feeling, setFeeling] = useState<number | null>(null)
-  useEffect(() => {
-    if (saved) setFeeling(saved.feeling)
-  }, [saved])
+  // kept in the address, so it is still there after a trip to the camera
+  const feeling = params.has('f') ? Number(params.get('f')) || null : (saved?.feeling ?? null)
+  const put = (changes: Record<string, string>) => setParams({ ...Object.fromEntries(params), ...changes }, { replace: true })
 
   const finish = async (plan?: { week: string; slots: WeekSlot[] }) => {
     await saveCheckin({
@@ -178,7 +152,7 @@ export default function WeekReview() {
       slots: plan?.slots ?? saved?.slots ?? null,
     })
     haptic('success')
-    if (!plan) toast({ message: 'Weekly Summary gespeichert' })
+    toast({ message: 'Weekly Summary gespeichert' })
     navigate('/progress', { replace: true })
   }
 
@@ -204,9 +178,12 @@ export default function WeekReview() {
               <IconChevronRight size={20} />
             </IconButton>
           </div>
-          <TrainingWeek week={week} today={today} />
+          <TrainingWeek week={week} />
           {review ? (
-            <WeeklyReviewCard review={review} />
+            <>
+              <WeekWords week={week} today={today} ask={week === current} />
+              <WeeklyReviewCard review={review} />
+            </>
           ) : (
             <div className="flex justify-center py-8 text-ink-2">
               <Spinner />
@@ -214,7 +191,8 @@ export default function WeekReview() {
           )}
           {week === current && (
             <>
-              <Scale label="Wie lief die Woche?" value={feeling} onChange={setFeeling} low="Schlecht" high="Sehr gut" />
+              <PhotoWeek today={today} back={`/progress/review?${params}`} />
+              <Scale label="Wie lief die Woche?" value={feeling} onChange={(v) => put({ f: String(v ?? 0) })} low="Schlecht" high="Sehr gut" />
               <StickyFooter>
                 <Button block size="lg" onClick={() => setStep(1)}>
                   {planLabel}
@@ -225,17 +203,7 @@ export default function WeekReview() {
         </>
       )}
 
-      {step === 1 && own && !generate && (
-        <OwnWeek bundle={own} onEdit={() => navigate('/train/plan')} onGenerate={() => setGenerate(true)} onDone={() => void finish()} />
-      )}
-      {step === 1 && own !== undefined && (!own || generate) && (
-        <>
-          <WeekPlanner today={today} week={planFor} onAdopted={(w, slots) => void finish({ week: w, slots })} />
-          <Button block variant="ghost" className="mt-2" onClick={() => void finish()}>
-            Ohne Planung abschließen
-          </Button>
-        </>
-      )}
+      {step === 1 && <WeekAhead week={planFor} today={today} onDone={finish} />}
     </Screen>
   )
 }

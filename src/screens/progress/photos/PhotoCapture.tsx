@@ -9,7 +9,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { fileToBitmap, openCamera, photoPair, stopStream, type Facing } from '../../../adapters/camera'
 import { useObjectUrl } from '../../../hooks'
 import { lastPhoto, POSE_LABEL, POSES, savePhoto, type Pose } from '../../../store/photos'
-import { IconCamera, IconChevronLeft, IconImage, IconRepeat, IconTimer } from '../../../ui/icons'
+import { IconCamera, IconChevronLeft, IconImage, IconRepeat, IconTimer, IconUser } from '../../../ui/icons'
 import { Button, cx, IconButton, Segmented } from '../../../ui/kit'
 import { haptic } from '../../../ui/motion'
 import { useToast } from '../../../ui/toast'
@@ -39,8 +39,12 @@ export default function PhotoCapture() {
   const toast = useToast()
   const [params, setParams] = useSearchParams()
   const pose = (POSES.includes(params.get('pose') as Pose) ? params.get('pose') : 'front') as Pose
+  // the weekly summary opens the camera too and wants to be returned to
+  const back = params.get('back') ?? '/progress/photos'
+  const goTo = (p: Pose) => setParams({ pose: p, ...(params.has('back') ? { back } : {}) }, { replace: true })
   const video = useRef<HTMLVideoElement>(null)
   const file = useRef<HTMLInputElement>(null)
+  const library = useRef<HTMLInputElement>(null)
   const stream = useRef<MediaStream | null>(null)
   const [facing, setFacing] = useState<Facing>('user')
   const [live, setLive] = useState(false)
@@ -108,8 +112,8 @@ export default function PhotoCapture() {
     toast({ message: `Foto ${POSE_LABEL[pose]} gespeichert${replaced.length ? ', ersetzt das frühere dieser Woche' : ''}` })
     setShot(null)
     const next = POSES[POSES.indexOf(pose) + 1]
-    if (next) setParams({ pose: next }, { replace: true })
-    else navigate('/progress/photos', { replace: true })
+    if (next) goTo(next)
+    else navigate(back, { replace: true })
   }
 
   return (
@@ -135,11 +139,11 @@ export default function PhotoCapture() {
           </div>
         )}
         <div className="absolute inset-x-0 top-0 flex items-center gap-2 bg-gradient-to-b from-black/60 to-transparent px-3 pb-6 pt-[calc(env(safe-area-inset-top)+0.5rem)]">
-          <IconButton label="Zurück" className="text-white" onClick={() => navigate('/progress/photos')}>
+          <IconButton label="Zurück" className="text-white" onClick={() => navigate(back, { replace: true })}>
             <IconChevronLeft />
           </IconButton>
           <div className="min-w-0 flex-1">
-            <Segmented size="sm" value={pose} options={POSES.map((p) => ({ value: p, label: POSE_LABEL[p] }))} onChange={(p) => setParams({ pose: p }, { replace: true })} className="!bg-white/15 [&_button[aria-checked=false]]:!text-white" />
+            <Segmented size="sm" value={pose} options={POSES.map((p) => ({ value: p, label: POSE_LABEL[p] }))} onChange={goTo} className="!bg-white/15 [&_button[aria-checked=false]]:!text-white" />
           </div>
         </div>
         {live && !shot && (
@@ -155,15 +159,22 @@ export default function PhotoCapture() {
             <Button variant="secondary" size="lg" className="!bg-white/20 !text-white" onClick={() => setShot(null)}>
               Neu
             </Button>
-            <Button size="lg" className="flex-1" onClick={() => void save()}>
+            <button type="button" className="press min-h-14 flex-1 rounded-full bg-white px-5 text-headline text-black" onClick={() => void save()}>
               {POSE_LABEL[pose]} speichern
-            </Button>
+            </button>
           </>
         ) : (
           <>
-            <IconButton label={ghostOn ? 'Letztes Foto ausblenden' : 'Letztes Foto einblenden'} className={cx('size-12 text-white', !ghostUrl && 'invisible', ghostOn ? 'bg-white/25' : 'bg-white/10')} onClick={() => setGhostOn(!ghostOn)}>
-              <IconImage size={22} />
-            </IconButton>
+            <div className="flex flex-col gap-2">
+              {ghostUrl && (
+                <IconButton label={ghostOn ? 'Letztes Foto ausblenden' : 'Letztes Foto einblenden'} className={cx('size-12 text-white', ghostOn ? 'bg-white/40' : 'bg-white/15')} onClick={() => setGhostOn(!ghostOn)}>
+                  <IconUser size={22} />
+                </IconButton>
+              )}
+              <IconButton label="Aus Fotos wählen" className="size-12 bg-white/15 text-white" onClick={() => library.current?.click()}>
+                <IconImage size={22} />
+              </IconButton>
+            </div>
             <button
               type="button"
               aria-label="Jetzt aufnehmen"
@@ -183,6 +194,7 @@ export default function PhotoCapture() {
         )}
       </div>
       <input ref={file} type="file" accept="image/*" capture="user" className="hidden" onChange={(e) => void fromFile(e.target.files?.[0]).finally(() => (e.target.value = ''))} />
+      <input ref={library} type="file" accept="image/*" className="hidden" onChange={(e) => void fromFile(e.target.files?.[0]).finally(() => (e.target.value = ''))} />
     </div>
   )
 }

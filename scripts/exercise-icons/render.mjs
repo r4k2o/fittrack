@@ -2,14 +2,7 @@
 // the body melt into each other, equipment keeps hard edges. The floor only catches the
 // shadow, so an icon is transparent and sits on any tile.
 
-export const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-export const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
-export const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k]
-export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
-export const len = (a) => Math.hypot(a[0], a[1], a[2])
-export const norm = (a) => mul(a, 1 / (len(a) || 1))
-export const lerp = (a, b, t) => add(a, mul(sub(b, a), t))
+import { add, cross, dot, len, lerp, mul, norm, sub } from '../../src/figure/vec.js'
 
 const hex = (h) => [1, 3, 5].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255) ** 2.2)
 

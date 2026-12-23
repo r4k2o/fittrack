@@ -4,7 +4,7 @@ import { dayPreview, homeOn, type PlanDayFull } from '../../store/plans'
 import { nextTargetFor } from '../../store/training'
 import { IconPlay } from '../../ui/icons'
 import { Sheet } from '../../ui/kit'
-import { ExerciseIcon } from '../shared/ExerciseIcon'
+import { MotionIcon } from '../shared/ExerciseMotion'
 import { useStartWorkout } from '../shared/useStartWorkout'
 
 const repsText = (r: { repMin: number; repMax: number; unit?: string }) => `${r.repMin === r.repMax ? r.repMin : `${r.repMin}–${r.repMax}`}${r.unit === 'seconds' ? ' s' : ''}`
@@ -56,7 +56,7 @@ export function DaySheet({ day, date, today, onClose }: { day: PlanDayFull | nul
           <ul className="mt-2 divide-y divide-white/15">
             {data.preview.rows.map((r) => (
               <li key={r.id} className="flex items-center gap-3 py-2.5">
-                <ExerciseIcon ex={r.exercise} size={60} onColor />
+                <MotionIcon ex={r.exercise} size={60} onColor />
                 <span className="min-w-0 flex-1 text-headline leading-snug">{r.name}</span>
                 <span className="shrink-0 text-right tabular-nums">
                   <span className="block text-headline">

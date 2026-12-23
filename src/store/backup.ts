@@ -165,7 +165,7 @@ export async function exportCsv(): Promise<File[]> {
   const sessionName = new Map(sessions.map((s) => [s.id, s.name]))
   const exerciseName = new Map(exercises.map((e) => [e.id, e.name]))
   sets.sort((a, b) => a.date.localeCompare(b.date) || a.sessionId.localeCompare(b.sessionId) || a.setIndex - b.setIndex)
-  const file = (name: string, csv: string) => new File([csv], `fittrack-${name}-${day}.csv`, { type: 'text/csv' })
+  const file = (name: string, csv: string) => new File([csv], `balance-${name}-${day}.csv`, { type: 'text/csv' })
   return [
     file(
       'diary',
