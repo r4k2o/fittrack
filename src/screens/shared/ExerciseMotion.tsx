@@ -13,7 +13,11 @@ import { cx, Sheet } from '../../ui/kit'
 import { haptic, prefersReducedMotion } from '../../ui/motion'
 import { ExerciseIcon, exerciseIconName } from './ExerciseIcon'
 
-function Figure({ ex }: { ex: Exercise }) {
+/**
+ * The moving figure on a violet surface. Turned with a finger and held with a tap, or with
+ * `decorative` only to look at. It rests while it is out of sight or `paused`.
+ */
+export function Figure({ ex, className = 'h-72', decorative, paused }: { ex: Exercise; className?: string; decorative?: boolean; paused?: boolean }) {
   const box = useRef<HTMLDivElement>(null)
   const [state, setState] = useState<'loading' | 'live' | 'still'>('loading')
   const [playing, setPlaying] = useState(() => !prefersReducedMotion())
@@ -24,13 +28,16 @@ function Figure({ ex }: { ex: Exercise }) {
   const muscles = ex.primary
 
   useEffect(() => {
-    run.current = playing
-  }, [playing])
+    run.current = playing && !paused
+  }, [playing, paused])
 
   useEffect(() => {
     let over = false
     let frame = 0
     let stop = () => undefined as void
+    let seen = true
+    const sight = new IntersectionObserver((e) => (seen = e[e.length - 1].isIntersecting))
+    if (box.current) sight.observe(box.current)
     void (async () => {
       try {
         const [{ FigureView }, { pose }] = await Promise.all([import('../../figure/view'), import('../../figure/poses.js')])
@@ -51,11 +58,16 @@ function Figure({ ex }: { ex: Exercise }) {
         })
         let last = 0
         let time = 0
+        let drawn = ''
         const draw = (now: number) => {
           frame = requestAnimationFrame(draw)
-          if (run.current && last) time += Math.min(0.1, (now - last) / 1000)
+          if (run.current && seen && last) time += Math.min(0.1, (now - last) / 1000)
           last = now
-          view.draw(phase(time), (picture.az ?? -50) + turned.current, picture.el ?? 14)
+          const k = phase(time)
+          const what = [k, turned.current, canvas.clientWidth, canvas.clientHeight].join()
+          if (!seen || what === drawn) return
+          drawn = what
+          view.draw(k, (picture.az ?? -50) + turned.current, picture.el ?? 14)
         }
         view.draw(0, picture.az ?? -50, picture.el ?? 14)
         setState('live')
@@ -67,19 +79,27 @@ function Figure({ ex }: { ex: Exercise }) {
     })()
     return () => {
       over = true
+      sight.disconnect()
       cancelAnimationFrame(frame)
       stop()
     }
   }, [id, muscles])
 
   const live = state === 'live'
+  const picture = !live && <img src={`${import.meta.env.BASE_URL}exercises/${id}.webp`} alt="" draggable={false} className={cx('mx-auto h-full transition-opacity', state === 'loading' && 'opacity-60')} />
+  if (decorative)
+    return (
+      <div ref={box} aria-hidden className={cx('pointer-events-none relative overflow-hidden', className)}>
+        {picture}
+      </div>
+    )
   return (
     <div
       ref={box}
       role="button"
       tabIndex={0}
       aria-label={playing ? `${ex.name}: Bewegung anhalten` : `${ex.name}: Bewegung abspielen`}
-      className="relative h-72 cursor-grab touch-pan-y select-none overflow-hidden rounded-2xl outline-offset-2 active:cursor-grabbing"
+      className={cx('relative cursor-grab touch-pan-y select-none overflow-hidden rounded-2xl outline-offset-2 active:cursor-grabbing', className)}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()
@@ -107,8 +127,9 @@ function Figure({ ex }: { ex: Exercise }) {
       }}
       onPointerCancel={() => (drag.current = null)}
     >
-      {!live && <img src={`${import.meta.env.BASE_URL}exercises/${id}.webp`} alt="" draggable={false} className={cx('mx-auto h-full transition-opacity', state === 'loading' && 'opacity-60')} />}
-      {live && !playing && (
+      {picture}
+      {/* only with "Reduce Motion", where it does not start by itself */}
+      {live && !playing && prefersReducedMotion() && (
         <span className="glass-on-color animate-pop absolute inset-0 m-auto flex size-16 items-center justify-center rounded-full text-white">
           <IconPlay size={28} />
         </span>
@@ -154,12 +175,9 @@ export function MotionIcon({ ex, size, onColor }: { ex?: Exercise; size?: number
           haptic()
           setOpen(true)
         }}
-        className="press relative shrink-0"
+        className="press shrink-0"
       >
         {icon}
-        <span className="absolute -bottom-1 -right-1 flex size-[22px] items-center justify-center rounded-full bg-white text-[#4a27cf] shadow-float">
-          <IconPlay size={14} />
-        </span>
       </button>
       {open &&
         createPortal(
