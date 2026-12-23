@@ -6,24 +6,24 @@
 
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useSetting, useToday } from '../../hooks'
-import { fmt1, fmtInt } from '../../lib/format'
+import { fmtInt } from '../../lib/format'
 import { acceptProposal, expenditureState, snoozeProposal } from '../../store/progress'
 import { IconTarget } from '../../ui/icons'
 import { Button, Card, IconTile } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
 
-/** `showProgress` also shows the card while data is still collecting (Progress); Today shows only proposals. */
-export function AdaptiveCard({ showProgress = false }: { showProgress?: boolean }) {
+/** Shows only when there is something to decide. */
+export function AdaptiveCard() {
   const toast = useToast()
   const today = useToday()
   const snoozed = useSetting('adaptiveSnoozedUntil')
   const state = useLiveQuery(() => expenditureState(today), [today])
   if (!state) return null
   const hidden = !!snoozed && today < snoozed
-  const { estimate, proposal, loggedDays } = state
+  const { proposal } = state
 
-  if (proposal && (!hidden || showProgress)) {
+  if (proposal && !hidden) {
     const r = proposal.result
     return (
       <Card className="!p-4">
@@ -52,30 +52,12 @@ export function AdaptiveCard({ showProgress = false }: { showProgress?: boolean 
           >
             Neue Ziele übernehmen
           </Button>
-          {!hidden && (
-            <Button size="sm" variant="secondary" onClick={() => void snoozeProposal(today)}>
-              Ignorieren
-            </Button>
-          )}
+          <Button size="sm" variant="secondary" onClick={() => void snoozeProposal(today)}>
+            Ignorieren
+          </Button>
         </div>
       </Card>
     )
   }
-  if (!showProgress) return null
-  return (
-    <Card className="!p-4">
-      <p className="text-[16px] font-semibold">Verbrauch aus deinen Daten</p>
-      {estimate ? (
-        <p className="mt-1 text-[15px] text-ink-2">
-          Etwa <b className="text-ink">{fmtInt(estimate.kcal)} kcal</b> pro Tag in den letzten 14 Tagen: im Schnitt {fmtInt(estimate.avgIntake)} kcal gegessen, Trend{' '}
-          {estimate.trendChangeKg >= 0 ? '+' : ''}
-          {fmt1(estimate.trendChangeKg)} kg. Weniger als 5 % Abweichung von deinem Erhaltungsbedarf, also bleibt alles, wie es ist.
-        </p>
-      ) : (
-        <p className="mt-1 text-[15px] text-ink-2">
-          Braucht 14 Tage, davon mindestens 12 erfasst, und einen Gewichtstrend: bisher {loggedDays} von 14 Tagen. Dann vergleicht die App, was du gegessen hast, mit deinem Gewicht.
-        </p>
-      )}
-    </Card>
-  )
+  return null
 }
