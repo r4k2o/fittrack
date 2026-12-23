@@ -1,15 +1,12 @@
 // What the voice assistant knows and does: the user's day and the next two weeks of
-// workouts as context, and each action the model asks for, run here with its undo and
-// the calendar changes it causes.
+// workouts as context, and each action the model asks for, run here with its undo.
 //
 // Plan changes are changes to the plan, so they hold from then on, every week, just like
-// an edit in the plan editor. Calendar changes are worked out afresh from the state after
-// each action or undo: for every date it touched, the event is written when that date has
-// a workout and a time, and removed otherwise.
+// an edit in the plan editor.
 
 import { aiConfig, askText, type AiConfig } from '../adapters/vision'
 import { db, type Exercise, type PlanExercise } from '../db'
-import { assistantPrompt, eventId, matchByName, parseAssistantReply, sameWeek, shortcutUrl, workoutEvent, type AssistantAction, type AssistantContext, type AssistantReply, type CalendarOp, type ChatTurn } from '../lib/assistant'
+import { assistantPrompt, matchByName, parseAssistantReply, sameWeek, type AssistantAction, type AssistantContext, type AssistantReply, type ChatTurn } from '../lib/assistant'
 import { addDays, localDay, relativeDay, weekStart } from '../lib/dates'
 import { count, fmtInt } from '../lib/format'
 import { sumNutrients } from '../lib/macros'
@@ -34,7 +31,6 @@ import {
   type PlanBundle,
 } from './plans'
 import { targetFor } from './profile'
-import { getSetting, setSetting } from './settings'
 import { readSpoken } from './spoken'
 import { adoptWeekPlan, buildWeekPlan, planForWeek, undoWeekPlan } from './weekplan'
 
@@ -60,19 +56,18 @@ export async function assistantContext(today = localDay(), now = new Date()): Pr
   const target = await targetFor(today)
   const entries = await db.diaryEntries.where('date').equals(today).toArray()
   const eaten = sumNutrients(entries.map((e) => e.macros))
-  const times = await getSetting('workoutTimes')
   const monday = weekStart(today)
   const current = await activePlan(today)
-  const rows: { date: string; name: string; minutes: number; status: string; time: string | null; exerciseIds: string[] }[] = []
+  const rows: { date: string; name: string; minutes: number; status: string; exerciseIds: string[] }[] = []
   if (current) {
     const sessions = await db.sessions.where('date').between(monday, addDays(monday, 6), true, true).toArray()
     const status = new Map(planWeek(current, sessions, today).map((w) => [w.day.id, w.status]))
     for (const w of weekDays(current, monday))
-      rows.push({ date: w.date, name: w.day.name, minutes: w.minutes, status: STATUS[status.get(w.day.id) ?? 'upcoming'], time: times[w.date] ?? null, exerciseIds: w.day.exercises.map((e) => e.exerciseId) })
+      rows.push({ date: w.date, name: w.day.name, minutes: w.minutes, status: STATUS[status.get(w.day.id) ?? 'upcoming'], exerciseIds: w.day.exercises.map((e) => e.exerciseId) })
   }
   const nextMonday = addDays(monday, 7)
   const next = await planForWeek(nextMonday, today)
-  if (next) for (const w of weekDays(next, nextMonday)) rows.push({ date: w.date, name: w.day.name, minutes: w.minutes, status: 'geplant', time: times[w.date] ?? null, exerciseIds: w.day.exercises.map((e) => e.exerciseId) })
+  if (next) for (const w of weekDays(next, nextMonday)) rows.push({ date: w.date, name: w.day.name, minutes: w.minutes, status: 'geplant', exerciseIds: w.day.exercises.map((e) => e.exerciseId) })
   const names = await exerciseNames(rows.flatMap((r) => r.exerciseIds))
   const answers = (current && planAnswers(current.plan)) || (await defaultAnswers())
   const library = await libraryExercises()
@@ -87,7 +82,6 @@ export async function assistantContext(today = localDay(), now = new Date()): Pr
       .sort((a, b) => a.date.localeCompare(b.date))
       .map(({ exerciseIds, ...r }) => ({ ...r, ...(r.date >= today ? { exercises: exerciseIds.map((id) => names.get(id) ?? id) } : {}) })),
     weightKg: (await latestMetric('weight'))?.value ?? null,
-    calendarOn: !!(await getSetting('calendarShortcut'))?.on,
     exerciseChoices: exercisePool(answers, library)
       .map((e) => e.name)
       .sort((a, b) => a.localeCompare(b, 'de')),
@@ -104,13 +98,11 @@ export interface ActionResult {
   ok: boolean
   /** One line for the chat: what was done, or why not. */
   label: string
-  /** Calendar changes this action needs. */
-  ops: CalendarOp[]
-  /** Reverses the action and returns the calendar changes that takes. */
-  undo?: () => Promise<CalendarOp[]>
+  /** Reverses the action. */
+  undo?: () => Promise<void>
 }
 
-const fail = (label: string): ActionResult => ({ ok: false, label, ops: [] })
+const fail = (label: string): ActionResult => ({ ok: false, label })
 
 async function findWorkout(date: string, today: string) {
   const monday = weekStart(date)
@@ -118,19 +110,6 @@ async function findWorkout(date: string, today: string) {
   if (!bundle) return null
   const w = weekDays(bundle, monday).find((x) => x.date === date)
   return w ? { bundle, ...w } : null
-}
-
-/** What the calendar should hold for these dates now: the workout at its time, or nothing. */
-export async function calendarOps(dates: readonly string[], today = localDay()): Promise<CalendarOp[]> {
-  const times = await getSetting('workoutTimes')
-  const buffer = await getSetting('calendarBufferMin')
-  const ops: CalendarOp[] = []
-  for (const date of [...new Set(dates)].sort()) {
-    const w = await findWorkout(date, today)
-    const time = times[date]
-    ops.push(w && time ? workoutEvent(date, time, w.minutes, w.day.name, buffer) : { id: eventId(date), action: 'delete' })
-  }
-  return ops
 }
 
 type Step = () => Promise<unknown>
@@ -146,26 +125,13 @@ async function saveSlots(bundle: PlanBundle, change: (slots: WeekSlot[]) => Week
   return () => db.plans.update(bundle.plan.id, { answers: before })
 }
 
-/** Changes workout times; returns the step that puts them back. */
-async function editTimes(edit: (t: Record<string, string>) => Record<string, string>): Promise<Step> {
-  const before = await getSetting('workoutTimes')
-  await setSetting('workoutTimes', edit({ ...before }))
-  return () => setSetting('workoutTimes', before)
-}
-
-const without = (t: Record<string, string>, ...dates: string[]) => {
-  for (const d of dates) delete t[d]
-  return t
-}
-
 const dayText = (date: string, today: string) => relativeDay(date, today)
 
-/** Runs undo steps in reverse order and returns the calendar for the dates. */
+/** Runs undo steps in reverse order. */
 const undoAll =
-  (steps: Step[], dates: string[], today: string): (() => Promise<CalendarOp[]>) =>
+  (steps: Step[]): (() => Promise<void>) =>
   async () => {
     for (const s of [...steps].reverse()) await s()
-    return dates.length ? calendarOps(dates, today) : []
   }
 
 async function findPlanExercise(day: { exercises: PlanExercise[] }, said: string) {
@@ -194,10 +160,8 @@ export async function runAction(a: AssistantAction, today = localDay()): Promise
       return {
         ok: true,
         label: `${MEAL_LABEL[meal]}${date !== today ? ` (${dayText(date, today)})` : ''}: ${ready.map((m) => `${m.food!.name} ${fmtInt(m.seen.grams)} g`).join(', ')} · ${fmtInt(kcal)} kcal${missing.length ? ` (nicht gefunden: ${missing.join(', ')})` : ''}`,
-        ops: [],
         undo: async () => {
           await deleteEntries(ids)
-          return []
         },
       }
     }
@@ -208,23 +172,10 @@ export async function runAction(a: AssistantAction, today = localDay()): Promise
       return {
         ok: true,
         label: `Gewicht ${String(row.value).replace('.', ',')} kg${date !== today ? ` · ${dayText(date, today)}` : ''}`,
-        ops: [],
         undo: async () => {
           if (before) await upsertMetric('weight', date, before.value, 'manual')
           else await deleteMetric(row.id)
-          return []
         },
-      }
-    }
-    case 'set_workout_time': {
-      const w = await findWorkout(a.date, today)
-      if (!w) return fail(`${dayText(a.date, today)} ist kein Training geplant.`)
-      const back = await editTimes((t) => ({ ...t, [a.date]: a.time }))
-      return {
-        ok: true,
-        label: `${w.day.name}: ${dayText(a.date, today)}, ${a.time} Uhr`,
-        ops: await calendarOps([a.date], today),
-        undo: undoAll([back], [a.date], today),
       }
     }
     case 'move_workout': {
@@ -244,24 +195,12 @@ export async function runAction(a: AssistantAction, today = localDay()): Promise
         await updatePlanDay(other.day.id, { weekday: from })
         steps.push(() => updatePlanDay(other.day.id, { weekday: to }))
       }
-      steps.push(
-        await editTimes((t) => {
-          const mine = a.time ?? t[a.from]
-          const theirs = t[a.to]
-          without(t, a.from, a.to)
-          if (mine) t[a.to] = mine
-          if (other && theirs) t[a.from] = theirs
-          return t
-        }),
-      )
-      const time = (await getSetting('workoutTimes'))[a.to]
       return {
         ok: true,
         label: other
           ? `Getauscht: ${w.day.name} jetzt ${WD[to]}, ${other.day.name} jetzt ${WD[from]}`
-          : `${w.day.name}: ${dayText(a.from, today)} → ${dayText(a.to, today)}${time ? `, ${time} Uhr` : ''} · ab jetzt jeden ${WD[to]}`,
-        ops: await calendarOps([a.from, a.to], today),
-        undo: undoAll(steps, [a.from, a.to], today),
+          : `${w.day.name}: ${dayText(a.from, today)} → ${dayText(a.to, today)} · ab jetzt jeden ${WD[to]}`,
+        undo: undoAll(steps),
       }
     }
     case 'add_workout': {
@@ -286,13 +225,10 @@ export async function runAction(a: AssistantAction, today = localDay()): Promise
       steps.push(await saveSlots(bundle, (slots) => [...slots, { weekday: wd, minutes }]))
       const day = await addGeneratedDay(bundle.plan.id, { ...planned, weekday: wd }, name)
       steps.push(() => removePlanDay(day.id))
-      if (a.time) steps.push(await editTimes((t) => ({ ...t, [a.date]: a.time! })))
-      const dates = a.time ? [a.date] : []
       return {
         ok: true,
-        label: `Neues Training: ${name} · ${dayText(a.date, today)}${a.time ? `, ${a.time} Uhr` : ''} · ${count(planned.exercises.length, 'Übung', 'Übungen')}, ${minutes} Min · ab jetzt jeden ${WD[wd]}`,
-        ops: dates.length ? await calendarOps(dates, today) : [],
-        undo: undoAll(steps, dates, today),
+        label: `Neues Training: ${name} · ${dayText(a.date, today)} · ${count(planned.exercises.length, 'Übung', 'Übungen')}, ${minutes} Min · ab jetzt jeden ${WD[wd]}`,
+        undo: undoAll(steps),
       }
     }
     case 'remove_workout': {
@@ -305,13 +241,10 @@ export async function runAction(a: AssistantAction, today = localDay()): Promise
       steps.push(await saveSlots(w.bundle, (slots) => slots.filter((s) => s.weekday !== wd)))
       const saved = await removePlanDay(w.day.id)
       if (saved) steps.push(() => restorePlanDay(saved))
-      const dates = (await getSetting('workoutTimes'))[a.date] ? [a.date] : []
-      steps.push(await editTimes((t) => without(t, a.date)))
       return {
         ok: true,
         label: `${w.day.name} gestrichen · ${dayText(a.date, today)} und ab jetzt jeden ${WD[wd]} frei`,
-        ops: dates.length ? await calendarOps(dates, today) : [],
-        undo: undoAll(steps, dates, today),
+        undo: undoAll(steps),
       }
     }
     case 'plan_week': {
@@ -337,16 +270,10 @@ export async function runAction(a: AssistantAction, today = localDay()): Promise
       })
       const gen = await buildWeekPlan(slots, today)
       const u = await adoptWeekPlan(gen, week, today)
-      const weekDates = Array.from({ length: 7 }, (_, i) => addDays(week, i))
-      const keep = new Set(gen.days.map((d) => addDays(week, d.weekday)))
-      const before = await getSetting('workoutTimes')
-      const timed = weekDates.filter((d) => before[d])
-      const back = await editTimes((t) => without(t, ...weekDates.filter((d) => !keep.has(d))))
       return {
         ok: true,
         label: `Plan ${week === weekStart(today) ? 'ab dieser Woche' : `ab ${dayText(week, today)}`}: ${gen.days.map((d) => `${WD[d.weekday]} ${d.name}`).join(', ')}`,
-        ops: timed.length ? await calendarOps(timed, today) : [],
-        undo: undoAll([() => undoWeekPlan(u), back], timed, today),
+        undo: () => undoWeekPlan(u),
       }
     }
     case 'swap_exercise': {
@@ -365,10 +292,8 @@ export async function runAction(a: AssistantAction, today = localDay()): Promise
       return {
         ok: true,
         label: `${w.day.name}: ${current?.name ?? a.exercise} → ${next.name}`,
-        ops: [],
         undo: async () => {
           await updatePlanExercise(row.id, { exerciseId: row.exerciseId })
-          return []
         },
       }
     }
@@ -383,10 +308,8 @@ export async function runAction(a: AssistantAction, today = localDay()): Promise
       return {
         ok: true,
         label: `${w.day.name}: + ${ex.name}, ${a.sets ?? row.sets} Sätze`,
-        ops: [],
         undo: async () => {
           await removePlanExercise(row.id)
-          return []
         },
       }
     }
@@ -401,59 +324,10 @@ export async function runAction(a: AssistantAction, today = localDay()): Promise
       return {
         ok: true,
         label: `${w.day.name}: − ${name}`,
-        ops: [],
         undo: async () => {
           await restorePlanExercises(saved)
-          return []
         },
       }
     }
-    case 'sync_calendar': {
-      if (!(await getSetting('calendarShortcut'))?.on) return fail('Der Kalender-Abgleich ist aus. Schalte ihn unter Mehr → Kalender ein.')
-      const ops = await upcomingCalendar(today)
-      if (!ops.length) return fail('Es gibt keine kommenden Trainings mit Uhrzeit.')
-      return { ok: true, label: `${count(ops.length, 'Training', 'Trainings')} an den Kalender geschickt`, ops }
-    }
-  }
-}
-
-/** Every workout from today to the end of next week that has a time, as calendar events. */
-export async function upcomingCalendar(today = localDay()): Promise<CalendarOp[]> {
-  const times = await getSetting('workoutTimes')
-  const end = addDays(weekStart(today), 13)
-  const dates = Object.keys(times).filter((d) => d >= today && d <= end)
-  return (await calendarOps(dates, today)).filter((o) => o.action === 'upsert')
-}
-
-/** Opens the user's Shortcut with the changes; false when it is not set up. */
-export async function syncCalendar(ops: readonly CalendarOp[]): Promise<boolean> {
-  const sc = await getSetting('calendarShortcut')
-  if (!sc?.on || !ops.length) return false
-  window.location.href = shortcutUrl(sc.name, ops)
-  return true
-}
-
-/** A test event tomorrow at 18:00, to check the Shortcut end to end. */
-export function testOps(today = localDay()): CalendarOp[] {
-  return [{ ...workoutEvent(addDays(today, 1), '18:00', 15, 'Balance-Test'), id: 'balance-test' }]
-}
-
-/**
- * After a plan day is removed elsewhere (the plan editor): its coming times are dropped
- * and their events deleted. `restore` puts both back for the editor's undo.
- */
-export async function forgetDayTimes(weekday: number, today = localDay()): Promise<{ ops: CalendarOp[]; restore: () => Promise<CalendarOp[]> }> {
-  const monday = weekStart(today)
-  const before = await getSetting('workoutTimes')
-  const dates = [addDays(monday, weekday), addDays(monday, weekday + 7)].filter((d) => d >= today && before[d])
-  if (!dates.length) return { ops: [], restore: async () => [] }
-  await setSetting('workoutTimes', without({ ...before }, ...dates))
-  return {
-    ops: await calendarOps(dates, today),
-    restore: async () => {
-      const now = await getSetting('workoutTimes')
-      await setSetting('workoutTimes', { ...now, ...Object.fromEntries(dates.map((d) => [d, before[d]])) })
-      return calendarOps(dates, today)
-    },
   }
 }

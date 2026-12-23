@@ -153,7 +153,7 @@ export default function Cardio() {
         </Group>
       ) : (
         <EmptyState icon={<IconTimer size={28} />} title="Kein Cardio in den letzten 8 Wochen">
-          Läufe, Radtouren und andere Einheiten zählen zu den Wochenminuten. Einheiten von der Uhr kommen über den Health-Import.
+          Läufe, Radtouren und andere Einheiten zählen zu den Wochenminuten.
         </EmptyState>
       )}
     </Screen>

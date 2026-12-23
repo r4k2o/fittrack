@@ -436,7 +436,7 @@ export function Segmented<T extends string | number>({
   const tight = n >= 4 && options.some((o) => typeof o.label === 'string' && o.label.length > 9)
   const track = { default: 'bg-fill', strong: 'bg-fill', glass: 'glass-on-color' }[tone]
   const thumb = {
-    default: 'bg-surface shadow-[0_2px_8px_-2px_rgba(0,0,0,0.18)] dark:bg-raised',
+    default: 'bg-surface shadow-[0_2px_8px_-2px_rgba(0,0,0,0.18)] dark:bg-white/18',
     strong: 'bg-ink shadow-[0_4px_12px_-4px_rgba(0,0,0,0.35)]',
     glass: 'bg-white shadow-[0_4px_14px_-6px_rgba(0,0,0,0.3)]',
   }[tone]

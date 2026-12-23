@@ -5,7 +5,7 @@
 import { CategoryScale, Chart, Filler, LinearScale, LineController, LineElement, PointElement, Tooltip, type Plugin } from 'chart.js'
 import { useMemo } from 'react'
 import { Line } from 'react-chartjs-2'
-import { useColorScheme } from '../../hooks'
+import { useColorScheme } from '../../ui/theme'
 import { addDays, daysBetween, formatDayMonth, formatDayShort } from '../../lib/dates'
 import type { DayValue } from '../../lib/trends'
 import { cx } from '../../ui/kit'

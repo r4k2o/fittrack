@@ -150,7 +150,7 @@ export function WeightCard() {
             <ListRow
               key={m.id}
               title={<span className="tabular-nums">{fmt2(m.value)} kg</span>}
-              subtitle={`${formatDate(m.date)}${m.source === 'health' ? ' · Apple Health' : ''}`}
+              subtitle={`${formatDate(m.date)}${m.source === 'health' ? ' · importiert' : ''}`}
               chevron={false}
               detail={
                 <IconButton label={`Wert vom ${formatDate(m.date)} löschen`} className="size-10 text-ink-3" onClick={() => void remove(m)}>

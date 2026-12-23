@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calculateTargets, katchMcArdle, mifflinStJeor, type TargetInputs } from './nutrition'
+import { adjustTargets, calculateTargets, katchMcArdle, mifflinStJeor, type TargetInputs } from './nutrition'
 
 const man: TargetInputs = {
   sex: 'male',
@@ -66,5 +66,55 @@ describe('nutrition targets', () => {
     const r = calculateTargets({ ...man, kcalOverride: 900 })
     expect(r.carbsG).toBe(0)
     expect(r.warnings.map((w) => w.code)).toContain('macrosExceedKcal')
+  })
+})
+
+describe('setting one value by hand', () => {
+  const grams = (i: TargetInputs) => {
+    const r = calculateTargets(i)
+    return [r.kcal, r.proteinG, r.carbsG, r.fatG]
+  }
+
+  it('keeps the calories and lets carbohydrate follow protein and fat', () => {
+    expect(grams(man)).toEqual([3080, 160, 448, 72])
+    expect(grams(adjustTargets(man, 'protein', 200))).toEqual([3080, 200, 408, 72])
+    expect(grams(adjustTargets(man, 'fat', 90))).toEqual([3080, 160, Math.round((3080 - 640 - 810) / 4), 90])
+  })
+
+  it('lets fat follow carbohydrate, to the gram', () => {
+    for (const c of [440, 401, 355, 300]) {
+      const [kcal, p, carbs, f] = grams(adjustTargets(man, 'carbs', c))
+      expect([kcal, p, carbs]).toEqual([3080, 160, c])
+      expect(Math.abs(4 * p + 4 * carbs + 9 * f - kcal)).toBeLessThanOrEqual(5)
+    }
+  })
+
+  it('keeps protein and fat when the calories change', () => {
+    expect(grams(adjustTargets(man, 'kcal', 2600))).toEqual([2600, 160, 328, 72])
+  })
+
+  it('takes from fat, then protein, when there is no room left, and never goes below the floors', () => {
+    const lots = grams(adjustTargets(man, 'carbs', 540))
+    expect(lots[2]).toBe(540)
+    expect(lots[3]).toBe(40) // 0.5 g/kg
+    expect(lots[1]).toBe(140)
+    const low = grams(adjustTargets(man, 'kcal', 1100))
+    expect(low[0]).toBe(1100)
+    expect(low[1]).toBe(160)
+    expect(low[3]).toBeLessThan(72)
+    for (const [field, v] of [['protein', 9999], ['fat', 9999], ['carbs', 9999], ['kcal', 1], ['protein', 0], ['fat', 0], ['carbs', -5]] as const) {
+      const [kcal, p, c, f] = grams(adjustTargets(man, field, v))
+      expect(p).toBeGreaterThanOrEqual(80)
+      expect(f).toBeGreaterThanOrEqual(40)
+      expect(c).toBeGreaterThanOrEqual(0)
+      expect(Math.abs(4 * p + 4 * c + 9 * f - kcal)).toBeLessThanOrEqual(7)
+    }
+  })
+
+  it('leaves the other recommendations untouched, so they still follow weight and goal', () => {
+    const i = adjustTargets(man, 'protein', 180)
+    expect(i.kcalOverride).toBeUndefined()
+    expect(i.fatPerKg).toBeUndefined()
+    expect(calculateTargets(i).setByYou).toEqual({ goalAdjustPct: false, proteinPerKg: true, fatPerKg: false, kcal: false })
   })
 })

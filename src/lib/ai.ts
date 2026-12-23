@@ -11,30 +11,30 @@ import { GROUPS } from './volume'
 
 export type AiProvider = 'gemini' | 'openrouter' | 'mistral'
 
-export const PROVIDERS: Record<AiProvider, { label: string; model: string; limit: number; keyUrl: string; allowance: string; catch: string }> = {
+export const PROVIDERS: Record<AiProvider, { label: string; model: string; limit: number; keyUrl: string; allowance: string; keyHow: string }> = {
   gemini: {
     label: 'Gemini',
     model: 'gemini-flash-lite-latest',
     limit: 500,
-    keyUrl: 'aistudio.google.com',
-    allowance: 'Kostenlos etwa 15 Anfragen pro Minute und 500 am Tag (Stand Oktober 2026), ohne Kreditkarte.',
-    catch: 'Google nennt keine festen Zahlen und kann sie ändern. In der EU verlangen die Bedingungen den Bezahl-Tarif: etwa 0,001 US$ pro Foto, Guthaben ab 5 US$.',
+    keyUrl: 'https://aistudio.google.com/apikey',
+    allowance: 'Etwa 500 Anfragen am Tag, ohne Kreditkarte',
+    keyHow: 'Mit Google anmelden, „API-Schlüssel erstellen“, kopieren, hier einfügen.',
   },
   openrouter: {
     label: 'OpenRouter',
     model: 'google/gemma-3-27b-it:free',
     limit: 50,
-    keyUrl: 'openrouter.ai',
-    allowance: 'Kostenlose Modelle: 20 pro Minute und 50 am Tag, nach einmalig 10 US$ Guthaben 1.000 am Tag.',
-    catch: 'Die kostenlosen Bildmodelle wechseln oft; wähle eins mit Bild-Eingabe.',
+    keyUrl: 'https://openrouter.ai/keys',
+    allowance: '50 Anfragen am Tag, mit 10 US$ Guthaben 1.000',
+    keyHow: 'Konto anlegen, „Create Key“, kopieren, hier einfügen.',
   },
   mistral: {
     label: 'Mistral',
     model: 'mistral-small-latest',
     limit: 100,
-    keyUrl: 'console.mistral.ai',
-    allowance: 'Kostenloser Experiment-Tarif mit Telefonbestätigung, ohne Karte.',
-    catch: 'Anfragen dürfen zum Training von Mistrals Modellen dienen; Limits sind nicht offiziell.',
+    keyUrl: 'https://console.mistral.ai/api-keys',
+    allowance: 'Kostenloser Tarif, Tageslimit nicht veröffentlicht',
+    keyHow: 'Konto mit Telefonnummer bestätigen, „Create new key“, kopieren, hier einfügen.',
   },
 }
 
@@ -167,8 +167,8 @@ export function replyText(provider: AiProvider, body: unknown): string {
 
 /** Plain words for failed calls. */
 export function describeHttpError(status: number, body: string): string {
-  if (status === 400 && /api key|API_KEY/i.test(body)) return 'Der Schlüssel wurde abgelehnt. Prüf ihn unter Mehr → Foto-Erfassung.'
-  if (status === 401 || status === 403) return 'Der Schlüssel wurde abgelehnt. Prüf ihn unter Mehr → Foto-Erfassung.'
+  if (status === 400 && /api key|API_KEY/i.test(body)) return 'Der Schlüssel wurde abgelehnt. Prüf ihn unter Account → KI-Funktionen.'
+  if (status === 401 || status === 403) return 'Der Schlüssel wurde abgelehnt. Prüf ihn unter Account → KI-Funktionen.'
   if (status === 404) return 'Modell nicht gefunden. Prüf den Modellnamen in den Einstellungen.'
   if (status === 429) return 'Das Limit des Anbieters ist gerade erreicht. Trag die Mahlzeit über die Suche ein.'
   if (status >= 500) return 'Der Anbieter hat gerade Probleme. Später erneut versuchen oder über die Suche eintragen.'

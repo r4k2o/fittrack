@@ -29,7 +29,6 @@ import {
   updatePlanExercise,
   type PlanDayFull,
 } from '../../../store/plans'
-import { forgetDayTimes, syncCalendar } from '../../../store/assistant'
 import { IconDots, IconPlus, IconRepeat, IconSearch, IconTrain } from '../../../ui/icons'
 import { Button, Card, Chip, EmptyState, Field, Group, IconButton, ListRow, Notice, Screen, Segmented, Sheet, Spinner, Stepper, TextInput } from '../../../ui/kit'
 import { haptic } from '../../../ui/motion'
@@ -105,20 +104,7 @@ export default function PlanEditor() {
     const saved = await removePlanDay(dayId)
     setDaySheet(null)
     if (!saved) return
-    // Its coming workout times and calendar events go with it.
-    const times = saved.day.weekday != null ? await forgetDayTimes(saved.day.weekday) : null
-    if (times?.ops.length) void syncCalendar(times.ops)
-    toast({
-      message: `${saved.day.name} entfernt`,
-      action: {
-        label: 'Rückgängig',
-        onClick: async () => {
-          await restorePlanDay(saved)
-          const ops = (await times?.restore()) ?? []
-          if (ops.length) void syncCalendar(ops)
-        },
-      },
-    })
+    toast({ message: `${saved.day.name} entfernt`, action: { label: 'Rückgängig', onClick: () => restorePlanDay(saved) } })
   }
   const removeRow = async (id: string) => {
     const saved = await removePlanExercise(id)

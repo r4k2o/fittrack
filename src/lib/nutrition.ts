@@ -66,6 +66,9 @@ export const PROTEIN_RANGE: [number, number] = [1.6, 2.6]
 export const FAT_RANGE: [number, number] = [0.5, 1.5]
 export const ACTIVITY_RANGE: [number, number] = [1.2, 1.9]
 export const FAT_FLOOR_PER_KG = 0.5
+/** The least protein the app plans with, also when more calories go to carbohydrate. */
+export const PROTEIN_FLOOR_PER_KG = 1
+export const KCAL_LIMITS: [number, number] = [1000, 6000]
 export const CARB_WARN_PER_KG = 3
 
 export interface TargetInputs {
@@ -144,8 +147,10 @@ export function calculateTargets(i: TargetInputs): TargetResult {
   const proteinPerKg = i.proteinPerKg ?? goal.proteinPerKg
   const fatPerKg = Math.max(FAT_FLOOR_PER_KG, i.fatPerKg ?? goal.fatPerKg)
   const proteinG = Math.round(proteinPerKg * i.weightKg)
-  const fatG = Math.round(fatPerKg * i.weightKg)
-  let carbsG = Math.round((kcal - 4 * proteinG - 9 * fatG) / 4)
+  const fatExact = fatPerKg * i.weightKg
+  const fatG = Math.round(fatExact)
+  // from the unrounded fat, so carbohydrate set by hand comes out to the gram
+  let carbsG = Math.round((kcal - 4 * proteinG - 9 * fatExact) / 4)
   if (carbsG < 0) {
     carbsG = 0
     warnings.push({
@@ -187,6 +192,47 @@ export function calculateTargets(i: TargetInputs): TargetResult {
       fatPerKg: i.fatPerKg != null,
       kcal: i.kcalOverride != null,
     },
+  }
+}
+
+export type TargetField = 'kcal' | 'protein' | 'carbs' | 'fat'
+
+/**
+ * One value set by hand, the others follow. Calories stay where they are unless they are
+ * the value being set. Carbohydrate takes up the difference; when carbohydrate itself is
+ * set, fat does, and once fat is at its floor, protein. Impossible values stop at the
+ * nearest possible one, so the grams always add up to the calories.
+ */
+export function adjustTargets(i: TargetInputs, field: TargetField, value: number): TargetInputs {
+  const now = calculateTargets(i)
+  const clamp = (n: number, lo: number, hi: number) => Math.min(Math.max(n, lo), Math.max(lo, hi))
+  const minFat = FAT_FLOOR_PER_KG * i.weightKg
+  const minProtein = Math.ceil(PROTEIN_FLOOR_PER_KG * i.weightKg)
+  const v = Math.round(value)
+  let kcal = now.kcal
+  let protein = now.proteinG
+  let fat = now.fatPerKg * i.weightKg
+
+  if (field === 'kcal') kcal = clamp(v, Math.max(KCAL_LIMITS[0], Math.ceil(4 * minProtein + 9 * minFat)), KCAL_LIMITS[1])
+  if (field === 'protein') protein = clamp(v, minProtein, Math.floor((kcal - 9 * minFat) / 4))
+  if (field === 'fat') fat = clamp(v, minFat, Math.floor((kcal - 4 * protein) / 9))
+  if (field === 'carbs') {
+    const carbs = clamp(v, 0, Math.floor((kcal - 4 * minProtein - 9 * minFat) / 4))
+    fat = (kcal - 4 * protein - 4 * carbs) / 9
+    if (fat < minFat) {
+      fat = minFat
+      protein = Math.floor((kcal - 9 * fat - 4 * carbs) / 4)
+    }
+  }
+  if (kcal < 4 * protein + 9 * fat) {
+    fat = Math.max(minFat, (kcal - 4 * protein) / 9)
+    protein = Math.min(protein, Math.floor((kcal - 9 * fat) / 4))
+  }
+  return {
+    ...i,
+    kcalOverride: field === 'kcal' ? kcal : i.kcalOverride,
+    proteinPerKg: protein === now.proteinG ? i.proteinPerKg : protein / i.weightKg,
+    fatPerKg: Math.abs(fat - now.fatPerKg * i.weightKg) < 0.01 ? i.fatPerKg : fat / i.weightKg,
   }
 }
 

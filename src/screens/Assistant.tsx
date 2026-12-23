@@ -1,16 +1,14 @@
 // Talk to the app. Tap the glowing dot and say what you want: log food or weight, move a
-// workout, set when you train. The model answers in a sentence and asks for actions; each
-// one runs here, shows as a line with "Rückgängig", and changes to workout times go to the
-// iPhone calendar through the user's Shortcut. With the voice on, the answer is read out
-// and the dot listens again, so it works like a conversation.
+// workout, rebuild the plan. The model answers in a sentence and asks for actions; each one
+// runs here and shows as a line with "Rückgängig". With the voice on, the answer is read
+// out and the dot listens again, so it works like a conversation.
 
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { aiConfig } from '../adapters/vision'
-import { useSetting } from '../hooks'
-import type { CalendarOp, ChatTurn } from '../lib/assistant'
-import { askAssistant, runAction, syncCalendar } from '../store/assistant'
+import type { ChatTurn } from '../lib/assistant'
+import { askAssistant, runAction } from '../store/assistant'
 import { IconAlert, IconCheck, IconKeyboard, IconMic, IconSend, IconSpeaker, IconSpeakerOff } from '../ui/icons'
 import { cx, IconButton, Notice, Screen, Spinner } from '../ui/kit'
 import { haptic } from '../ui/motion'
@@ -32,7 +30,7 @@ interface Message {
   results?: Result[]
 }
 
-const EXAMPLES = ['Zum Frühstück zwei Eier und ein Vollkornbrot', 'Ich trainiere morgen um 18 Uhr', 'Mach mir Samstag ein Armtraining, 45 Minuten', 'Ab nächster Woche nur noch Montag, Mittwoch und Freitag', 'Tausch die Kniebeugen gegen etwas Knieschonendes']
+const EXAMPLES = ['Zum Frühstück zwei Eier und ein Vollkornbrot', 'Verschieb mein nächstes Training um einen Tag', 'Mach mir Samstag ein Armtraining, 45 Minuten', 'Ab nächster Woche nur noch Montag, Mittwoch und Freitag', 'Tausch die Kniebeugen gegen etwas Knieschonendes']
 
 /** What the user may do now, in one line above the dot. */
 const TALK: Record<OrbState, string> = {
@@ -69,7 +67,6 @@ const newId = () => String(nextId++)
 export default function Assistant() {
   const navigate = useNavigate()
   const cfg = useLiveQuery(async () => (await aiConfig()) ?? null, [])
-  const calendarOn = !!useSetting('calendarShortcut')?.on
   const [messages, setMessages] = useState<Message[]>(loadChat)
   const [phase, setPhase] = useState<OrbState>('idle')
   const [heard, setHeard] = useState('')
@@ -81,16 +78,15 @@ export default function Assistant() {
   /** The microphone really delivers audio: only then the screen turns green. */
   const [recording, setRecording] = useState(false)
   /** The microphone opens again once the spoken answer ends. */
-  const [followUp, setFollowUp] = useState<'listen' | 'calendar' | null>(null)
+  const [followUp, setFollowUp] = useState(false)
   const rec = useRef<Recognition | null>(null)
   const heardRef = useRef('')
-  const undos = useRef(new Map<string, () => Promise<CalendarOp[]>>())
+  const undos = useRef(new Map<string, () => Promise<void>>())
   const messagesRef = useRef(messages)
   const end = useRef<HTMLDivElement>(null)
   const field = useRef<HTMLInputElement>(null)
   const alive = useRef(true)
-  // Calendar changes waiting for the spoken answer to finish, and which answer is speaking.
-  const pendingOps = useRef<CalendarOp[]>([])
+  // Which answer is speaking: an older one must not open the microphone.
   const turn = useRef(0)
   const Api = speechApi()
 
@@ -122,7 +118,6 @@ export default function Assistant() {
       turn.current++
       stopSpeaking()
       setPhase('idle')
-      flushCalendar()
     }
   }
 
@@ -134,7 +129,6 @@ export default function Assistant() {
     setDraft('')
     setError(null)
     setPhase('busy')
-    let ops: CalendarOp[] = []
     let say = ''
     try {
       const reply = await askAssistant(cfg, history, text)
@@ -143,7 +137,6 @@ export default function Assistant() {
       for (const [i, action] of reply.actions.entries()) {
         const r = await runAction(action)
         results.push({ ok: r.ok, label: r.label, undoable: !!r.undo })
-        if (r.ok) ops = [...ops, ...r.ops]
         if (r.undo) undos.current.set(`${id}:${i}`, r.undo)
       }
       const failed = results.filter((r) => !r.ok)
@@ -159,33 +152,21 @@ export default function Assistant() {
       return
     }
     if (!alive.current) return
-    // Without the calendar on, the changes only live in the app.
-    if (!calendarOn) ops = []
-    pendingOps.current = ops
     const my = ++turn.current
     const after = () => {
       if (!alive.current || turn.current !== my) return
       setPhase('idle')
-      if (flushCalendar() || !spoken || !voice) return
+      if (!spoken || !voice) return
       // iOS needs a moment to hand the audio from the speaker back to the microphone.
       setTimeout(() => {
         if (alive.current && turn.current === my) listen(true)
       }, 600)
     }
     if (voice && say) {
-      setFollowUp(ops.length ? 'calendar' : spoken ? 'listen' : null)
+      setFollowUp(spoken)
       setPhase('speaking')
       speak(say, after)
     } else after()
-  }
-
-  /** The Shortcut takes the user out of the app, so it runs last and ends the conversation. */
-  const flushCalendar = () => {
-    const ops = pendingOps.current
-    pendingOps.current = []
-    if (!ops.length) return false
-    void syncCalendar(ops)
-    return true
   }
 
   const listen = (auto = false) => {
@@ -271,7 +252,6 @@ export default function Assistant() {
       turn.current++
       stopSpeaking()
       setPhase('idle')
-      if (flushCalendar()) return
     }
     listen()
   }
@@ -280,10 +260,9 @@ export default function Assistant() {
     const fn = undos.current.get(`${msgId}:${i}`)
     if (!fn) return
     undos.current.delete(`${msgId}:${i}`)
-    const ops = await fn()
+    await fn()
     haptic()
     setMessages((m) => m.map((x) => (x.id === msgId ? { ...x, results: x.results?.map((r, j) => (j === i ? { ...r, undone: true } : r)) } : x)))
-    if (ops.length) void syncCalendar(ops)
   }
 
   const clear = () => {
@@ -291,7 +270,6 @@ export default function Assistant() {
     rec.current = null
     r?.abort?.()
     turn.current++
-    flushCalendar()
     stopSpeaking()
     undos.current.clear()
     setMessages([])
@@ -337,7 +315,7 @@ export default function Assistant() {
         <section className="flex flex-col items-center pt-10 text-center">
           <Orb size={112} state={phase} className="orb-halo rounded-full" />
           <h1 className="mt-6 text-[26px] font-semibold leading-tight">Was soll ich tun?</h1>
-          <p className="mt-1.5 max-w-xs text-[16px] text-ink-2">Essen und Gewicht eintragen, Trainings anlegen, verschieben oder den Plan umbauen, Übungen tauschen und Uhrzeiten in deinen Kalender legen.</p>
+          <p className="mt-1.5 max-w-xs text-[16px] text-ink-2">Essen und Gewicht eintragen, Trainings anlegen, verschieben oder den Plan umbauen und Übungen tauschen.</p>
           <div className="mt-6 flex w-full flex-col gap-2">
             {EXAMPLES.map((ex) => (
               <button key={ex} type="button" disabled={!cfg} onClick={() => {
@@ -467,7 +445,7 @@ export default function Assistant() {
                 </div>
                 <span className="size-11" />
               </div>
-              <p className="mt-2 h-4 text-[13px] text-ink-3">{recording ? 'Tippen, wenn du fertig bist' : phase === 'speaking' && followUp === 'listen' ? 'Danach höre ich wieder zu' : phase === 'speaking' && followUp === 'calendar' ? 'Danach öffne ich den Kalender' : ''}</p>
+              <p className="mt-2 h-4 text-[13px] text-ink-3">{recording ? 'Tippen, wenn du fertig bist' : phase === 'speaking' && followUp ? 'Danach höre ich wieder zu' : ''}</p>
             </div>
           )}
         </div>
