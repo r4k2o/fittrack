@@ -138,7 +138,7 @@ export default function DeviceCheck() {
 
   return (
     <Screen back title="Gerätetest">
-      <Notice className="mb-3">Vor echten Daten und nach jedem iOS-Update ausführen. Die Ergebnisse bleiben auf diesem iPhone.</Notice>
+      <Notice className="mb-3">Vor echten Daten und nach jedem System-Update ausführen. Die Ergebnisse bleiben auf diesem Gerät.</Notice>
       <Button block size="lg" disabled={running != null} onClick={() => void runAll()}>
         {running === 'all' ? <Spinner /> : null} Tests 1–4 starten
       </Button>

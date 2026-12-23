@@ -1,0 +1,171 @@
+/*
+ * The title font and the colours, light and dark, shared by the app (src/index.css) and the website
+ * (src/site/site.css), so a change here shows up in both.
+ */
+:root {
+  color-scheme: light;
+
+  /* loaded in src/main.tsx and src/site/site.css */
+  --font-title: Unbounded, system-ui, sans-serif;
+
+  --page: #f2f2f6;
+  --surface: #ffffff;
+  --fill: rgba(118, 118, 128, 0.12);
+  --fill-strong: rgba(118, 118, 128, 0.2);
+  --line: rgba(60, 60, 67, 0.12);
+  --ink: #0b0b0f;
+  --ink-2: #5f5f68;
+  --ink-3: #8e8e96;
+
+  --brand: #16a34a;
+  --brand-ink: #15803d;
+  --brand-soft: #dcfce7;
+  --brand-track: #d7f3df;
+  /* what you press is ink; green only ever means "done" or "on target" */
+  --btn-bg: #111114;
+  --btn-fg: #ffffff;
+  --accent-fill: #16a34a;
+  --accent-fg: #ffffff;
+
+  /* one colour per topic, the same as its gradient: food coral, training violet, body blue */
+  --food: #f05a70;
+  --food-ink: #c9345a;
+  --train: #6a45f0;
+  --train-ink: #4a27cf;
+  --body: #3f7def;
+  --body-ink: #2356cc;
+  --slate: #8e8e93;
+  --tint: 12%;
+
+  --protein: #1f6bff;
+  --carbs: #14c25a;
+  --fat: #ff3348;
+
+  --warn: #fab219;
+  --warn-ink: #8a5a00;
+  --warn-soft: #fff4d6;
+  --danger: #d03b3b;
+  --danger-soft: #fde8e8;
+
+  /* Soft mesh gradients for the hero cards: a base sweep plus three blurred blobs.
+     White text sits on all of them (each base clears 4.5:1 against white at its darkest
+     third, where the text is). */
+  --violet-base: linear-gradient(140deg, #8e6bff 0%, #6a45f0 48%, #4c2bd1 100%);
+  --violet-1: #d9c8ff;
+  --violet-2: #f3a6ff;
+  --violet-3: #5b33e8;
+  --violet-shadow: rgba(92, 52, 232, 0.45);
+  --violet-ink: #4a27cf;
+  --coral-base: linear-gradient(140deg, #ff9a6b 0%, #f9677a 52%, #e1456a 100%);
+  --coral-1: #ffd2b8;
+  --coral-2: #ffb3c4;
+  --coral-3: #e43f6b;
+  --coral-shadow: rgba(232, 72, 104, 0.42);
+  --coral-ink: #c9345a;
+  /* today's date in day pickers */
+  --today-ink: #d7385f;
+  --blue-base: linear-gradient(140deg, #7fb4ff 0%, #4f8df7 50%, #2f67e3 100%);
+  --blue-1: #d7e8ff;
+  --blue-2: #a9c8ff;
+  --blue-3: #2a5fdc;
+  --blue-shadow: rgba(47, 103, 227, 0.4);
+  --blue-ink: #2356cc;
+  --green-base: linear-gradient(140deg, #62dc8f 0%, #24b05b 50%, #12843f 100%);
+  --green-1: #c8f5d5;
+  --green-2: #a4ecbb;
+  --green-3: #117a3b;
+  --green-shadow: rgba(18, 132, 63, 0.4);
+  --green-ink: #15803d;
+
+  /* training calendar: one green, light to dark (validated: monotone L, 2.18:1 light end) */
+  --heat-1: #5cc47e;
+  --heat-2: #2a9d55;
+  --heat-3: #167a3c;
+  --heat-4: #0c5229;
+
+  /* calorie bars that reached the target; the others stay grey */
+  --kcal-hit: #16a34a;
+
+  --glass: rgba(255, 255, 255, 0.74);
+  --glass-border: rgba(255, 255, 255, 0.7);
+  --lg-body: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.08));
+  --lg-shadow: 0 14px 34px -14px rgba(16, 16, 24, 0.34);
+  --lg-lens: rgba(118, 118, 128, 0.18);
+  --card-border: rgba(0, 0, 0, 0);
+  --shadow-card: 0 1px 2px rgba(16, 16, 24, 0.05), 0 4px 14px -8px rgba(16, 16, 24, 0.1);
+  --shadow-float: 0 14px 36px -12px rgba(16, 16, 24, 0.3), 0 2px 6px rgba(16, 16, 24, 0.06);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --page: #050506;
+  --surface: #141417;
+  --fill: rgba(120, 120, 128, 0.22);
+  --fill-strong: rgba(120, 120, 128, 0.34);
+  --line: rgba(255, 255, 255, 0.08);
+  --ink: #f5f5f7;
+  --ink-2: #a3a3ad;
+  --ink-3: #6f6f79;
+
+  --brand: #34c56b;
+  --brand-ink: #62dc8f;
+  --brand-soft: rgba(52, 197, 107, 0.16);
+  --brand-track: rgba(52, 197, 107, 0.18);
+  --btn-bg: #f5f5f7;
+  --btn-fg: #0b0b0f;
+  --accent-fill: #22a553;
+  --accent-fg: #ffffff;
+
+  --food: #ff7087;
+  --food-ink: #ff9db0;
+  --train: #8f72ff;
+  --train-ink: #b9a6ff;
+  --body: #5b96ff;
+  --body-ink: #93bbff;
+  --tint: 20%;
+
+  --protein: #3d84ff;
+  --carbs: #2ee072;
+  --fat: #ff4a5c;
+
+  --warn-ink: #fcd34d;
+  --warn-soft: rgba(250, 178, 25, 0.14);
+  --danger: #ef6b6b;
+  --danger-soft: rgba(208, 59, 59, 0.18);
+
+  --violet-base: linear-gradient(140deg, #7a55f5 0%, #5a35e0 48%, #3d1fb8 100%);
+  --violet-1: #b59cff;
+  --violet-2: #d77ef0;
+  --violet-shadow: rgba(110, 70, 255, 0.35);
+  --coral-base: linear-gradient(140deg, #f5845a 0%, #ec556d 52%, #cc3560 100%);
+  --coral-1: #ffb894;
+  --coral-2: #ff8fac;
+  --coral-shadow: rgba(240, 85, 110, 0.32);
+  --today-ink: #ff8ea3;
+  --blue-base: linear-gradient(140deg, #6aa4fb 0%, #3c7cef 50%, #2154d2 100%);
+  --blue-1: #a9c9ff;
+  --blue-2: #7fb0ff;
+  --blue-shadow: rgba(60, 124, 239, 0.32);
+  --green-base: linear-gradient(140deg, #46c877 0%, #1c9c4e 50%, #0f7237 100%);
+  --green-1: #9fe8b6;
+  --green-2: #7ddc9b;
+  --green-shadow: rgba(28, 156, 78, 0.3);
+
+  /* in dark the ramp flips: more training is brighter (light end 2.91:1 on the surface) */
+  --kcal-hit: #34c56b;
+
+  --heat-1: #1f6b3a;
+  --heat-2: #2a9a53;
+  --heat-3: #48c777;
+  --heat-4: #93efb2;
+
+  --glass: rgba(28, 28, 32, 0.68);
+  --glass-border: rgba(255, 255, 255, 0.09);
+  --lg-body: linear-gradient(180deg, rgba(70, 70, 78, 0.2), rgba(40, 40, 46, 0.14));
+  --lg-shadow: 0 18px 44px -14px rgba(0, 0, 0, 0.7);
+  --lg-lens: rgba(255, 255, 255, 0.14);
+  --card-border: rgba(255, 255, 255, 0.06);
+  --shadow-card: none;
+  --shadow-float: 0 18px 44px -12px rgba(0, 0, 0, 0.75);
+}

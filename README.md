@@ -2,7 +2,7 @@
 
 A private, local-first fitness app for the iPhone: food, training, body weight and progress photos. The interface is in German. It is a web app (PWA) installed from Safari with **Add to Home Screen** (Teilen → Zum Home-Bildschirm). Every record stays in IndexedDB on the phone; the only copy elsewhere is a backup file you export. It costs €0 to build and run, needs no Mac and no Apple developer account, and works offline after the first load.
 
-**Live at <https://r4k2o.github.io/fittrack/>.** Open it in Safari on the iPhone, tap **Share → Add to Home Screen**, and start the app from its icon.
+**Live at <https://r4k2o.github.io/fittrack/>.** New visitors see the [website](#website) with the steps for their device; on the iPhone that is Safari, **Share → Add to Home Screen**, and starting the app from its icon.
 
 **Status: version 2.3.** The app is called Balance; the repository and its address keep the name `fittrack`, because the data on the phone belongs to the address. Version 2.0 cut the app down to its essentials: each tab does one job with as few taps as possible, and the app decides weight and reps for the next workout by itself. Version 2.1 builds plans around two hard sets per exercise with long rests (see [Training model](#training-model)), lets you put a plan together yourself, gives every exercise a 3D picture, and adds dark mode, an icon-only tab bar and macros you can set one by one. Version 2.3 shows every exercise in motion, puts the assistant one tap away on top of any page, starts with a new onboarding, and turns the Weekly Summary into a look back that simply carries the plan on. The Apple Health import and the calendar sync are gone, and so are pantry, receipts, shopping list, households and cooking; the last version with those is commit `3c9cc7e`.
 
@@ -47,7 +47,7 @@ Node 22 LTS (Vite 8 needs 20.19+ or 22.12+).
 ```bash
 npm install
 npm run dev        # http://localhost:5173/fittrack/
-npm test           # 249 tests: schema, maths, plan generator, own plans, progression, strength index, weekly planning, exercise movements, speech, imports, backup, AI parsing
+npm test           # 254 tests: schema, maths, plan generator, own plans, progression, strength index, weekly planning, exercise movements, speech, imports, backup, AI parsing, website
 npm run build      # type-check, then dist/ with sw.js
 npm run preview    # serve dist/ at http://localhost:4173/fittrack/
 ```
@@ -65,6 +65,21 @@ Deployment is automatic. Every push to `main` runs [`.github/workflows/deploy.ym
 3. Switch on airplane mode, reopen the app, then run **Account → Gerätetest**.
 
 `base` in `vite.config.ts` must equal the repository name. The database belongs to the address: a new repository name or host means an empty app, so export a backup before moving. GitHub Pages on the free plan needs a public repository; Cloudflare Pages accepts a private one (set `base: '/'` there).
+
+## Website
+
+`start/index.html` presents the app and helps to install it; `start/impressum/` and `start/datenschutz/` are its legal pages. It is built and deployed together with the app.
+
+- **Who sees it:** someone who opens the address in a browser and has not set the app up (`src/main.tsx`). The installed app, and everyone already set up, go straight in. `?app` skips the website.
+- **What it shares with the app:** the colours and the title font (`src/tokens.css`), the progression rules behind the bench press example, and the moving 3D figure. Its screenshots come from the preview build; after a change to the app's look, run `node scripts/build-site-images.mjs` (needs Playwright with Chromium).
+- **Before publishing:** name, place and e-mail for the legal pages go into `src/site/operator.json`. While they are missing, the pages show a gap in square brackets. When the app starts sending data anywhere new, update `start/datenschutz/index.html`.
+- **Offline:** the service worker leaves the website out and keeps only the legal pages, which the app links under **Account → Info**.
+
+## Security
+
+There is no server, no account and no secret in the code. Every built page carries a Content-Security-Policy (`vite.config.ts`): only the app's own scripts run, and it can reach only Open Food Facts and the three AI providers. A new service needs its host added there. Whoever can push to `main` can change the app for everyone, so protect the GitHub account with two-factor authentication.
+
+Updates keep the data as long as the address stays the same and `SCHEMA_VERSION` in `src/db.ts` goes up with every change to the stores.
 
 ## AI functions
 

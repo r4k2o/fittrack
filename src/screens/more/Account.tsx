@@ -41,7 +41,7 @@ export default function Account() {
           <IconShield size={22} className="shrink-0" />
           <span className="min-w-0 flex-1">
             <span className="block text-headline">{backupDue.never ? 'Noch kein Backup' : `Letztes Backup vor ${backupDue.days} Tagen`}</span>
-            <span className="block text-subhead opacity-85">Deine Daten liegen nur auf diesem iPhone.</span>
+            <span className="block text-subhead opacity-85">Deine Daten liegen nur auf diesem Gerät.</span>
           </span>
           <IconChevronRight size={18} className="shrink-0 opacity-70" />
         </button>

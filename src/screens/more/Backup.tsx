@@ -103,7 +103,7 @@ export default function Backup() {
     setBusy('restore')
     try {
       await applyRestore(restore.content, mode)
-      toast({ message: mode === 'replace' ? 'Wiederhergestellt: Dieses iPhone entspricht jetzt dem Backup' : 'Zusammengeführt: Neuere Daten aus dem Backup wurden ergänzt' })
+      toast({ message: mode === 'replace' ? 'Wiederhergestellt: Dieses Gerät entspricht jetzt dem Backup' : 'Zusammengeführt: Neuere Daten aus dem Backup wurden ergänzt' })
       setRestore(null)
       setPlan(null)
     } catch (e) {
@@ -120,7 +120,7 @@ export default function Backup() {
       <Card>
         <p className="text-subhead text-ink-2">Letztes Backup</p>
         <p className="text-title3">{age == null ? 'Noch nie' : age === 0 ? 'Heute' : `Vor ${age} ${age === 1 ? 'Tag' : 'Tagen'}`}</p>
-        <p className="mt-2 text-subhead text-ink-2">Alles, was du einträgst, liegt nur auf diesem iPhone. Sichere jede Woche ein Backup in Dateien (iCloud Drive); nach 7 Tagen erinnert dich die App.</p>
+        <p className="mt-2 text-subhead text-ink-2">Alles, was du einträgst, liegt nur auf diesem Gerät. Sichere jede Woche ein Backup, zum Beispiel in iCloud Drive oder Google Drive; nach 7 Tagen erinnert dich die App.</p>
       </Card>
 
       <SectionTitle>Backup sichern</SectionTitle>
@@ -191,7 +191,7 @@ export default function Backup() {
             <p className="text-subhead text-ink-2">
               {mode === 'merge'
                 ? 'Ergänzt Fehlendes und behält bei Doppelten die neuere Version. Was nach dem Backup gelöscht wurde, kommt zurück.'
-                : 'Macht dieses iPhone exakt zum Stand des Backups. Für eine leere App oder ein neues iPhone. Alles, was nach dem Backup eingetragen wurde, geht verloren.'}
+                : 'Macht dieses Gerät exakt zum Stand des Backups. Für eine leere App oder ein neues Gerät. Alles, was nach dem Backup eingetragen wurde, geht verloren.'}
             </p>
             {restore.content.warnings.length > 0 && <Notice tone="warn">{restore.content.warnings.join(' ')}</Notice>}
             <table className="w-full text-subhead tabular-nums">
@@ -216,7 +216,7 @@ export default function Backup() {
                 ) : (
                   <tr>
                     <td colSpan={4} className="py-3 text-ink-2">
-                      Nichts würde sich ändern: Dieses iPhone hat schon alles aus dem Backup.
+                      Nichts würde sich ändern: Dieses Gerät hat schon alles aus dem Backup.
                     </td>
                   </tr>
                 )}

@@ -74,7 +74,7 @@ export default function AiSettings() {
           label="API-Schlüssel"
           hint={
             <span className="inline-flex items-center gap-1.5">
-              <IconLock size={14} /> Bleibt auf diesem iPhone
+              <IconLock size={14} /> Bleibt auf diesem Gerät
             </span>
           }
         >

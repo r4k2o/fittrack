@@ -111,7 +111,7 @@ function Welcome({ preview, onStart }: { preview: boolean; onStart: () => void }
     <div className="grad-card grad-violet !fixed inset-0 z-10 flex flex-col !rounded-none px-6 pb-[max(env(safe-area-inset-bottom),1.25rem)] pt-[env(safe-area-inset-top)]">
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center text-center">
         <span aria-hidden className="welcome-dot size-28 rounded-full bg-white" />
-        <h1 style={{ fontFamily: "'Unbounded', var(--font-sans)" }} className="mt-12 text-title uppercase leading-none">
+        <h1 style={{ fontFamily: 'var(--font-title)' }} className="mt-12 text-title uppercase leading-none">
           Balance
         </h1>
         <p className="mt-4 max-w-xs text-base text-white/90">Consistency is not based on your willpower, it is based on your system. This app gives you exactly that system.</p>

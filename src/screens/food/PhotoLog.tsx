@@ -99,7 +99,7 @@ export default function PhotoLog() {
     return (
       <Screen back={back} title="Foto">
         <EmptyState icon={<IconCamera size={28} />} title="Für Fotos braucht es einen Schlüssel">
-          Mit einem kostenlosen Schlüssel von Google Gemini erkennt die App dein Essen auf Fotos. Er bleibt auf diesem iPhone.
+          Mit einem kostenlosen Schlüssel von Google Gemini erkennt die App dein Essen auf Fotos. Er bleibt auf diesem Gerät.
           <div className="mt-4">
             <Button onClick={() => navigate('/more/ai')}>Einrichten</Button>
           </div>

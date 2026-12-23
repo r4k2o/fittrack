@@ -11,7 +11,7 @@ import { IconCamera, IconLock } from '../../../ui/icons'
 import { Button } from '../../../ui/kit'
 import { PhotoCell, photoOf } from './PhotoCell'
 
-const TIPS = ['Morgens vor dem Frühstück', 'Gleicher Ort, gleiches Licht', 'iPhone auf Brusthöhe, 2,5 m entfernt', 'Locker stehen, gleiche Kleidung']
+const TIPS = ['Morgens vor dem Frühstück', 'Gleicher Ort, gleiches Licht', 'Handy auf Brusthöhe, 2,5 m entfernt', 'Locker stehen, gleiche Kleidung']
 
 export default function PhotosTab() {
   const navigate = useNavigate()
@@ -72,7 +72,7 @@ export default function PhotosTab() {
 
       <p className="mt-6 flex items-start gap-1.5 px-1 text-footnote leading-snug text-ink-2">
         <IconLock size={13} className="mt-0.5 shrink-0" />
-        Fotos bleiben auf diesem iPhone. Ins Backup kommen sie nur mit „Fotos einschließen“.
+        Fotos bleiben auf diesem Gerät. Ins Backup kommen sie nur mit „Fotos einschließen“.
       </p>
     </>
   )

@@ -5,23 +5,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Exercise } from '../../db'
+import { phase } from '../../figure/tempo'
 import { cuesFor } from '../../lib/cues'
 import { MUSCLE_LABEL } from '../../lib/training'
 import { IconPlay } from '../../ui/icons'
 import { cx, Sheet } from '../../ui/kit'
 import { haptic, prefersReducedMotion } from '../../ui/motion'
 import { ExerciseIcon, exerciseIconName } from './ExerciseIcon'
-
-/** One way, a short hold, back a little slower, a short hold: seconds. */
-const THERE = 1.4
-const HOLD = 0.3
-const BACK = 1.8
-const REP = THERE + HOLD + BACK + HOLD
-const ease = (t: number) => 0.5 - Math.cos(Math.PI * Math.min(1, Math.max(0, t))) / 2
-const phase = (s: number) => {
-  const t = s % REP
-  return t < THERE + HOLD ? ease(t / THERE) : 1 - ease((t - THERE - HOLD) / BACK)
-}
 
 function Figure({ ex }: { ex: Exercise }) {
   const box = useRef<HTMLDivElement>(null)

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- the violet of the training card (--violet-base with its lights) and a plain white circle -->
+  <!-- the violet of the training card (violet-base in src/tokens.css, with its lights) and a plain white circle -->
   <defs>
     <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="60" y1="0" x2="452" y2="512">
       <stop offset="0" stop-color="#8e6bff" />

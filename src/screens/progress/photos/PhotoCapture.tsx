@@ -148,7 +148,7 @@ export default function PhotoCapture() {
         </div>
         {live && !shot && (
           <p className="absolute inset-x-0 bottom-3 px-6 text-center text-subhead opacity-80">
-            {ghostUrl ? 'Richte dich am blassen Umriss vom letzten Mal aus. ' : ''}2,5 m Abstand, iPhone auf Brusthöhe, gleiches Licht und gleiche Kleidung.
+            {ghostUrl ? 'Richte dich am blassen Umriss vom letzten Mal aus. ' : ''}2,5 m Abstand, Handy auf Brusthöhe, gleiches Licht und gleiche Kleidung.
           </p>
         )}
       </div>

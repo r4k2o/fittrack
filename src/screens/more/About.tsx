@@ -4,6 +4,9 @@ import { DISCLAIMER } from '../../lib/copy'
 import { fmt1 } from '../../lib/format'
 import { Card, Group, ListRow, Screen, SectionTitle } from '../../ui/kit'
 
+/** The website's legal pages; they are cached with the app and lead back here. */
+const open = (page: 'datenschutz' | 'impressum') => location.assign(`${import.meta.env.BASE_URL}start/${page}/`)
+
 export default function About() {
   const [persisted, setPersisted] = useState<boolean | null>(null)
   const [estimate, setEstimate] = useState<StorageEstimate | null>(null)
@@ -16,7 +19,7 @@ export default function About() {
     <Screen back title="Info">
       <Card>
         <p className="text-title3">Balance {__APP_VERSION__}</p>
-        <p className="mt-1 text-subhead text-ink-2">Ein privates Logbuch für Essen, Training und Gewicht. Kein Konto, kein Server: Alle Daten bleiben in dieser App auf diesem iPhone.</p>
+        <p className="mt-1 text-subhead text-ink-2">Ein privates Logbuch für Essen, Training und Gewicht. Kein Konto, kein Server: Alle Daten bleiben in dieser App auf diesem Gerät.</p>
       </Card>
 
       <SectionTitle>Hinweis</SectionTitle>
@@ -53,6 +56,12 @@ export default function About() {
         </p>
         <p>Barcode-Erkennung mit ZXing als WebAssembly.</p>
       </Card>
+
+      <SectionTitle>Rechtliches</SectionTitle>
+      <Group>
+        <ListRow title="Datenschutz" onClick={() => open('datenschutz')} />
+        <ListRow title="Impressum" onClick={() => open('impressum')} />
+      </Group>
     </Screen>
   )
 }

@@ -59,7 +59,7 @@ const recordFromNowOn = () => localStorage.setItem(PREFER, navigator.userAgent)
 /** Whether this phone can listen at all; else the keyboard's microphone has to do. */
 export const canHear = (transcribes: boolean): boolean => !!speechApi() || (transcribes && canRecord())
 
-const DENIED = 'Mikrofon nicht erlaubt. Erlaube es, wenn das iPhone danach fragt, oder in den Einstellungen.'
+const DENIED = 'Mikrofon nicht erlaubt. Erlaube es, wenn dein Gerät danach fragt, oder in den Einstellungen.'
 
 /** Listens for one sentence. Call it inside a tap: iOS opens the microphone only then. */
 export function hear(h: Hearing): Ear {
