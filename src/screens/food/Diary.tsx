@@ -5,7 +5,7 @@ import { db, type DiaryEntry, type Food, type Meal } from '../../db'
 import { useToday } from '../../hooks'
 import { addDays, formatDayLong, relativeDay, weekStart } from '../../lib/dates'
 import { fmt1, fmtInt } from '../../lib/format'
-import { copyEntries, deleteEntries, foodFromEntry, MEAL_LABEL, MEALS, restoreEntries } from '../../store/diary'
+import { copyEntries, daysWithEntries, deleteEntries, foodFromEntry, MEAL_LABEL, MEALS, restoreEntries } from '../../store/diary'
 import { deleteMealTemplate, recipeFood, saveMealTemplate } from '../../store/recipes'
 import { IconCalendar, IconCopy, IconDots, IconPlus, IconStar, IconTrash } from '../../ui/icons'
 import { CalendarDialog } from '../../ui/Calendar'
@@ -40,18 +40,14 @@ export default function Diary() {
   const setDate = (d: string) => setParams(d === today ? {} : { d }, { replace: true })
   const entries = useLiveQuery(() => db.diaryEntries.where('date').equals(date).toArray(), [date])
   const week = weekStart(date)
-  const logged = useLiveQuery(async () => {
-    const days = new Map<string, DayMark>()
-    await db.diaryEntries.where('date').between(addDays(week, -7), addDays(week, 14), true, true).each((e) => days.set(e.date, 'logged'))
-    return days
-  }, [week])
+  const logged = useLiveQuery(async () => new Map<string, DayMark>([...(await daysWithEntries(addDays(week, -7), addDays(week, 14)))].map((d) => [d, 'logged'])), [week])
   const [editing, setEditing] = useState<{ entry: DiaryEntry; food: Food } | null>(null)
   const [mealMenu, setMealMenu] = useState<Meal | null>(null)
   const [copyMeal, setCopyMeal] = useState<Meal | null>(null)
   const [pickDay, setPickDay] = useState(false)
   // the days with entries in the calendar's month
   const [month, setMonth] = useState<[string, string]>([date, date])
-  const monthDays = useLiveQuery(async () => new Set((await db.diaryEntries.where('date').between(month[0], month[1], true, true).uniqueKeys()) as string[]), [month])
+  const monthDays = useLiveQuery(() => daysWithEntries(month[0], month[1]), [month])
   const showMonth = useCallback((from: string, to: string) => setMonth([from, to]), [])
   const closePick = useCallback(() => setPickDay(false), [])
   const closeCopy = useCallback(() => setCopyMeal(null), [])
