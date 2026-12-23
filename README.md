@@ -60,7 +60,7 @@ Opened from the phone, the dev server's `http://192.168…` address is not a sec
 
 Deployment is automatic. Every push to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): it installs, runs the tests, builds, and force-pushes `dist/` (with `.nojekyll`) to the `gh-pages` branch, which GitHub Pages serves at <https://r4k2o.github.io/fittrack/>. The installed app picks up a new version the next time it starts.
 
-1. On the iPhone, open <https://r4k2o.github.io/fittrack/> in Safari, tap **Share → Add to Home Screen** (on iOS 26 and later, leave "Open as Web App" on).
+1. On the iPhone, open <https://r4k2o.github.io/fittrack/> in Safari, tap the three bars to the left of the address, then **Share → Add to Home Screen** (on iOS 26 and later, leave "Open as Web App" on).
 2. Open the app from its icon and do the onboarding there: the installed app has its own storage, separate from Safari's.
 3. Switch on airplane mode, reopen the app, then run **Account → Gerätetest**.
 

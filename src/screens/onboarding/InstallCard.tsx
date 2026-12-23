@@ -9,7 +9,7 @@ export function InstallCard() {
       icon: <IconShare size={18} />,
       text: (
         <>
-          In Safari unten auf <b>Teilen</b> tippen.
+          In Safari links neben der Adresse auf die <b>drei Balken</b> tippen, dann auf <b>Teilen</b>. Auf älteren iPhones steht Teilen gleich unten in der Leiste.
         </>
       ),
     },

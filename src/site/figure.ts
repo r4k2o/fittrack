@@ -48,15 +48,23 @@ export function setUpFigure(box: HTMLElement, buttons: readonly HTMLButtonElemen
       const view = new FigureView(canvas, (k) => pose(wanted, MOVES[wanted], k) as typeof first)
       release()
       box.append(canvas)
+      let gone = false
       release = () => {
+        gone = true
         view.release()
         canvas.remove()
       }
       time = 0
       draw = () => view.draw(phase(time), (first.az ?? -50) + turned, first.el ?? 14)
+      // Giving the memory back ends in this event too, a moment later, when the next figure is
+      // already there. Only a loss we did not cause, as when iOS takes the graphics away from a
+      // page in the background, brings the picture back, and then the figure once it is in view.
       canvas.addEventListener('webglcontextlost', () => {
+        if (gone) return
         draw = null
+        release()
         box.classList.remove('live')
+        if (visible && !document.hidden) void load()
       })
       draw()
       box.classList.add('live')
@@ -68,18 +76,20 @@ export function setUpFigure(box: HTMLElement, buttons: readonly HTMLButtonElemen
       box.classList.remove('live')
     }
   }
+  /** Fetches the figure the first time it comes near, and again when it was lost meanwhile. */
+  const wake = () => {
+    if (visible && !draw) void load()
+    else run()
+  }
 
-  let near = false
   new IntersectionObserver(
-    ([e]) => {
-      visible = e.isIntersecting
-      if (visible && !near) {
-        near = true
-        void load()
-      } else run()
+    (entries) => {
+      visible = entries[entries.length - 1].isIntersecting
+      wake()
     },
     { rootMargin: '200px' },
   ).observe(box)
+  document.addEventListener('visibilitychange', () => !document.hidden && wake())
 
   for (const b of buttons)
     b.addEventListener('click', () => {
