@@ -1,6 +1,4 @@
 import { db } from '../db'
-import type { Household } from '../kitchen/db'
-import type { KitchenProfile, PlanDay } from '../lib/kitchen'
 import type { WeekSlot } from '../lib/weekplan'
 
 /** What the user entered in a weekly review, filed under the Monday of the week reviewed. */
@@ -60,23 +58,8 @@ export interface SettingsMap {
   aiUsage: { date: string; count: number } | null
   /** How far confirmed grams were from the model's guesses, to learn its error. */
   aiStats: { meals: number; items: number; aiGrams: number; finalGrams: number; absDiffGrams: number } | null
-  /** When the pantry puts something on the shopping list: running low, empty, or never. */
-  pantryWarn: 'low' | 'empty' | 'off'
   /** Version of the built-in food database that was put in. */
   baseFoodsVersion: number
-  /** Households with their own pantry; the first is "home". */
-  households: Household[]
-  activeHousehold: string
-  /** Diet, allergies, dislikes and kitchen appliances, for recipe ideas and plans. */
-  kitchenProfile: KitchenProfile
-  /** Measured ÷ estimated cooking times of the last cooks, for personal estimates. */
-  cookRatios: number[]
-  /** Dishes swiped away, so ideas do not repeat. */
-  recipeRejects: string[]
-  /** The current week plan. */
-  weekPlan: { createdAt: string; days: PlanDay[] } | null
-  /** A dish being cooked: when it started and how long the recipe said. */
-  cooking: { name: string; minutes: number; startedAt: string } | null
   /** A week's training plan built ahead: it takes over on `from` (a Monday). */
   scheduledPlan: { planId: string; from: string } | null
   /** Weekly reviews the user filled in, by the Monday of the week reviewed. */
@@ -111,15 +94,7 @@ export const SETTING_DEFAULTS: SettingsMap = {
   aiDailyLimit: null,
   aiUsage: null,
   aiStats: null,
-  pantryWarn: 'low',
   baseFoodsVersion: 0,
-  households: [{ id: 'home', name: 'Zuhause' }],
-  activeHousehold: 'home',
-  kitchenProfile: { diet: 'omnivore', allergies: [], dislikes: [], appliances: ['stove', 'oven', 'microwave', 'kettle'], set: false },
-  cookRatios: [],
-  recipeRejects: [],
-  weekPlan: null,
-  cooking: null,
   scheduledPlan: null,
   weekCheckins: {},
   workoutTimes: {},

@@ -1,5 +1,6 @@
-// "Add from label": a name and the values per 100 g, plus an optional serving.
-// Also edits a saved food. Values that fail the 4P + 4C + 9F check are flagged.
+// A food the barcode search does not know: a name and the values per 100 g from the
+// label, plus an optional serving. It is saved with its barcode, so the next scan finds
+// it. Also edits a saved food. Values that fail the 4P + 4C + 9F check are flagged.
 
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -13,8 +14,6 @@ import { IconChevronDown, IconWarn } from '../../ui/icons'
 import { Button, cx, Field, NumberInput, Screen, TextInput } from '../../ui/kit'
 import { useToast } from '../../ui/toast'
 import { PortionSheet } from './PortionSheet'
-import { chooseProduct } from '../../store/receipts'
-import { AddToPantrySheet } from './pantry/PantrySheets'
 
 type Values = Record<keyof Nutrients, number | null>
 
@@ -29,9 +28,6 @@ export default function FoodForm() {
   const location = useLocation()
   const draft = (location.state as { draft?: NewFood } | null)?.draft
   const meal = params.get('meal') as Meal | null
-  const to = params.get('to')
-  const receiptId = params.get('id')
-  const [forPantry, setForPantry] = useState<Food | null>(null)
   const date = params.get('d') ?? today
 
   const [existing, setExisting] = useState<Food | null>(null)
@@ -97,11 +93,7 @@ export default function FoodForm() {
       per100,
       servings,
     })
-    if (to === 'receipt' && receiptId) {
-      await chooseProduct(receiptId, Number(params.get('line') ?? -1), food, 'manual')
-      navigate(`/food/receipt/${receiptId}`, { replace: true })
-    } else if (to === 'pantry') setForPantry(food)
-    else if (meal) setSaved(food)
+    if (meal) setSaved(food)
     else {
       toast({ message: `${food.name} gespeichert` })
       navigate(-1)
@@ -198,8 +190,6 @@ export default function FoodForm() {
           </Button>
         </div>
       </div>
-
-      <AddToPantrySheet food={forPantry} onClose={() => navigate('/food/pantry', { replace: true })} onAdded={() => navigate('/food/pantry', { replace: true })} />
 
       {meal && (
         <PortionSheet

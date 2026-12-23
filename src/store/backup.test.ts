@@ -130,13 +130,11 @@ describe('backup', () => {
 describe('backup of the pantry', () => {
   it('carries pantry, shopping list and learned receipt lines, and an old backup leaves them alone', async () => {
     const { kitchen } = await import('../kitchen/db')
-    const { addToPantry, addShopping } = await import('./pantry')
-    const { saveFood } = await import('./foods')
     await kitchen.delete()
     await kitchen.open()
-    const toast = await saveFood({ name: 'Buttertoast', source: 'custom', per100: { kcal: 260, protein: 8, carbs: 48, fat: 3 }, packageAmount: 500 })
-    await addToPantry(toast, 500)
-    await addShopping('Nudeln')
+    const stamp = { createdAt: '2026-11-16T08:00:00Z', updatedAt: '2026-11-16T08:00:00Z' }
+    await kitchen.pantry.add({ id: 'p1', ...stamp, foodId: 'toast', name: 'Buttertoast', unit: 'g', packageAmount: 500, remaining: 500 })
+    await kitchen.table('shopping').add({ id: 's1', ...stamp, name: 'Nudeln', checked: false, source: 'manual' })
     const file = await exportBackup(false)
     const entries = unzipSync(new Uint8Array(await file.arrayBuffer()))
     expect(Object.keys(entries).filter((k) => k.startsWith('kitchen/')).sort()).toEqual(['kitchen/consumption.json', 'kitchen/memory.json', 'kitchen/pantry.json', 'kitchen/receipts.json', 'kitchen/shopping.json'])

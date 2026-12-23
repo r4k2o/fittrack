@@ -1,12 +1,12 @@
-// Meal photo to diary: the photo is downscaled and sent to the user's own model, which
-// lists foods with estimated grams and a confidence. Each item is matched to the local
-// food list, whose values supply the macros. The confirmation screen has a gram stepper
-// per item and marks low-confidence items "check"; nothing is logged until "Log meal".
+// Meal photo to diary: the photo picked on the add screen is downscaled and sent to the
+// user's own model, which lists foods with estimated grams and a confidence. Each item is
+// matched to the local food list, whose values supply the macros. Every item has a gram
+// stepper, low-confidence ones say "prüfen"; the meal is chosen last, then it is logged.
 
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { aiConfig, analyzeMealPhoto, usedToday } from '../../adapters/vision'
+import { aiConfig, analyzeMealPhoto } from '../../adapters/vision'
 import { db, type DiaryEntry, type Food, type Meal } from '../../db'
 import { useObjectUrl, useToday } from '../../hooks'
 import { LOW_CONFIDENCE, matchItems, type MatchedItem } from '../../lib/ai'
@@ -15,11 +15,12 @@ import { count, fmtInt } from '../../lib/format'
 import { deleteEntries, logFood, MEAL_LABEL, MEALS, mealForNow } from '../../store/diary'
 import { recipeFoods } from '../../store/recipes'
 import { getSetting, setSetting } from '../../store/settings'
-import { IconAlert, IconCamera, IconCheckCircle, IconImage, IconMinus, IconPlus, IconSun, IconTrash } from '../../ui/icons'
+import { IconAlert, IconCamera, IconMinus, IconPlus, IconTrash } from '../../ui/icons'
 import { Button, cx, EmptyState, IconButton, Notice, NumberInput, Screen, Segmented, Spinner, StickyFooter } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
 import { FoodSearchSheet } from './FoodSearchSheet'
+import { takePendingPhoto } from './pendingPhoto'
 
 interface Row extends MatchedItem {
   key: number
@@ -35,7 +36,6 @@ export default function PhotoLog() {
   const [meal, setMeal] = useState<Meal>((params.get('meal') as Meal | null) ?? mealForNow())
   const file = useRef<HTMLInputElement>(null)
   const cfg = useLiveQuery(async () => (await aiConfig()) ?? null, [])
-  const used = useLiveQuery(() => usedToday(), [])
   const [photo, setPhoto] = useState<Blob | null>(null)
   const photoUrl = useObjectUrl(photo)
   const [busy, setBusy] = useState(false)
@@ -46,6 +46,7 @@ export default function PhotoLog() {
 
   const analyze = async (f: File | undefined) => {
     if (!f || !cfg) return
+    setPhoto(f)
     setError(null)
     setRows(null)
     setBusy(true)
@@ -61,6 +62,17 @@ export default function PhotoLog() {
       setBusy(false)
     }
   }
+
+  // The picked photo is waiting; without one (a reload, a link) there is nothing to show here.
+  const started = useRef(false)
+  useEffect(() => {
+    if (!cfg || started.current) return
+    started.current = true
+    const f = takePendingPhoto()
+    if (f) void analyze(f)
+    else navigate(-1)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cfg])
 
   const update = (key: number, patch: Partial<Row>) => setRows((cur) => (cur ?? []).map((r) => (r.key === key ? { ...r, ...patch } : r)))
   const ready = rows?.filter((r) => r.food && r.grams > 0) ?? []
@@ -96,83 +108,46 @@ export default function PhotoLog() {
     return (
       <Screen back={back} title="Foto">
         <EmptyState icon={<IconCamera size={28} />} title="Für Fotos braucht es einen Schlüssel">
-          Die Foto-Erfassung nutzt deinen eigenen Schlüssel für ein Bildmodell (Geminis kostenloser Tarif reicht). Der Schlüssel bleibt auf diesem iPhone.
+          Mit einem kostenlosen Schlüssel von Google Gemini erkennt die App dein Essen auf Fotos. Er bleibt auf diesem iPhone.
           <div className="mt-4">
             <Button onClick={() => navigate('/more/ai')}>Einrichten</Button>
           </div>
         </EmptyState>
       </Screen>
     )
-  const spent = (used ?? 0) >= cfg.limit
 
   return (
-    <Screen back={back} title={`Foto: ${MEAL_LABEL[meal]}`} subtitle={date !== today ? relativeDay(date, today) : undefined} large={false} bottomPad={false} className="pb-[calc(env(safe-area-inset-bottom)+7rem)]">
-      <Segmented size="sm" className="mt-1" value={meal} options={MEALS.map((m) => ({ value: m, label: MEAL_LABEL[m] }))} onChange={setMeal} />
+    <Screen back={back} title="Foto" subtitle={date !== today ? relativeDay(date, today) : undefined} large={false} bottomPad={false} className="pb-[calc(env(safe-area-inset-bottom)+11rem)]">
+      <input ref={file} type="file" accept="image/*" className="hidden" onChange={(e) => void analyze(e.target.files?.[0]).finally(() => (e.target.value = ''))} />
 
-      {!rows && !busy && (
-        <section className="card animate-rise mt-3 flex flex-col items-center !rounded-[30px] !p-5 text-center">
-          {photoUrl ? (
-            <img src={photoUrl} alt="" className="mb-4 max-h-56 w-full rounded-[20px] object-cover" />
-          ) : (
-            <span className="tile-icon tile-violet mb-4 mt-2 size-24 !rounded-[30px]">
-              <IconCamera size={46} strokeWidth={2} />
-            </span>
+      {!rows && photoUrl && (
+        <div className="relative mt-2 overflow-hidden rounded-[30px] shadow-[var(--shadow-card)]">
+          <img src={photoUrl} alt="Das Foto der Mahlzeit" className={cx('aspect-[4/5] w-full object-cover transition duration-500', busy && 'scale-105 brightness-75')} />
+          {busy && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white" role="status">
+              <span className="siri relative flex size-20 items-center justify-center rounded-full">
+                <Spinner className="relative size-8 text-white" />
+              </span>
+              <p className="text-[17px] font-semibold">Erkenne dein Essen …</p>
+            </div>
           )}
-          <p className="text-title3">Den ganzen Teller von oben</p>
-          <ul className="mt-3 w-full space-y-2 text-left text-[15px] text-ink-2">
-            {[
-              [<IconSun key="i" size={17} />, 'Gutes Licht, kein Blitz'],
-              [<IconImage key="i" size={17} />, 'Alles im Bild, nichts verdeckt'],
-              [<IconCheckCircle key="i" size={17} />, 'Du prüfst jede Zutat und ihre Gramm vor dem Eintragen'],
-            ].map(([icon, text], i) => (
-              <li key={i} className="flex items-center gap-2.5 rounded-[14px] bg-fill px-3 py-2">
-                <span className="shrink-0 text-train">{icon}</span>
-                {text}
-              </li>
-            ))}
-          </ul>
-          {spent ? (
-            <Notice tone="warn" className="mt-4 w-full text-left">
-              Die {cfg.limit} Anfragen für heute sind aufgebraucht. Trag die Mahlzeit über die Suche ein; um Mitternacht geht es wieder.
-            </Notice>
-          ) : (
-            <button
-              type="button"
-              onClick={() => file.current?.click()}
-              className="press mt-5 flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full text-[17px] font-semibold text-white shadow-[0_14px_30px_-12px_var(--violet-shadow)] [background:var(--violet-base)]"
-            >
-              <IconCamera size={21} /> Foto machen oder wählen
-            </button>
-          )}
-          <p className="mt-2 text-[13px] text-ink-3">
-            {used ?? 0} von {cfg.limit} Anfragen heute genutzt
-          </p>
-        </section>
-      )}
-      <input ref={file} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => void analyze(e.target.files?.[0]).finally(() => (e.target.value = ''))} />
-
-      {busy && (
-        <div className="mt-10 flex flex-col items-center gap-4 text-ink-2">
-          <span className="tile-icon tile-violet relative size-20 !rounded-[26px]">
-            <span aria-hidden className="mic-ring absolute inset-0 rounded-[26px] [background:var(--violet-base)]" />
-            <Spinner className="relative size-8 text-white" />
-          </span>
-          <p className="text-[17px] font-semibold text-ink">Schaue mir das Foto an …</p>
-          <p className="-mt-3 text-[15px]">Das dauert ein paar Sekunden.</p>
         </div>
       )}
       {error && (
         <Notice tone="danger" className="mt-3">
           {error}
-          <div className="mt-2 flex gap-2">
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button size="sm" variant="secondary" onClick={() => file.current?.click()}>
+              Neues Foto
+            </Button>
             <Button size="sm" variant="secondary" onClick={() => navigate(`/food/add?meal=${meal}${date !== today ? `&d=${date}` : ''}`)}>
-              Über die Suche eintragen
+              Selbst suchen
             </Button>
           </div>
         </Notice>
       )}
 
-      {rows && (
+      {rows && rows.length > 0 && (
         <>
           <div className="mt-3 flex items-center gap-3">
             {photoUrl && <img src={photoUrl} alt="Das Foto der Mahlzeit" className="size-20 shrink-0 rounded-[16px] object-cover" />}
@@ -181,7 +156,6 @@ export default function PhotoLog() {
               <p className="text-[34px] font-bold leading-none tracking-tight tabular-nums">
                 {fmtInt(total)} <span className="text-[15px] font-semibold text-ink-2">kcal</span>
               </p>
-              <p className="mt-1 text-[13px] text-ink-3">Werte aus deiner Lebensmittelliste, nicht vom Modell</p>
             </div>
           </div>
           <div className="card mt-3 divide-y divide-line overflow-hidden">
@@ -234,16 +208,19 @@ export default function PhotoLog() {
           </div>
           {unmatched > 0 && (
             <Notice tone="warn" className="mt-3">
-              {unmatched} {unmatched === 1 ? 'Eintrag hat' : 'Einträge haben'} keinen Treffer in deinen Lebensmitteln. Wähl eins aus oder entferne {unmatched === 1 ? 'ihn' : 'sie'}; fehlende Lebensmittel vorher scannen oder anlegen.
+              {unmatched} {unmatched === 1 ? 'Eintrag hat' : 'Einträge haben'} keinen Treffer in deinen Lebensmitteln. Wähl eins aus oder entferne {unmatched === 1 ? 'ihn' : 'sie'}.
             </Notice>
           )}
-          <Button block variant="ghost" className="mt-2" onClick={() => file.current?.click()} disabled={spent}>
+          <Button block variant="ghost" className="mt-2" onClick={() => file.current?.click()}>
             Neues Foto
           </Button>
           <StickyFooter>
-            <Button block size="lg" disabled={!ready.length || unmatched > 0} onClick={() => void log()}>
-              Mahlzeit eintragen · {fmtInt(total)} kcal
-            </Button>
+            <div className="flex w-full flex-col gap-2">
+              <Segmented size="sm" value={meal} options={MEALS.map((m) => ({ value: m, label: MEAL_LABEL[m] }))} onChange={setMeal} />
+              <Button block size="lg" disabled={!ready.length || unmatched > 0} onClick={() => void log()}>
+                Eintragen · {fmtInt(total)} kcal
+              </Button>
+            </div>
           </StickyFooter>
         </>
       )}

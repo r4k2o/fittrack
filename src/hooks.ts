@@ -1,10 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { db } from './db'
-import { HOME_ID } from './store/households'
-import { pantryItems } from './store/pantry'
-import { sumNutrients } from './lib/macros'
-import { needsRestock } from './lib/pantry'
 import { localDay } from './lib/dates'
 import { SETTING_DEFAULTS, type SettingsMap } from './store/settings'
 import { targetFor } from './store/profile'
@@ -139,54 +135,4 @@ export function useObjectUrl(blob: Blob | null | undefined): string | null {
     return () => URL.revokeObjectURL(u)
   }, [blob])
   return url
-}
-
-/**
- * Pantry items that need buying, per the warning setting (0 when warnings are off).
- * Drives the dot on the Food tab and, where the phone allows, the app icon badge.
- */
-export function useRestockCount(): number {
-  const mode = useSetting('pantryWarn')
-  const n = useLiveQuery(async () => {
-    if (!mode || mode === 'off') return 0
-    const items = await pantryItems()
-    return items.filter((i) => needsRestock(i, mode)).length
-  }, [mode])
-  useEffect(() => {
-    if (n == null) return
-    const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> }
-    void (n > 0 ? nav.setAppBadge?.(n) : nav.clearAppBadge?.())?.catch(() => undefined)
-  }, [n])
-  return n ?? 0
-}
-
-export interface DayLeft {
-  kcal: number | null
-  protein: number | null
-}
-
-/** What is left of a day's calories and protein, live. */
-export function useDayLeft(date: string): DayLeft {
-  const target = useTarget(date)
-  const eaten = useLiveQuery(async () => sumNutrients((await db.diaryEntries.where('date').equals(date).toArray()).map((e) => e.macros)), [date])
-  if (!target || !eaten) return { kcal: null, protein: null }
-  return { kcal: target.kcal - eaten.kcal, protein: target.proteinG - eaten.protein }
-}
-
-/** Grams of protein in everything at home, from each food's own nutrition values. */
-export function usePantryProtein(): number | undefined {
-  return useLiveQuery(async () => {
-    const items = await pantryItems()
-    const foods = await db.foods.bulkGet(items.map((i) => i.foodId))
-    return items.reduce((n, item, i) => n + ((foods[i]?.per100.protein ?? 0) * Math.max(0, item.remaining)) / 100, 0)
-  }, [])
-}
-
-/** The active household, resolved the same way the stores do. */
-export function useActiveHousehold() {
-  const list = useSetting('households')
-  const active = useSetting('activeHousehold')
-  const households = list?.length ? list : [{ id: HOME_ID, name: 'Zuhause' }]
-  const current = households.find((h) => h.id === active) ?? households[0]
-  return { households, current }
 }

@@ -2,7 +2,6 @@ import { db, newRow, type DiaryEntry, type DiarySource, type Food, type Meal, ty
 import { addDays } from '../lib/dates'
 import { roundNutrients, scaleNutrients } from '../lib/macros'
 import { recipeIdOf } from '../lib/recipes'
-import { consumeEntries, consumeRestored, quietly, reconsume, releaseDeleted } from './pantry'
 
 export const MEALS: readonly Meal[] = ['breakfast', 'lunch', 'dinner', 'snacks']
 
@@ -53,7 +52,6 @@ export async function logFood(food: Food, portion: PortionChoice, meal: Meal, da
     if (recipeId) await db.recipes.update(recipeId, { lastUsedAt: now, lastPortionG: portion.grams })
     else await db.foods.update(food.id, { lastUsedAt: now, lastPortionG: portion.grams })
   })
-  await quietly(() => consumeEntries([entry]))
   return entry
 }
 
@@ -71,7 +69,7 @@ export async function logQuickAdd(q: QuickAdd, meal: Meal, date: string): Promis
     date,
     meal,
     foodId: null,
-    name: q.name?.trim() || 'Schnell erfasst',
+    name: q.name?.trim() || 'Quick-Add',
     grams: null,
     macros: roundNutrients({ kcal: q.kcal, protein: q.protein ?? 0, carbs: q.carbs ?? 0, fat: q.fat ?? 0 }),
     source: 'quick',
@@ -97,14 +95,13 @@ export async function updatePortion(entry: DiaryEntry, food: Food, portion: Port
     if (recipeId) await db.recipes.update(recipeId, { lastPortionG: portion.grams })
     else await db.foods.update(food.id, { lastPortionG: portion.grams })
   })
-  if (next.grams !== entry.grams) await quietly(() => reconsume(entry, next))
 }
 
 export async function updateQuickAdd(entry: DiaryEntry, q: QuickAdd, meal: Meal = entry.meal): Promise<void> {
   await db.diaryEntries.put({
     ...entry,
     meal,
-    name: q.name?.trim() || 'Schnell erfasst',
+    name: q.name?.trim() || 'Quick-Add',
     macros: roundNutrients({ kcal: q.kcal, protein: q.protein ?? 0, carbs: q.carbs ?? 0, fat: q.fat ?? 0 }),
     updatedAt: new Date().toISOString(),
   })
@@ -117,13 +114,11 @@ export async function deleteEntries(ids: readonly string[]): Promise<DiaryEntry[
     await db.diaryEntries.bulkDelete([...ids])
     return found
   })
-  await quietly(() => releaseDeleted(ids))
   return rows
 }
 
 export async function restoreEntries(rows: readonly DiaryEntry[]): Promise<void> {
   await db.diaryEntries.bulkPut([...rows])
-  await quietly(() => consumeRestored(rows))
 }
 
 /** Copies entries to another day (and optionally another meal) as new rows. */
@@ -144,7 +139,6 @@ export async function copyEntries(entries: readonly DiaryEntry[], toDate: string
     }),
   )
   await db.diaryEntries.bulkAdd(copies)
-  await quietly(() => consumeEntries(copies))
   return copies
 }
 

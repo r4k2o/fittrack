@@ -5,7 +5,7 @@
 
 import { z } from 'zod'
 import type { Food } from '../db'
-import { buildFoodIndex, searchFoods } from './foodSearch'
+import { buildFoodIndex, normalizeTerm, searchFoods } from './foodSearch'
 import { DAYS_OPTIONS, EQUIPMENT_CHOICES, JOINTS, MINUTES_OPTIONS, PLAN_GOALS, type PlanAnswers } from './planner'
 import { GROUPS } from './volume'
 
@@ -104,7 +104,7 @@ export interface AiInput {
   prompt: string
   /** Base64 JPEG, without the data: prefix. */
   image?: { data: string; mime: string }
-  /** Several images in order (a long receipt in parts). */
+  /** One image, or several in order. */
   images?: { data: string; mime: string }[]
   /** Ask for a JSON reply. */
   json: boolean
@@ -196,6 +196,39 @@ export function matchItems(items: readonly SeenItem[], foods: readonly Food[]): 
     const found = ids.map((id) => byId.get(id)).filter((f): f is Food => !!f)
     return { seen, food: found[0] ?? null, alternatives: found.slice(1) }
   })
+}
+
+// ---- spoken meals --------------------------------------------------------------------------
+
+const foodKey = (s: string) => normalizeTerm(s).replace(/\s+/g, ' ').trim()
+const foodWords = (s: string) => foodKey(s).split(/[^a-z0-9]+/).filter((w) => w.length > 1)
+
+/** The meal the user said, with the foods they log often as the names to use. */
+export function speechPrompt(text: string, known: readonly Pick<Food, 'name' | 'brand' | 'servings'>[]): string {
+  const list = known.map((f) => `- ${f.name}${f.brand ? ` (${f.brand})` : ''}${f.servings?.[0] ? `, ${f.servings[0].name} = ${Math.round(f.servings[0].grams)} g` : ''}`).join('\n')
+  return `A person in Austria says what they ate, in German, maybe dictated with errors: "${text.replace(/"/g, "'")}"
+Foods they log often (use these exact names whenever the food fits):
+${list || '(none)'}
+List every food with its amount in grams. Convert pieces, slices, spoons and cups with the sizes given, otherwise with typical sizes. Do not invent foods that were not said.
+Reply with JSON only: {"items":[{"name":"exact name from the list, else a short German food name","grams":0,"confidence":0.0}]}`
+}
+
+/**
+ * The known food a name means: the same name, else the first one holding all its words.
+ * German compounds count: "Toast" is in "Buttertoast" (from four letters on, so "Ei" is
+ * not in "Eis").
+ */
+export function knownFood(name: string, foods: readonly Food[]): Food | null {
+  const exact = foods.find((f) => foodKey(f.name) === foodKey(name) || foodKey(`${f.name} (${f.brand ?? ''})`) === foodKey(name))
+  if (exact) return exact
+  const said = foodWords(name)
+  if (!said.length) return null
+  return (
+    foods.find((f) => {
+      const own = foodWords(`${f.name} ${f.brand ?? ''}`)
+      return said.every((w) => own.some((o) => o === w || (w.length >= 4 && o.includes(w))))
+    }) ?? null
+  )
 }
 
 // ---- plan assistant ------------------------------------------------------------------------

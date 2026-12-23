@@ -15,7 +15,6 @@ import { count, fmtInt } from '../lib/format'
 import { sumNutrients } from '../lib/macros'
 import { alternativesFor, exercisePool, generatePlan, REGION_LABEL, REGIONS, type PlanAnswers, type Region } from '../lib/planner'
 import { cleanSlots, MAX_WEEK_DAYS, slotsFromPlan, weekdayOf, type WeekSlot } from '../lib/weekplan'
-import { readSpoken } from './cooking'
 import { deleteEntries, logFood, MEAL_LABEL, mealForNow } from './diary'
 import { deleteMetric, latestMetric, upsertMetric } from './metrics'
 import {
@@ -36,6 +35,7 @@ import {
 } from './plans'
 import { targetFor } from './profile'
 import { getSetting, setSetting } from './settings'
+import { readSpoken } from './spoken'
 import { adoptWeekPlan, buildWeekPlan, planForWeek, undoWeekPlan } from './weekplan'
 
 const STATUS: Record<string, string> = { done: 'erledigt', today: 'heute', next: 'als Nächstes', missed: 'verpasst', upcoming: 'geplant' }

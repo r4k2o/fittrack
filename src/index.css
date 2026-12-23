@@ -162,10 +162,6 @@
   --green-ink: #08805b;
 
   /* the microphone and other "record" actions: a clear red */
-  --red-base: linear-gradient(140deg, #ff7a6e 0%, #f23a48 52%, #d01f3c 100%);
-  --red-shadow: rgba(214, 31, 58, 0.5);
-  --red-ink: #c81e3a;
-  --red-soft: #ffe6e8;
   --amber-base: linear-gradient(140deg, #ffcf5c 0%, #f8a91c 52%, #e7830b 100%);
   --amber-shadow: rgba(231, 131, 11, 0.42);
 
@@ -249,7 +245,6 @@
     --heat-3: #8fd03c;
     --heat-4: #c2f56a;
 
-    --red-soft: rgba(242, 58, 72, 0.16);
 
     --grid: #25252b;
     --glass: rgba(28, 28, 32, 0.68);
@@ -465,17 +460,13 @@ input[type='range'] {
   --t-bg: var(--violet-base);
   --t-shadow: var(--violet-shadow);
 }
-@utility tile-red {
-  --t-bg: var(--red-base);
-  --t-shadow: var(--red-shadow);
+@utility tile-siri {
+  --t-bg: linear-gradient(135deg, #32ade6 0%, #5e6cf0 38%, #a855f2 68%, #f8648c 100%);
+  --t-shadow: rgb(120 84 242 / 0.55);
 }
 @utility tile-amber {
   --t-bg: var(--amber-base);
   --t-shadow: var(--amber-shadow);
-}
-@utility tile-green {
-  --t-bg: var(--green-base);
-  --t-shadow: var(--green-shadow);
 }
 
 /* Controls on a gradient card: frosted white glass, and a solid white primary button
@@ -687,6 +678,46 @@ input[type='range'] {
   animation: level 900ms ease-in-out infinite;
 }
 
+/* The voice button: soft colours that drift around inside the circle. */
+.siri {
+  isolation: isolate;
+  overflow: hidden;
+  background: #5e6cf0;
+}
+.siri::before,
+.siri::after {
+  content: '';
+  position: absolute;
+  inset: -35%;
+  z-index: -1;
+  border-radius: 9999px;
+  filter: blur(16px);
+  background: conic-gradient(from 210deg, #32ade6, #5e6cf0, #a855f2, #f8648c, #ffa07a, #a855f2, #32ade6);
+  animation: orb-spin 9s linear infinite;
+}
+.siri::after {
+  inset: 12%;
+  opacity: 0.65;
+  background: conic-gradient(from 30deg, #64d2ff, #bf5af2, #ff7eb6, #64d2ff);
+  animation-duration: 6s;
+  animation-direction: reverse;
+}
+.siri-fast::before {
+  animation-duration: 3s;
+}
+.siri-fast::after {
+  animation-duration: 2s;
+}
+.siri-glow {
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.35),
+    0 20px 48px -14px rgb(120 84 242 / 0.7),
+    0 8px 30px -10px rgb(50 173 230 / 0.55);
+}
+.siri-ring {
+  background: linear-gradient(135deg, #32ade6, #a855f2, #f8648c);
+}
+
 /* The assistant's glowing dot (ui/Orb.tsx). */
 .orb .orb-spin,
 .orb .orb-core {
@@ -758,6 +789,8 @@ input[type='range'] {
   .talk-ring,
   .talk-glow,
   .level-bar,
+  .siri::before,
+  .siri::after,
   .orb .orb-spin,
   .orb .orb-core {
     animation: none !important;

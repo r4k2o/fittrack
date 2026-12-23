@@ -3,12 +3,13 @@
 // screen for anything other than the usual amount.
 
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { db, type Food, type Meal, type MealTemplate } from '../../db'
 import { searchProducts } from '../../adapters/openFoodFacts'
-import { useSetting, useToday } from '../../hooks'
-import { fmtAmount } from '../../lib/pantry'
+import { aiConfig } from '../../adapters/vision'
+import { useToday } from '../../hooks'
+import { fmtAmount } from '../../lib/amount'
 import { addDays, daysBetween, relativeDay } from '../../lib/dates'
 import { count, fmt1, fmtInt } from '../../lib/format'
 import { buildFoodIndex, searchFoods, type Usage } from '../../lib/foodSearch'
@@ -20,6 +21,7 @@ import { IconBarcode, IconBolt, IconCamera, IconDots, IconEdit, IconFood, IconLi
 import { Button, EmptyState, Group, IconButton, ListRow, Screen, Segmented, Sheet, Spinner } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
+import { setPendingPhoto } from './pendingPhoto'
 import { PortionSheet } from './PortionSheet'
 
 type Tab = 'recent' | 'frequent' | 'mine' | 'recipes'
@@ -73,10 +75,11 @@ export default function AddFood() {
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState<Tab>(() => (['recent', 'frequent', 'mine', 'recipes'].includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'recent'))
   const [picked, setPicked] = useState<Food | null>(null)
-  const foodList = useSetting('foodList')
   const back = `/food${date !== today ? `?d=${date}` : ''}`
   const qs = `meal=${meal}${date !== today ? `&d=${date}` : ''}`
   const go = (to: string) => navigate(to)
+  const canPhoto = useLiveQuery(async () => !!(await aiConfig()), [])
+  const photo = useRef<HTMLInputElement>(null)
 
   const foods = useLiveQuery(async () => [...(await db.foods.toArray()), ...(await recipeFoods())])
   const templates = useLiveQuery(() => listMealTemplates())
@@ -261,13 +264,13 @@ export default function AddFood() {
           )}
           {results.length === 0 && (!onlineHere || (!onlineHere.busy && onlineHere.rows.length === 0)) && (
             <EmptyState icon={<IconSearch size={28} />} title={`Nichts gefunden für „${query}“`}>
-              {foodList ? 'Anderes Wort probieren, die Packung scannen oder vom Etikett eintragen.' : 'Noch keine Lebensmittelliste: unter Mehr → Lebensmittelliste importieren, die Packung scannen oder vom Etikett eintragen.'}
+              Anderes Wort probieren, die Packung scannen oder nur die Kalorien eintragen.
               <div className="mt-4 flex justify-center gap-2">
                 <Button size="sm" variant="secondary" onClick={() => go(`/food/scan?${qs}`)}>
                   Scannen
                 </Button>
-                <Button size="sm" variant="secondary" onClick={() => go(`/food/new?${qs}&name=${encodeURIComponent(query.trim())}`)}>
-                  Vom Etikett
+                <Button size="sm" variant="secondary" onClick={() => go(`/food/quick?${qs}`)}>
+                  Quick-Add
                 </Button>
               </div>
             </EmptyState>
@@ -275,47 +278,42 @@ export default function AddFood() {
         </div>
       ) : (
         <>
-          <div className="mt-4 grid grid-cols-3 gap-2.5">
+          <div className="mt-4 grid grid-cols-4 gap-2">
             {[
-              { label: 'Scannen', icon: <IconBarcode size={26} />, tone: 'tile-blue', to: `/food/scan?${qs}` },
-              { label: 'Foto', icon: <IconCamera size={26} />, tone: 'tile-violet', to: `/food/photo?${qs}` },
-              { label: 'Sprechen', icon: <IconMic size={26} />, tone: 'tile-red', to: `/food/voice?${qs}` },
+              { label: 'Scannen', icon: <IconBarcode size={26} />, tone: 'tile-blue', run: () => go(`/food/scan?${qs}`) },
+              // straight to the phone's own choice of camera or library; the meal comes after the analysis
+              { label: 'Foto', icon: <IconCamera size={26} />, tone: 'tile-violet', run: () => (canPhoto ? photo.current?.click() : go(`/food/photo?${qs}`)) },
+              { label: 'Sprechen', icon: <IconMic size={26} />, tone: 'tile-siri', run: () => go(`/food/voice?${qs}`) },
+              { label: 'Quick-Add', icon: <IconBolt size={26} />, tone: 'tile-amber', run: () => go(`/food/quick?${qs}`) },
             ].map((a, i) => (
               <button
                 key={a.label}
                 type="button"
                 onClick={() => {
                   haptic()
-                  go(a.to)
+                  a.run()
                 }}
                 style={{ '--i': i } as CSSProperties}
-                className="card press animate-rise flex flex-col items-center gap-2 !rounded-[22px] px-1 pb-3 pt-4 text-center"
+                className="card press animate-rise flex flex-col items-center gap-2 !rounded-[22px] px-0.5 pb-3 pt-3.5 text-center"
               >
-                <span className={`tile-icon ${a.tone} size-[54px]`}>{a.icon}</span>
-                <span className="block text-[16px] font-semibold leading-tight">{a.label}</span>
+                <span className={`tile-icon ${a.tone} size-[52px]`}>{a.icon}</span>
+                <span className="block text-[14px] font-semibold leading-tight tracking-[-0.01em]">{a.label}</span>
               </button>
             ))}
           </div>
-          <div className="mt-2.5 grid grid-cols-2 gap-2.5">
-            {[
-              { label: 'Nur Kalorien', icon: <IconBolt size={20} />, tone: 'tile-amber', to: `/food/quick?${qs}` },
-              { label: 'Vom Etikett', icon: <IconEdit size={20} />, tone: 'tile-green', to: `/food/new?${qs}` },
-            ].map((a, i) => (
-              <button
-                key={a.label}
-                type="button"
-                onClick={() => {
-                  haptic()
-                  go(a.to)
-                }}
-                style={{ '--i': i + 3 } as CSSProperties}
-                className="card press animate-rise flex items-center gap-2.5 !rounded-[20px] p-3 text-left"
-              >
-                <span className={`tile-icon ${a.tone} size-9 shrink-0 !rounded-[12px]`}>{a.icon}</span>
-                <span className="min-w-0 truncate text-[15px] font-semibold leading-tight">{a.label}</span>
-              </button>
-            ))}
-          </div>
+          <input
+            ref={photo}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              e.target.value = ''
+              if (!f) return
+              setPendingPhoto(f)
+              go(`/food/photo?${qs}`)
+            }}
+          />
 
           {templates && templates.length > 0 && (
             <>
@@ -396,7 +394,7 @@ export default function AddFood() {
               </EmptyState>
             ) : (
               <EmptyState icon={<IconFood size={28} />} title={tab === 'mine' ? 'Noch keine eigenen Lebensmittel' : tab === 'frequent' ? 'Hier erscheint, was du oft isst' : 'Hier erscheint, was du einträgst'}>
-                {tab === 'mine' ? 'Scanne eine Packung oder trag ein Lebensmittel vom Etikett ein.' : 'Oben suchen oder einen Barcode scannen.'}
+                {tab === 'mine' ? 'Scanne eine Packung, um sie zu speichern.' : 'Oben suchen oder einen Barcode scannen.'}
               </EmptyState>
             )}
           </div>

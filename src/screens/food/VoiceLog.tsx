@@ -1,7 +1,7 @@
-// Say or type what you ate: "Ich habe 2 Toastscheiben mit 30 g Nutella gegessen".
-// One big red button records; when speaking stops the text goes to the model, which
-// turns it into foods and grams, each matched to the pantry first, so "Toast" is the
-// toast at home. Nothing is logged until "Eintragen".
+// Say what you ate: "Ich habe 2 Toastscheiben mit 30 g Nutella gegessen". One glowing
+// button records; when speaking stops the text goes to the model, which turns it into
+// foods and grams, each matched to what is logged often first. The meal is chosen last;
+// nothing is logged until "Eintragen".
 
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
@@ -12,8 +12,8 @@ import { useToday } from '../../hooks'
 import type { MatchedItem } from '../../lib/ai'
 import { relativeDay } from '../../lib/dates'
 import { count, fmtInt } from '../../lib/format'
-import { readSpoken } from '../../store/cooking'
 import { deleteEntries, logFood, MEAL_LABEL, MEALS, mealForNow } from '../../store/diary'
+import { readSpoken } from '../../store/spoken'
 import { IconMic, IconTrash } from '../../ui/icons'
 import { Button, cx, IconButton, Notice, NumberInput, Screen, Segmented, Spinner, StickyFooter } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
@@ -28,52 +28,38 @@ interface Row {
   grams: number
 }
 
-const EXAMPLES = ['2 Semmeln mit Butter und Schinken', 'Eine Schüssel Haferflocken mit Milch und Banane', '200 g Topfen mit Beeren']
-
 type Phase = 'idle' | 'listening' | 'busy' | 'done'
 
-/** The big red record button: rings spread while it listens, a spinner while the model reads. */
-function MicButton({ phase, onClick, disabled }: { phase: Phase; onClick: () => void; disabled?: boolean }) {
+/** The record button: colours drift inside it, rings spread while it listens, a spinner while the model reads. */
+function MicButton({ phase, onClick, disabled, small }: { phase: Phase; onClick: () => void; disabled?: boolean; small?: boolean }) {
   const listening = phase === 'listening'
   return (
-    <div className="relative flex size-44 items-center justify-center">
-      {listening && (
-        <>
-          <span aria-hidden className="mic-ring absolute size-28 rounded-full [background:var(--red-base)]" />
-          <span aria-hidden className="mic-ring absolute size-28 rounded-full [background:var(--red-base)] [animation-delay:600ms]" />
-          <span aria-hidden className="mic-ring absolute size-28 rounded-full [background:var(--red-base)] [animation-delay:1200ms]" />
-        </>
-      )}
+    <div className={cx('relative flex items-center justify-center transition-all duration-500', small ? 'size-28' : 'size-56')}>
+      {listening && [0, 600, 1200].map((d) => <span key={d} aria-hidden className="mic-ring siri-ring absolute size-36 rounded-full" style={{ animationDelay: `${d}ms` }} />)}
       <button
         type="button"
         onClick={onClick}
         disabled={disabled}
         aria-pressed={listening}
-        aria-label={listening ? 'Zuhören beenden' : 'Sprechen'}
-        className={cx(
-          'press relative flex size-28 items-center justify-center rounded-full text-white transition-transform duration-300 [background:var(--red-base)] disabled:opacity-60',
-          'shadow-[inset_0_2px_0_rgba(255,255,255,0.35),0_18px_36px_-12px_var(--red-shadow)]',
-          listening && 'scale-110',
-        )}
+        aria-label={listening ? 'Zuhören beenden' : phase === 'done' ? 'Nochmal sprechen' : 'Sprechen'}
+        className={cx('siri siri-glow press relative flex items-center justify-center rounded-full text-white transition-all duration-500', disabled && phase !== 'busy' && 'opacity-50', small ? 'size-20' : 'size-36', listening && 'siri-fast scale-105')}
       >
-        {phase === 'busy' ? (
-          <Spinner className="size-9 text-white" />
-        ) : listening ? (
-          <span className="size-9 rounded-[10px] bg-white" />
-        ) : (
-          <IconMic size={48} strokeWidth={2.2} />
-        )}
+        <span className="relative">
+          {phase === 'busy' ? <Spinner className="size-10 text-white" /> : listening ? <span className="block size-10 rounded-[12px] bg-white" /> : <IconMic size={small ? 32 : 58} strokeWidth={2.1} />}
+        </span>
       </button>
     </div>
   )
 }
 
+const LEVEL_COLORS = ['#32ade6', '#3f8cf0', '#5e6cf0', '#7d5ff2', '#9d57f2', '#bf52e8', '#db50cf', '#ee56ad', '#f8648c']
+
 /** Level bars that bounce while listening. */
 function Levels() {
   return (
-    <div aria-hidden className="flex h-8 items-center gap-1">
+    <div aria-hidden className="flex h-12 items-center gap-1.5">
       {[0.2, 0.5, 0.1, 0.7, 0.3, 0.6, 0.15, 0.45, 0.25].map((d, i) => (
-        <span key={i} className="level-bar h-8 w-1.5 rounded-full [background:var(--red-base)]" style={{ animationDelay: `${-d}s`, animationDuration: `${700 + ((i * 137) % 500)}ms` }} />
+        <span key={i} className="level-bar h-12 w-[7px] rounded-full" style={{ background: LEVEL_COLORS[i], animationDelay: `${-d}s`, animationDuration: `${700 + ((i * 137) % 500)}ms` }} />
       ))}
     </div>
   )
@@ -126,9 +112,9 @@ export default function VoiceLog() {
 
   const listen = () => {
     if (!Api) {
-      // No speech recognition here (e.g. some home-screen apps): the keyboard's microphone dictates into the field.
-      field.current?.focus()
-      setError(null)
+      // No speech recognition in this browser: the keyboard's microphone dictates into the field below.
+      if (textRef.current.trim()) void read()
+      else field.current?.focus()
       return
     }
     if (listening) {
@@ -147,8 +133,8 @@ export default function VoiceLog() {
     }
     r.onerror = (e) => {
       setListening(false)
-      if (e.error === 'not-allowed') setError('Mikrofon nicht erlaubt. Tippe stattdessen oder nutze das Mikrofon der Tastatur.')
-      else if (e.error === 'no-speech') setError('Nichts gehört. Tippe auf den roten Knopf und sprich gleich los.')
+      if (e.error === 'not-allowed') setError('Mikrofon nicht erlaubt. Erlaube es, wenn das iPhone danach fragt.')
+      else if (e.error === 'no-speech') setError('Nichts gehört. Tippe auf den Knopf und sprich gleich los.')
     }
     rec.current = r
     changeText('')
@@ -172,11 +158,10 @@ export default function VoiceLog() {
     navigate(back, { replace: true })
   }
 
-  const status =
-    phase === 'listening' ? 'Ich höre zu …' : phase === 'busy' ? 'Erkenne dein Essen …' : phase === 'done' ? 'Nochmal sprechen?' : Api ? 'Tippen und sagen, was du gegessen hast' : 'Tippen, dann mit dem Mikrofon der Tastatur diktieren'
+  const found = !!rows?.length
 
   return (
-    <Screen back title="Sprechen" subtitle={date !== today ? relativeDay(date, today) : `${MEAL_LABEL[meal]}`} large={false} bottomPad={false} className="pb-44">
+    <Screen back title="Sprechen" subtitle={date !== today ? relativeDay(date, today) : undefined} large={false} bottomPad={false} className="pb-44">
       {cfg === null && (
         <Notice tone="warn" className="mt-2">
           Zum Erkennen braucht die App einen KI-Zugang.{' '}
@@ -186,52 +171,28 @@ export default function VoiceLog() {
         </Notice>
       )}
 
-      <section
-        className={cx(
-          'relative mt-2 flex flex-col items-center overflow-hidden rounded-[30px] px-5 pb-6 pt-4 transition-colors duration-500',
-          phase === 'listening' ? 'bg-[var(--red-soft)]' : 'bg-surface shadow-[var(--shadow-card)]',
+      <section className={cx('flex flex-col items-center transition-all duration-500', found ? 'pt-1' : 'min-h-[68dvh] justify-center')}>
+        <MicButton phase={phase} onClick={listen} disabled={busy || cfg === null} small={found} />
+        <div className={cx('mt-4 flex h-12 items-center', phase !== 'listening' && 'hidden')}>
+          <Levels />
+        </div>
+        {text && Api && (
+          <p className={cx('mt-4 max-w-sm px-4 text-center font-semibold leading-snug', found ? 'text-[17px] text-ink-2' : 'text-[22px]')} aria-live="polite">
+            „{text}“
+          </p>
         )}
-      >
-        <div aria-hidden className="pointer-events-none absolute -top-24 left-1/2 size-72 -translate-x-1/2 rounded-full opacity-25 blur-3xl [background:var(--red-base)]" />
-        <MicButton phase={phase} onClick={listen} disabled={busy || cfg === null} />
-        <p className={cx('mt-1 text-center text-[19px] font-semibold', phase === 'listening' && 'text-[var(--red-ink)]')} aria-live="polite">
-          {status}
-        </p>
-        <div className="mt-2 h-8">{phase === 'listening' && <Levels />}</div>
-        {phase === 'listening' && text && <p className="mt-1 text-center text-[22px] font-semibold leading-snug">„{text}“</p>}
-        {phase === 'idle' && !text && (
-          <div className="mt-2 flex w-full flex-col gap-1.5">
-            <p className="text-center text-[13px] font-semibold uppercase tracking-wide text-ink-3">Zum Beispiel</p>
-            {EXAMPLES.map((ex) => (
-              <button key={ex} type="button" onClick={() => changeText(ex)} className="press rounded-full bg-fill px-4 py-2 text-[15px] text-ink-2">
-                „{ex}“
-              </button>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {phase !== 'listening' && (
-        <div className="card mt-3 p-4">
-          <label htmlFor="voice-text" className="text-[13px] font-semibold uppercase tracking-wide text-ink-3">
-            {text ? 'Erkannter Text, bei Bedarf korrigieren' : 'Oder tippen'}
-          </label>
+        {!Api && !found && (
           <textarea
-            id="voice-text"
             ref={field}
+            aria-label="Was hast du gegessen?"
             value={text}
             onChange={(e) => changeText(e.target.value)}
             rows={2}
-            placeholder="z. B. Ich habe 2 Toastscheiben mit 30 g Nutella gegessen"
-            className="mt-1 w-full resize-none bg-transparent text-[19px] leading-snug outline-none placeholder:text-ink-3"
+            placeholder="Mit dem Mikrofon der Tastatur diktieren"
+            className="card mt-6 w-full resize-none p-4 text-[17px] leading-snug outline-none placeholder:text-ink-3"
           />
-          <div className="mt-1 flex justify-end">
-            <Button size="sm" disabled={!cfg || !text.trim() || busy} onClick={() => void read()}>
-              {busy ? <Spinner className="size-4" /> : rows ? 'Neu erkennen' : 'Erkennen'}
-            </Button>
-          </div>
-        </div>
-      )}
+        )}
+      </section>
 
       {error && (
         <Notice tone="danger" className="mt-3">
@@ -241,7 +202,7 @@ export default function VoiceLog() {
 
       {rows && rows.length > 0 && (
         <>
-          <div className="mt-5 flex items-baseline justify-between px-1">
+          <div className="mt-3 flex items-baseline justify-between px-1">
             <h2 className="text-[18px] font-semibold">Erkannt</h2>
             <span className="text-[15px] font-semibold tabular-nums text-ink-2">{fmtInt(kcal)} kcal</span>
           </div>
