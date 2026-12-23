@@ -167,7 +167,7 @@ export default function PlanEditor() {
           icon={<IconRepeat size={18} />}
           iconTone="train"
           title="Neuen Plan erstellen"
-          subtitle={(plan.generatorVersion ?? 0) < GENERATOR_VERSION ? 'Neues Modell mit besserer Verteilung' : undefined}
+          subtitle={(plan.generatorVersion ?? 0) < GENERATOR_VERSION ? 'Neu: 2 Sätze pro Übung, längere Pausen' : undefined}
           onClick={() => navigate('/train/plan/new')}
         />
         <ListRow icon={<IconSearch size={18} />} iconTone="slate" title="Übungen" onClick={() => navigate('/train/exercises')} />

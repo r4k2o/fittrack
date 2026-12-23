@@ -19,7 +19,7 @@ import {
 } from '../../../lib/planner'
 import { GROUP_LABEL, GROUPS, WEEKDAY_SHORT } from '../../../lib/volume'
 import { IconCheck } from '../../../ui/icons'
-import { Chip, cx, Segmented, Toggle } from '../../../ui/kit'
+import { Chip, cx, Segmented } from '../../../ui/kit'
 
 /** A titled group of questions on one card, rows split by hairlines. */
 function Group({ title, children }: { title: string; children: ReactNode }) {
@@ -184,9 +184,6 @@ export function PlanQuestions({ value, onChange }: { value: PlanAnswers; onChang
             })}
           </div>
         </Row>
-        <div className="-mx-4">
-          <Toggle label="Supersätze erlauben" hint="Nur wenn die Zeit sonst nicht reicht" checked={!value.noSupersets} onChange={(v) => onChange({ ...value, noSupersets: v ? undefined : true })} />
-        </div>
       </Group>
     </div>
   )

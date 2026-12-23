@@ -21,8 +21,8 @@ const BY_ID = new Map(EXERCISES.map((e) => [e.id, e]))
 
 const base: PlanAnswers = { daysPerWeek: 3, minutes: 60, experience: 'intermediate', equipment: 'full', injuries: [], goal: 'muscle', priority: [] }
 
-const realMinutes = (exercises: { key: string; exerciseId: string; sets: number; pairWith: string | null }[]) =>
-  sessionMinutes(exercises.map((x) => ({ id: x.key, compound: countsAsCompound(BY_ID.get(x.exerciseId)!), sets: x.sets, pairWith: x.pairWith })))
+const realMinutes = (exercises: { key: string; exerciseId: string; sets: number; restSec: number }[]) =>
+  sessionMinutes(exercises.map((x) => ({ id: x.key, compound: countsAsCompound(BY_ID.get(x.exerciseId)!), sets: x.sets, restSec: x.restSec })))
 
 describe('weeks', () => {
   it('reviews the current week on Sunday and the one before on other days', () => {
@@ -60,27 +60,29 @@ describe('slots', () => {
   })
 
   it('reads the week back from a plan', () => {
-    expect(slotsFromPlan([{ weekday: 2 }, { weekday: 0 }, { weekday: null }], { minutes: 60, weekdays: [0, 2], dayMinutes: [30, 75] })).toEqual([
+    expect(slotsFromPlan([{ weekday: 2 }, { weekday: 0 }, { weekday: null }], { minutes: 60, weekdays: [0, 2], dayMinutes: [30, 45] })).toEqual([
       { weekday: 0, minutes: 30 },
-      { weekday: 2, minutes: 75 },
+      { weekday: 2, minutes: 45 },
     ])
     expect(slotsFromPlan([{ weekday: 1 }], { minutes: 45 })).toEqual([{ weekday: 1, minutes: 45 }])
+    // Plans from before could ask for 75 or 90 minutes.
+    expect(slotsFromPlan([{ weekday: 1 }], { minutes: 90 })).toEqual([{ weekday: 1, minutes: 60 }])
   })
 })
 
 describe('a week plan', () => {
   it('uses the chosen days and gives each day its own time', () => {
     const a = answersForWeek(base, [
-      { weekday: 5, minutes: 90 },
+      { weekday: 5, minutes: 60 },
       { weekday: 1, minutes: 30 },
     ])
     expect(a.daysPerWeek).toBe(2)
     expect(a.weekdays).toEqual([1, 5])
-    expect(a.dayMinutes).toEqual([30, 90])
+    expect(a.dayMinutes).toEqual([30, 60])
     const plan = generatePlan(a, EXERCISES)
     expect(plan.days.map((d) => d.weekday)).toEqual([1, 5])
     expect(plan.days[0].minutes).toBeLessThanOrEqual(30)
-    expect(plan.days[1].minutes).toBeLessThanOrEqual(90)
+    expect(plan.days[1].minutes).toBeLessThanOrEqual(60)
     expect(plan.days[1].minutes).toBeGreaterThan(plan.days[0].minutes)
     for (const d of plan.days) expect(realMinutes(d.exercises)).toBe(d.minutes)
   })

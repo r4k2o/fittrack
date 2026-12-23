@@ -10,6 +10,7 @@ import { db, type Exercise, type PlanExercise, type Session as SessionRow, type 
 import { useNow, useSetting, useWakeLock } from '../../hooks'
 import { count, fmtDuration } from '../../lib/format'
 import type { NextTarget } from '../../lib/progression'
+import { SETS_PER_EXERCISE } from '../../lib/planner'
 import { ASSISTED, defaultRepRange, defaultRestSec } from '../../lib/training'
 import {
   deleteSession,
@@ -197,7 +198,7 @@ function ExerciseCard({
 
   useEffect(() => {
     if (planned || target === undefined) return
-    setPlanned(target ? target.sets.map((s) => ({ weight: s.weightKg, reps: s.reps })) : Array.from({ length: sets ?? 3 }, () => ({ weight: null, reps: null })))
+    setPlanned(target ? target.sets.map((s) => ({ weight: s.weightKg, reps: s.reps })) : Array.from({ length: sets ?? SETS_PER_EXERCISE }, () => ({ weight: null, reps: null })))
   }, [target, planned, sets])
 
   const byIndex = new Map(logged.map((s) => [s.setIndex, s]))

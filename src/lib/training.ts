@@ -38,8 +38,8 @@ export function defaultRepRange(ex: Pick<Exercise, 'compound' | 'equipment' | 'p
   return FREE_WEIGHT_MAIN.has(ex.equipment) ? [6, 10] : [8, 12]
 }
 
-/** Rest: 2 minutes on compounds, 75 seconds on isolation; longer adds little growth. */
-export function defaultRestSec(ex: Pick<Exercise, 'compound' | 'pattern'>, compoundSec = 120, isolationSec = 75): number {
+/** Rest: 3 minutes on compounds, 2 on isolation, so the next set keeps its reps. */
+export function defaultRestSec(ex: Pick<Exercise, 'compound' | 'pattern'>, compoundSec = 180, isolationSec = 120): number {
   return ex.compound && ex.pattern !== 'isolation' ? compoundSec : isolationSec
 }
 

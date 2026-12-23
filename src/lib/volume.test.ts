@@ -31,11 +31,13 @@ describe('weekly volume', () => {
 })
 
 describe('session time', () => {
-  it('plans 3 minutes per compound set, 2 per isolation set and 5 of warm-up', () => {
+  it('counts a minute of work plus the rest for every set, and 5 minutes of warm-up', () => {
     expect(sessionMinutes([])).toBe(0)
-    expect(sessionMinutes([{ id: 'a', compound: true, sets: 5 }])).toBe(20)
-    // 15 compound sets is 50 minutes: "roughly 15 sets in 45 minutes" once a few are isolation.
-    expect(sessionMinutes([{ id: 'a', compound: true, sets: 10 }, { id: 'b', compound: false, sets: 5 }])).toBe(45)
+    expect(sessionMinutes([{ id: 'a', compound: true, sets: 5 }])).toBe(25)
+    // Seven exercises of two sets, four of them compounds.
+    expect(sessionMinutes([{ id: 'a', compound: true, sets: 8 }, { id: 'b', compound: false, sets: 6 }])).toBe(55)
+    // The rest the plan sets counts, not the usual one.
+    expect(sessionMinutes([{ id: 'a', compound: true, sets: 4, restSec: 120 }, { id: 'b', compound: false, sets: 4, restSec: 75 }])).toBe(26)
   })
 
   it('saves time with a superset', () => {
@@ -47,15 +49,15 @@ describe('session time', () => {
       { id: 'a', compound: false, sets: 3, pairWith: 'b' },
       { id: 'b', compound: false, sets: 3, pairWith: 'a' },
     ])
-    expect(single).toBe(17)
-    expect(paired).toBe(14)
+    expect(single).toBe(23)
+    expect(paired).toBe(17)
     // Uneven pairs: 2 rounds together, the third set alone.
     expect(
       sessionMinutes([
         { id: 'a', compound: true, sets: 3, pairWith: 'b' },
         { id: 'b', compound: true, sets: 2, pairWith: 'a' },
       ]),
-    ).toBe(5 + 2 * 4 + 3)
+    ).toBe(5 + 2 * 5 + 4)
   })
 })
 

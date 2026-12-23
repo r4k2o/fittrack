@@ -25,7 +25,7 @@ describe('weekly planning', () => {
     const current = await saveGeneratedPlan(generatePlan(answers, EXERCISES))
     expect(await slotsForWeek(MONDAY, SUNDAY)).toEqual([0, 2, 4].map((weekday) => ({ weekday, minutes: 60 })))
 
-    const gen = await buildWeekPlan([{ weekday: 1, minutes: 30 }, { weekday: 5, minutes: 90 }], SUNDAY)
+    const gen = await buildWeekPlan([{ weekday: 1, minutes: 30 }, { weekday: 5, minutes: 60 }], SUNDAY)
     expect(gen.days.map((d) => d.weekday)).toEqual([1, 5])
     const undo = await adoptWeekPlan(gen, MONDAY, SUNDAY)
 
@@ -35,7 +35,7 @@ describe('weekly planning', () => {
     expect((await planForWeek(MONDAY, SUNDAY))?.plan.id).toBe(undo.planId)
     expect(await slotsForWeek(MONDAY, SUNDAY)).toEqual([
       { weekday: 1, minutes: 30 },
-      { weekday: 5, minutes: 90 },
+      { weekday: 5, minutes: 60 },
     ])
 
     // Monday: the new plan is in force, before and after the flags catch up.

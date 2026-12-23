@@ -28,8 +28,8 @@ export const GROUP_LABEL: Record<Group, string> = {
 
 /** Hard sets per muscle and week past which more adds little. */
 export const VOLUME_CEILING = 20
-/** Fewer weekly sets still build muscle, only slower; below this it is worth a hint. */
-export const VOLUME_MINIMUM = 5
+/** About the least that still builds muscle (Pelland et al. 2025, Iversen et al. 2021); below it is worth a hint. */
+export const VOLUME_MINIMUM = 4
 
 const MUSCLE_GROUP: Partial<Record<Muscle, Group>> = {
   chest: 'chest',
@@ -93,20 +93,6 @@ export function volumeOf(items: Iterable<{ exercise: Pick<Exercise, 'primary' | 
   return v
 }
 
-/** Groups that make sensible superset partners: antagonists, or muscles that do not compete. */
-export const OPPOSING: Record<Group, readonly Group[]> = {
-  chest: ['back'],
-  back: ['chest', 'shoulders'],
-  shoulders: ['back', 'abs'],
-  biceps: ['triceps'],
-  triceps: ['biceps'],
-  quads: ['hamstrings'],
-  hamstrings: ['quads'],
-  glutes: ['abs'],
-  calves: ['abs'],
-  abs: ['calves', 'glutes', 'shoulders'],
-}
-
 /** Days between two weekdays (0 = Monday) going round the week: 0 to 3. */
 export function weekdayGap(a: number, b: number): number {
   const d = Math.abs(a - b) % 7
@@ -141,10 +127,9 @@ export function spacingIssues(days: readonly { weekday?: number | null; groups: 
 
 // ---- Time ---------------------------------------------------------------------------
 //
-// The plan's time model: a compound set takes 3 minutes (about 40 seconds of work, 2
-// minutes of rest and a share of the set-up), an isolation set 2, a heavy set with 3
-// minutes of rest 4, plus 5 minutes of warm-up. A superset round costs the longer of its
-// two sets plus one minute, because the rest between them overlaps the other exercise.
+// The plan's time model: a set takes a minute of work and set-up plus its rest, so 4
+// minutes on a compound with 3 minutes of rest and 3 on isolation with 2, plus 5 minutes
+// of warm-up. In a superset the two sets follow each other and share the longer rest.
 
 export const WARM_UP_MIN = 5
 
@@ -160,9 +145,12 @@ export interface TimedItem {
   restSec?: number
 }
 
+/** Seconds of rest where nothing else is set. */
+const restOf = (it: Pick<TimedItem, 'compound' | 'restSec'>): number => it.restSec ?? (it.compound ? 180 : 120)
+
 /** Minutes one set takes, rest included. */
 export function setMinutes(it: Pick<TimedItem, 'compound' | 'restSec'>): number {
-  return !it.compound ? 2 : (it.restSec ?? 0) >= 180 ? 4 : 3
+  return 1 + restOf(it) / 60
 }
 
 export function sessionMinutes(items: readonly TimedItem[]): number {
@@ -184,5 +172,5 @@ export function sessionMinutes(items: readonly TimedItem[]): number {
       total += it.sets * per
     }
   }
-  return total
+  return Math.round(total)
 }

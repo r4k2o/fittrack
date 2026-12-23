@@ -196,7 +196,7 @@ export async function listRoutines(): Promise<Routine[]> {
 }
 
 /** Saves a finished workout as a routine: same exercises, same number of work sets. */
-export async function saveRoutineFromSession(sessionId: string, name: string, restCompoundSec = 120, restIsolationSec = 75): Promise<PlanDay> {
+export async function saveRoutineFromSession(sessionId: string, name: string, restCompoundSec = 180, restIsolationSec = 120): Promise<PlanDay> {
   return db.transaction('rw', [db.plans, db.planDays, db.planExercises, db.sessions, db.setLogs, db.exercises], async () => {
     const session = await db.sessions.get(sessionId)
     if (!session) throw new Error('Training nicht gefunden')
