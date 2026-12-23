@@ -1,3 +1,4 @@
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { db, type Equipment, type Exercise, type Muscle, type Pattern } from '../../db'
 import { fmt2 } from '../../lib/format'
@@ -7,7 +8,7 @@ import { IconPlus } from '../../ui/icons'
 import { Button, Field, NumberInput, Screen, Segmented, Select, Sheet, TextInput, Toggle } from '../../ui/kit'
 import { useToast } from '../../ui/toast'
 import { ExerciseIcon } from '../shared/ExerciseIcon'
-import { ExerciseMotion } from '../shared/ExerciseMotion'
+import { ExerciseMotion, Figure } from '../shared/ExerciseMotion'
 import { ExercisePicker } from './ExercisePicker'
 
 const JOINT_LABEL: Record<string, string> = { shoulder: 'Schulter', elbow: 'Ellenbogen', wrist: 'Handgelenk', lowerBack: 'unterer Rücken', hip: 'Hüfte', knee: 'Knie' }
@@ -129,6 +130,23 @@ function NewExercise({ onDone }: { onDone: () => void }) {
   )
 }
 
+/** Says what a tap on an exercise shows, by showing it. */
+function InMotion({ paused, onOpen }: { paused: boolean; onOpen: (ex: Exercise) => void }) {
+  const ex = useLiveQuery(() => db.exercises.get('fedb:Barbell_Squat'), [])
+  if (!ex) return null
+  return (
+    <button type="button" onClick={() => onOpen(ex)} className="grad-card grad-violet press mb-4 flex w-full items-center gap-2 py-3 pl-5 pr-3 text-left">
+      <span className="min-w-0 flex-1">
+        <span className="block text-title3">Jede Übung in Bewegung</span>
+        <span className="mt-1 block text-subhead text-white/90">Tipp auf eine Übung, dann siehst du die richtige Ausführung.</span>
+      </span>
+      <span className="block w-32 shrink-0">
+        <Figure ex={ex} decorative paused={paused} className="h-36" />
+      </span>
+    </button>
+  )
+}
+
 export default function ExerciseLibrary() {
   const [open, setOpen] = useState<Exercise | null>(null)
   const [creating, setCreating] = useState(false)
@@ -142,6 +160,7 @@ export default function ExerciseLibrary() {
         </Button>
       }
     >
+      <InMotion paused={!!open || creating} onOpen={setOpen} />
       <ExercisePicker onPick={setOpen} />
       <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.name}>
         {open && <Detail ex={open} onClose={() => setOpen(null)} />}
