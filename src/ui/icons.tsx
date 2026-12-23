@@ -24,12 +24,6 @@ const make = (paths: ReactNode) =>
     return <svg {...base(size, props)}>{paths}</svg>
   }
 
-export const IconToday = make(
-  <>
-    <circle cx="12" cy="12" r="8" />
-    <path d="M12 4a8 8 0 0 1 8 8" strokeWidth="3" />
-  </>,
-)
 export const IconFood = make(
   <>
     <path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10" />
@@ -45,13 +39,6 @@ export const IconProgress = make(
   <>
     <path d="M4 19h16" />
     <path d="M5 15l4-5 4 3 6-7" />
-  </>,
-)
-export const IconMore = make(
-  <>
-    <circle cx="5" cy="12" r="1.2" fill="currentColor" />
-    <circle cx="12" cy="12" r="1.2" fill="currentColor" />
-    <circle cx="19" cy="12" r="1.2" fill="currentColor" />
   </>,
 )
 export const IconPlus = make(<path d="M12 5v14M5 12h14" />)
@@ -278,3 +265,84 @@ export const IconHeartFill = make(<path d="M12 20s-7-4.4-9.2-9A5 5 0 0 1 12 6.2 
 export const IconSpeaker = make(<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4v-5zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />)
 export const IconSpeakerOff = make(<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4v-5zM16 9.5l5 5M21 9.5l-5 5" />)
 export const IconSend = make(<path d="M12 19V5M6 11l6-6 6 6" />)
+
+export const IconSliders = make(
+  <>
+    <path d="M4 7h7M17 7h3M4 17h3M13 17h7" />
+    <circle cx="14" cy="7" r="2.6" />
+    <circle cx="10" cy="17" r="2.6" />
+  </>,
+)
+export const IconCloudUp = make(<path d="M7.5 18.5a4.5 4.5 0 0 1-.6-8.96 5.5 5.5 0 0 1 10.7-1.1A4.6 4.6 0 0 1 17 18.5M12 20.5v-8M9 15l3-3 3 3" />)
+export const IconKey = make(
+  <>
+    <circle cx="8" cy="15.5" r="4" />
+    <path d="M10.9 12.6L19.5 4M15.5 8l2.8 2.8" />
+  </>,
+)
+export const IconContrast = make(
+  <>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" />
+  </>,
+)
+export const IconBasket = make(<path d="M3.5 9.5h17l-1.7 8.6a2.2 2.2 0 0 1-2.2 1.8H7.4a2.2 2.2 0 0 1-2.2-1.8L3.5 9.5zM8 9.5l3-5.5M16 9.5l-3-5.5M10 13.5v2.5M14 13.5v2.5" />)
+
+// ---- tab bar --------------------------------------------------------------------------
+// Outlines that fill in when their tab is open, so the bar needs no names.
+
+type TabIconProps = IconProps & { filled?: boolean }
+
+const makeTab = (outline: ReactNode, solid: ReactNode) =>
+  function TabIcon({ size = 26, filled, ...props }: TabIconProps) {
+    return <svg {...base(size, { strokeWidth: 1.9, ...props })}>{filled ? solid : outline}</svg>
+  }
+
+const HOUSE = 'M3.2 11.2a1.6 1.6 0 0 1 .5-1.2l7.2-6.7a1.6 1.6 0 0 1 2.2 0l7.2 6.7a1.6 1.6 0 0 1 .5 1.2v8.5a1.1 1.1 0 0 1-1.1 1.1h-4.5v-4.3a3.2 3.2 0 0 0-6.4 0v4.3H4.3a1.1 1.1 0 0 1-1.1-1.1z'
+export const TabHome = makeTab(<path d={HOUSE} />, <path d={HOUSE} fill="currentColor" />)
+
+const APPLE = 'M12 8.1c-1.3-1-2.8-1.5-4.2-1.2C5.1 7.4 3.7 9.8 3.7 12.7c0 4.3 2.7 8.5 5.5 8.5 1 0 1.7-.5 2.8-.5s1.8.5 2.8.5c2.8 0 5.5-4.2 5.5-8.5 0-2.9-1.4-5.3-4.1-5.8-1.4-.3-2.9.2-4.2 1.2z'
+const LEAF = 'M12 7.7c0-2.7 1.4-4.5 3.7-5'
+export const TabFood = makeTab(
+  <>
+    <path d={APPLE} />
+    <path d={LEAF} />
+  </>,
+  <>
+    <path d={APPLE} fill="currentColor" />
+    <path d={LEAF} />
+  </>,
+)
+
+const dumbbell = (fill?: string) => (
+  <g transform="rotate(-45 12 12)">
+    <rect x="3.6" y="5.2" width="4.8" height="13.6" rx="2" fill={fill} />
+    <rect x="15.6" y="5.2" width="4.8" height="13.6" rx="2" fill={fill} />
+    <path d="M8.4 12h7.2M.6 10v4M23.4 10v4" />
+  </g>
+)
+export const TabTrain = makeTab(dumbbell(), dumbbell('currentColor'))
+
+const bars = (fill?: string) => (
+  <>
+    <rect x="3" y="13" width="4.6" height="8" rx="1.5" fill={fill} />
+    <rect x="9.7" y="8" width="4.6" height="13" rx="1.5" fill={fill} />
+    <rect x="16.4" y="3" width="4.6" height="18" rx="1.5" fill={fill} />
+  </>
+)
+export const TabProgress = makeTab(bars(), bars('currentColor'))
+
+export const TabAccount = makeTab(
+  <>
+    <circle cx="12" cy="12" r="9.3" />
+    <circle cx="12" cy="9.7" r="3.2" />
+    <path d="M5.7 18.7c1.2-2.4 3.5-3.7 6.3-3.7s5.1 1.3 6.3 3.7" />
+  </>,
+  // a full disc with the person cut out of it
+  <path
+    fill="currentColor"
+    fillRule="evenodd"
+    stroke="none"
+    d="M12 1.75a10.25 10.25 0 1 0 0 20.5 10.25 10.25 0 0 0 0-20.5zM12 6.1a3.7 3.7 0 1 1 0 7.4 3.7 3.7 0 0 1 0-7.4zM12 20.4a8.4 8.4 0 0 1-5.9-2.42C7.3 16.2 9.4 15.1 12 15.1s4.7 1.1 5.9 2.88A8.4 8.4 0 0 1 12 20.4z"
+  />,
+)

@@ -10,6 +10,7 @@ import { db, type Exercise, type PlanExercise, type Session as SessionRow, type 
 import { useNow, useSetting, useWakeLock } from '../../hooks'
 import { count, fmtDuration } from '../../lib/format'
 import type { NextTarget } from '../../lib/progression'
+import { SETS_PER_EXERCISE } from '../../lib/planner'
 import { ASSISTED, defaultRepRange, defaultRestSec } from '../../lib/training'
 import {
   deleteSession,
@@ -28,6 +29,7 @@ import { Button, cx, EmptyState, Group, IconButton, ListRow, NumberInput, Sheet,
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
 import { ExercisePicker } from './ExercisePicker'
+import { ExerciseIcon } from '../shared/ExerciseIcon'
 import { ProgressChip } from './ProgressChip'
 
 // ---- rest timer ----------------------------------------------------------------
@@ -197,7 +199,7 @@ function ExerciseCard({
 
   useEffect(() => {
     if (planned || target === undefined) return
-    setPlanned(target ? target.sets.map((s) => ({ weight: s.weightKg, reps: s.reps })) : Array.from({ length: sets ?? 3 }, () => ({ weight: null, reps: null })))
+    setPlanned(target ? target.sets.map((s) => ({ weight: s.weightKg, reps: s.reps })) : Array.from({ length: sets ?? SETS_PER_EXERCISE }, () => ({ weight: null, reps: null })))
   }, [target, planned, sets])
 
   const byIndex = new Map(logged.map((s) => [s.setIndex, s]))
@@ -263,7 +265,7 @@ function ExerciseCard({
   return (
     <section className="card animate-rise p-4" style={{ '--i': index } as CSSProperties}>
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-fill text-[15px] font-bold text-ink-2">{index + 1}</span>
+        <ExerciseIcon ex={ex} size={56} />
         <div className="min-w-0 flex-1">
           <h2 className="text-[18px] font-bold leading-snug tracking-tight">{ex.name}</h2>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">

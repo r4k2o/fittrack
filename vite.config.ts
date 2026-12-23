@@ -32,8 +32,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // also cache the barcode decoder (.wasm) and the food list (.json)
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,wasm,json}'],
+        // also cache the exercise pictures (.webp), the barcode decoder (.wasm) and the food list (.json)
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,wasm,json}'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
       },
     }),

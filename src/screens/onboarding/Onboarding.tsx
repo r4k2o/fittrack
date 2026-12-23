@@ -16,7 +16,7 @@ import { ageOn, localDay } from '../../lib/dates'
 import { ACTIVITY_LEVELS, GOALS, type TargetInputs } from '../../lib/nutrition'
 import { validateAbout, type AboutDraft } from '../../lib/validate'
 import { buildInputs, completeOnboarding, saveProfileAndTargets, type AboutYou } from '../../store/profile'
-import { IconCamera, IconCheck, IconChevronDown, IconChevronLeft, IconFood, IconHeart, IconPhone, IconPlus, IconRepeat, IconScale, IconShare, IconShield, IconTrain, IconTrendDown, IconTrendFlat, IconTrendUp } from '../../ui/icons'
+import { IconCamera, IconCheck, IconChevronDown, IconChevronLeft, IconFood, IconPhone, IconPlus, IconRepeat, IconScale, IconShare, IconShield, IconTrain, IconTrendDown, IconTrendFlat, IconTrendUp } from '../../ui/icons'
 import { Button, cx, Dots, Field, Group, IconButton, IconTile, ListRow, Notice, NumberInput, Segmented, Spinner, TextInput } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { TargetsEditor } from '../shared/TargetsEditor'
@@ -191,7 +191,7 @@ export default function Onboarding() {
         {step === 5 && (
           <div className="flex gap-2">
             <Button size="lg" variant="secondary" aria-label="Mit anderen Übungen neu erstellen" onClick={() => draft.regenerate()}>
-              <IconRepeat size={19} /> Neu mischen
+              <IconRepeat size={20} />
             </Button>
             <Button size="lg" className="flex-1" disabled={saving || !draft.plan} onClick={() => void adoptDraft()}>
               Plan übernehmen
@@ -306,7 +306,7 @@ export default function Onboarding() {
         <section className="space-y-6 pt-2">
           <div>
             <h1 className="text-title">Dein Ziel</h1>
-            <p className="mt-1.5 text-[16px] text-ink-2">Jederzeit unter Mehr änderbar.</p>
+            <p className="mt-1.5 text-[16px] text-ink-2">Jederzeit unter Account änderbar.</p>
           </div>
           <div className="space-y-2.5" role="radiogroup" aria-label="Ziel">
             {(Object.keys(GOALS) as GoalType[]).map((g) => {
@@ -407,7 +407,7 @@ export default function Onboarding() {
         <section className="space-y-4 pt-2">
           <div>
             <h1 className="text-title">Deine erste Woche</h1>
-            <p className="mt-1.5 text-[16px] text-ink-2">So übernehmen, neu mischen für andere Übungen oder später unter Training anpassen.</p>
+            <p className="mt-1.5 text-[16px] text-ink-2">Passt so? Mit den Pfeilen bekommst du andere Übungen.</p>
           </div>
           {draft.plan ? <PlanPreview plan={draft.plan} exercises={draft.exercises} fix={draft.fix} onFix={(f) => draft.setAnswers(f.answers)} /> : <Spinner />}
         </section>
@@ -421,7 +421,6 @@ export default function Onboarding() {
           </div>
           {planSaved && <Notice tone="ok">Dein Plan ist gespeichert. „Heute“ zeigt das nächste Training.</Notice>}
           <Group>
-            <ListRow icon={<IconHeart size={18} />} title="Apple-Health-Import" subtitle="Schritte und Gewicht per Kurzbefehl" onClick={() => void finish('/more/health')} />
             <ListRow icon={<IconCamera size={18} />} title="KI-Funktionen" subtitle="Foto und Sprechen, mit eigenem Schlüssel" onClick={() => void finish('/more/ai')} />
             <ListRow
               icon={<IconShield size={18} />}

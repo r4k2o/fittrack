@@ -1,47 +1,17 @@
-// Progress photos: a capture guide, then a grid with weeks as rows and poses as
-// columns, filed automatically by ISO week, pose and that day's weight.
+// Progress photos: a grid with weeks as rows and poses as columns, filed automatically by
+// ISO week, pose and that day's weight, with a few short tips below it.
 
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router-dom'
 import type { Photo } from '../../../db'
-import { useObjectUrl, useSetting, useToday } from '../../../hooks'
+import { useObjectUrl, useToday } from '../../../hooks'
 import { formatDayShort, isoWeek, localDay } from '../../../lib/dates'
 import { fmt1 } from '../../../lib/format'
-import { setSetting } from '../../../store/settings'
 import { listPhotos, POSE_LABEL, POSES } from '../../../store/photos'
 import { IconCamera, IconLock, IconPlus, IconStar } from '../../../ui/icons'
-import { Button, Card, cx } from '../../../ui/kit'
+import { Button } from '../../../ui/kit'
 
-const GUIDE: [string, string][] = [
-  ['Zeit', 'Morgens nach der Toilette, vor dem Frühstück'],
-  ['Licht', 'Gleicher Ort, Blick zum Fenster oder zu einer festen Lampe; nie nur Deckenlicht'],
-  ['Abstand', 'iPhone im Regal oder auf einem Stativ, etwa 2,5 m entfernt, auf Brusthöhe, hochkant'],
-  ['Posen', 'Vorne, Seite und Hinten, locker, Arme leicht vom Körper weg'],
-  ['Kleidung', 'Jedes Mal dieselbe'],
-  ['Auslöser', 'Der 10-Sekunden-Timer mit Countdown'],
-]
-
-export function CaptureGuide({ onDone }: { onDone?: () => void }) {
-  return (
-    <Card className="!p-4">
-      <p className="text-[16px] font-semibold">Jedes Mal gleich fotografieren</p>
-      <p className="mt-1 text-[15px] text-ink-2">Vergleichen klappt nur, wenn sich zwischen den Fotos nur du veränderst.</p>
-      <dl className="mt-3 divide-y divide-line">
-        {GUIDE.map(([k, v]) => (
-          <div key={k} className="grid grid-cols-[5.5rem_1fr] gap-2 py-2 text-[15px]">
-            <dt className="font-semibold">{k}</dt>
-            <dd className="text-ink-2">{v}</dd>
-          </div>
-        ))}
-      </dl>
-      {onDone && (
-        <Button size="sm" className="mt-2" onClick={onDone}>
-          Verstanden
-        </Button>
-      )}
-    </Card>
-  )
-}
+const TIPS = ['Morgens vor dem Frühstück', 'Gleicher Ort, gleiches Licht', 'iPhone auf Brusthöhe, 2,5 m entfernt', 'Locker stehen, gleiche Kleidung']
 
 function Thumb({ photo, onOpen }: { photo: Photo; onOpen: () => void }) {
   const url = useObjectUrl(photo.thumbnail)
@@ -61,15 +31,13 @@ export default function PhotosTab() {
   const navigate = useNavigate()
   const today = useToday()
   const photos = useLiveQuery(() => listPhotos(), [])
-  const guideSeen = useSetting('photoGuideSeen')
   const thisWeek = isoWeek(today)
   const weeks = [...new Set([thisWeek, ...(photos ?? []).map((p) => p.isoWeek)])].sort().reverse()
   const cell = (week: string, pose: Photo['pose']) => (photos ?? []).filter((p) => p.isoWeek === week && p.pose === pose).sort((a, b) => Number(b.starred) - Number(a.starred) || b.takenAt.localeCompare(a.takenAt))[0]
 
   return (
     <>
-      {guideSeen === false && <CaptureGuide onDone={() => void setSetting('photoGuideSeen', true)} />}
-      <div className={cx('flex gap-2', guideSeen === false && 'mt-3')}>
+      <div className="flex gap-2">
         <Button size="lg" className="flex-1" onClick={() => navigate('/progress/photos/new?pose=front')}>
           <IconCamera size={20} /> Fotos machen
         </Button>
@@ -117,15 +85,19 @@ export default function PhotosTab() {
           })}
         </div>
       </div>
-      <p className="mt-3 flex items-start gap-2 px-1 text-[15px] text-ink-2">
-        <IconLock size={15} className="mt-0.5 shrink-0" />
-        Fotos bleiben auf diesem iPhone und werden nirgendwohin gesendet. Ins Backup kommen sie nur, wenn dort „Fotos einschließen“ an ist.
+      <div className="mt-4 px-1 text-[15px] text-ink-2">
+        <p className="font-semibold text-ink">Tipps</p>
+        <ul className="mt-1 list-disc space-y-0.5 pl-5 marker:text-ink-3">
+          {TIPS.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+      </div>
+
+      <p className="mt-6 flex items-start gap-1.5 px-1 text-[13px] leading-snug text-ink-3">
+        <IconLock size={13} className="mt-0.5 shrink-0" />
+        Fotos bleiben auf diesem iPhone. Ins Backup kommen sie nur mit „Fotos einschließen“.
       </p>
-      {guideSeen && (
-        <div className="mt-4">
-          <CaptureGuide />
-        </div>
-      )}
     </>
   )
 }

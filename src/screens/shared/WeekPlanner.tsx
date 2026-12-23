@@ -17,8 +17,8 @@ import { useToast } from '../../ui/toast'
 
 const PRESETS: { label: string; hint: string; slots: WeekSlot[] }[] = [
   { label: 'Wenig Zeit', hint: '2 × 30 Min', slots: [{ weekday: 1, minutes: 30 }, { weekday: 4, minutes: 30 }] },
-  { label: 'Normal', hint: '3 × 60 Min', slots: [0, 2, 4].map((weekday) => ({ weekday, minutes: 60 })) },
-  { label: 'Viel Zeit', hint: '4 × 75 Min', slots: [0, 1, 3, 4].map((weekday) => ({ weekday, minutes: 75 })) },
+  { label: 'Normal', hint: '3 × 45 Min', slots: [0, 2, 4].map((weekday) => ({ weekday, minutes: 45 })) },
+  { label: 'Viel Zeit', hint: '4 × 60 Min', slots: [0, 1, 3, 4].map((weekday) => ({ weekday, minutes: 60 })) },
 ]
 
 export function WeekPlanner({

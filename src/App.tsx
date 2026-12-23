@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createHashRouter, Navigate, NavLink, Outlet, RouterProvider, useLocation, useNavigate } from 'react-router-dom'
 import { useBackupDue, useSetting, useToday } from './hooks'
 import Onboarding from './screens/onboarding/Onboarding'
@@ -8,7 +8,7 @@ import Diary from './screens/food/Diary'
 import FoodForm from './screens/food/FoodForm'
 import QuickAdd from './screens/food/QuickAdd'
 import About from './screens/more/About'
-import More from './screens/more/More'
+import Account from './screens/more/Account'
 import Profile from './screens/more/Profile'
 import Targets from './screens/more/Targets'
 import ExerciseLibrary from './screens/train/ExerciseLibrary'
@@ -19,7 +19,7 @@ import { seedBaseFoods } from './store/foods'
 import { applyScheduledPlan } from './store/plans'
 import { migrateNames, seedExercises } from './store/seed'
 import { getSetting, setSetting } from './store/settings'
-import { IconFood, IconMore, IconProgress, IconToday, IconTrain } from './ui/icons'
+import { TabAccount, TabFood, TabHome, TabProgress, TabTrain } from './ui/icons'
 import { cx, Spinner } from './ui/kit'
 import { haptic } from './ui/motion'
 import { Orb } from './ui/Orb'
@@ -33,8 +33,8 @@ const Backup = lazy(() => import('./screens/more/Backup'))
 const FoodList = lazy(() => import('./screens/more/FoodList'))
 const DeviceCheck = lazy(() => import('./screens/more/DeviceCheck'))
 const NewPlan = lazy(() => import('./screens/train/plan/NewPlan'))
+const OwnPlan = lazy(() => import('./screens/train/plan/OwnPlan'))
 const RecipeEditor = lazy(() => import('./screens/food/RecipeEditor'))
-const HealthImport = lazy(() => import('./screens/more/HealthImport'))
 const AiSettings = lazy(() => import('./screens/more/AiSettings'))
 const PhotoLog = lazy(() => import('./screens/food/PhotoLog'))
 const PhotoCapture = lazy(() => import('./screens/progress/photos/PhotoCapture'))
@@ -47,56 +47,68 @@ const PlanEditor = lazy(() => import('./screens/train/plan/PlanEditor'))
 const VoiceLog = lazy(() => import('./screens/food/VoiceLog'))
 const WeekReview = lazy(() => import('./screens/progress/WeekReview'))
 const Assistant = lazy(() => import('./screens/Assistant'))
-const CalendarSettings = lazy(() => import('./screens/more/CalendarSettings'))
 
 const TABS = [
-  { to: '/today', label: 'Heute', Icon: IconToday },
-  { to: '/food', label: 'Essen', Icon: IconFood },
-  { to: '/train', label: 'Training', Icon: IconTrain },
-  { to: '/progress', label: 'Fortschritt', Icon: IconProgress },
-  { to: '/more', label: 'Mehr', Icon: IconMore },
+  { to: '/today', label: 'Heute', Icon: TabHome },
+  { to: '/food', label: 'Essen', Icon: TabFood },
+  { to: '/train', label: 'Training', Icon: TabTrain },
+  { to: '/progress', label: 'Fortschritt', Icon: TabProgress },
+  { to: '/more', label: 'Account', Icon: TabAccount },
 ] as const
 
 const TAB_ROOTS: string[] = TABS.map((t) => t.to)
 
 /** Full-screen flows hide the tab bar. */
-const NO_TABS = [/^\/welcome/, /^\/food\/scan/, /^\/train\/session\//, /^\/train\/plan\/new/, /^\/food\/recipe\//, /^\/train\/cardio\/./, /^\/progress\/photos\/new/, /^\/food\/photo/, /^\/food\/voice/, /^\/progress\/review/, /^\/assistant/]
+const NO_TABS = [/^\/welcome/, /^\/food\/scan/, /^\/train\/session\//, /^\/train\/plan\/(new|own)/, /^\/food\/recipe\//, /^\/train\/cardio\/./, /^\/progress\/photos\/new/, /^\/food\/photo/, /^\/food\/voice/, /^\/progress\/review/, /^\/more\/targets/, /^\/assistant/]
 
+/**
+ * Symbols only, on a bar of Liquid Glass: the page shows through, bends at the rim, and a
+ * brighter lens glides to the open tab, stretching on the way (index.css: .lg).
+ */
 function TabBar() {
   const backupDue = useBackupDue()
+  const { pathname } = useLocation()
+  const index = Math.max(0, TABS.findIndex((t) => pathname.startsWith(t.to)))
+  // The lens stretches only when it moves, not when the bar appears.
+  const last = useRef(index)
+  const [moves, setMoves] = useState(0)
+  useEffect(() => {
+    if (last.current === index) return
+    last.current = index
+    setMoves((n) => n + 1)
+  }, [index])
   return (
-    <nav aria-label="Hauptmenü" className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-4 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
-      <div className="glass shadow-float pointer-events-auto mx-auto flex max-w-md items-stretch gap-1 rounded-[30px] p-1.5">
-        {TABS.map(({ to, label, Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            aria-label={to === '/more' && backupDue ? 'Mehr, Backup fällig' : undefined}
-            onClick={() => haptic()}
-            className={({ isActive }) =>
-              cx(
-                'press flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[24px] text-[10.5px] font-semibold tracking-wide transition-colors',
-                isActive ? 'bg-fill text-ink' : 'text-ink-3',
-              )
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <span className="relative">
-                  <Icon size={23} strokeWidth={isActive ? 2.4 : 2} className={isActive ? 'animate-tab text-ink' : undefined} />
-                  {to === '/more' && backupDue && <span aria-hidden className="absolute -right-1 -top-0.5 size-2.5 rounded-full border-2 border-[var(--glass)] bg-danger" />}
-                </span>
-                {label}
-              </>
-            )}
-          </NavLink>
-        ))}
+    <nav aria-label="Hauptmenü" className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-5 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
+      <div className="lg pointer-events-auto mx-auto flex max-w-sm p-1">
+        <span aria-hidden className="lg-body" />
+        <span aria-hidden className="lg-rim" />
+        <span aria-hidden className="lg-lens-track" style={{ width: `calc((100% - 8px) / ${TABS.length})`, transform: `translateX(${index * 100}%)` }}>
+          <span key={moves} className={cx('lg-lens', moves > 0 && 'lg-lens-move')} />
+        </span>
+        {TABS.map(({ to, label, Icon }, i) => {
+          const active = i === index
+          const due = to === '/more' && backupDue
+          return (
+            <NavLink
+              key={to}
+              to={to}
+              aria-label={due ? `${label}, Backup fällig` : label}
+              onClick={() => haptic()}
+              className={cx('press relative flex min-h-14 flex-1 items-center justify-center rounded-full text-ink')}
+            >
+              <span className="relative">
+                <Icon size={27} filled={active} className={cx('transition-opacity duration-300', active ? moves > 0 && 'animate-tab' : 'opacity-65')} />
+                {due && <span aria-hidden className="absolute -right-1 -top-0.5 size-2.5 rounded-full bg-danger shadow-[0_0_0_2px_var(--surface)]" />}
+              </span>
+            </NavLink>
+          )
+        })}
       </div>
     </nav>
   )
 }
 
-/** The assistant's glowing dot, floating above the tab bar on the five main screens. */
+/** The assistant's glowing dot, floating above the tab bar; not on Account, where it would cover the settings. */
 function AssistantButton() {
   const navigate = useNavigate()
   return (
@@ -155,7 +167,7 @@ function Root() {
   if (onboardingDone === undefined) return <Splash />
   const onWelcome = pathname.startsWith('/welcome')
   if (!onboardingDone && !onWelcome) return <Navigate to="/welcome" replace />
-  // The preview build keeps the welcome screens reachable (More → Onboarding ansehen).
+  // The preview build keeps the welcome screens reachable (Account → Onboarding ansehen).
   if (onboardingDone && onWelcome && import.meta.env.VITE_DEMO !== '1') return <Navigate to="/today" replace />
   const showTabs = onboardingDone && !NO_TABS.some((r) => r.test(pathname))
   return (
@@ -167,7 +179,7 @@ function Root() {
         </div>
       </Suspense>
       {showTabs && <TabBar />}
-      {showTabs && TAB_ROOTS.includes(pathname) && <AssistantButton />}
+      {showTabs && pathname !== '/more' && TAB_ROOTS.includes(pathname) && <AssistantButton />}
     </>
   )
 }
@@ -196,6 +208,7 @@ const router = createHashRouter([
       { path: 'train/exercises', element: <ExerciseLibrary /> },
       { path: 'train/plan', element: <PlanEditor /> },
       { path: 'train/plan/new', element: <NewPlan /> },
+      { path: 'train/plan/own', element: <OwnPlan /> },
       { path: 'train/cardio', element: <Cardio /> },
       { path: 'train/cardio/new', element: <CardioForm /> },
       { path: 'train/cardio/:id', element: <CardioForm /> },
@@ -205,16 +218,14 @@ const router = createHashRouter([
       { path: 'progress/photos/new', element: <PhotoCapture /> },
       { path: 'progress/photos/compare', element: <PhotoCompare /> },
       { path: 'progress/photos/:id', element: <PhotoViewer /> },
-      { path: 'more', element: <More /> },
+      { path: 'more', element: <Account /> },
       { path: 'more/profile', element: <Profile /> },
       { path: 'more/targets', element: <Targets /> },
       { path: 'more/backup', element: <Backup /> },
       { path: 'more/foods', element: <FoodList /> },
       { path: 'more/device-check', element: <DeviceCheck /> },
       { path: 'more/about', element: <About /> },
-      { path: 'more/health', element: <HealthImport /> },
       { path: 'more/ai', element: <AiSettings /> },
-      { path: 'more/calendar', element: <CalendarSettings /> },
       { path: 'assistant', element: <Assistant /> },
       { path: '*', element: <Navigate to="/today" replace /> },
     ],

@@ -42,8 +42,6 @@ export interface SettingsMap {
   deviceCheck: DeviceCheckResult | null
   /** "Ignore" on the target correction hides it until this date. */
   adaptiveSnoozedUntil: string | null
-  /** The capture guide for progress photos has been shown. */
-  photoGuideSeen: boolean
   /** Days trained at home with bodyweight and bands (local dates); every other day is the gym. */
   homeDays: string[]
   /** 1 once plan and workout names from the English version were renamed to German. */
@@ -54,20 +52,14 @@ export interface SettingsMap {
   aiApiKey: string | null
   aiDailyLimit: number | null
   aiUsage: { date: string; count: number } | null
-  /** How far confirmed grams were from the model's guesses, to learn its error. */
-  aiStats: { meals: number; items: number; aiGrams: number; finalGrams: number; absDiffGrams: number } | null
   /** Version of the built-in food database that was put in. */
   baseFoodsVersion: number
   /** A week's training plan built ahead: it takes over on `from` (a Monday). */
   scheduledPlan: { planId: string; from: string } | null
+  /** A plan being put together by hand, not in use yet. */
+  planDraft: string | null
   /** Weekly reviews the user filled in, by the Monday of the week reviewed. */
   weekCheckins: Record<string, WeekCheckin>
-  /** Planned start time of a workout, by date: "18:00". */
-  workoutTimes: Record<string, string>
-  /** The Shortcut that writes workouts into the iPhone calendar; null until set up. */
-  calendarShortcut: { name: string; on: boolean } | null
-  /** Minutes added to the end of a calendar event: getting there, back and showered. */
-  calendarBufferMin: number
 }
 
 export const SETTING_DEFAULTS: SettingsMap = {
@@ -78,11 +70,10 @@ export const SETTING_DEFAULTS: SettingsMap = {
   exerciseLibraryVersion: 0,
   foodList: null,
   addBurnedCalories: false,
-  restCompoundSec: 120,
-  restIsolationSec: 75,
+  restCompoundSec: 180,
+  restIsolationSec: 120,
   deviceCheck: null,
   adaptiveSnoozedUntil: null,
-  photoGuideSeen: false,
   homeDays: [],
   namesVersion: 0,
   aiProvider: 'gemini',
@@ -90,13 +81,10 @@ export const SETTING_DEFAULTS: SettingsMap = {
   aiApiKey: null,
   aiDailyLimit: null,
   aiUsage: null,
-  aiStats: null,
   baseFoodsVersion: 0,
   scheduledPlan: null,
+  planDraft: null,
   weekCheckins: {},
-  workoutTimes: {},
-  calendarShortcut: null,
-  calendarBufferMin: 30,
 }
 
 /** Keys that never go into a backup file (secrets and per-device state). */

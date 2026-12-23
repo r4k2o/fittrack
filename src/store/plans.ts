@@ -2,10 +2,10 @@
 // exercise. The generator's output is saved as such rows, and the editor changes them
 // directly, so an edited plan behaves exactly like a generated one.
 
-import { db, newId, newRow, type Exercise, type Plan, type PlanDay, type PlanExercise, type Session } from '../db'
+import { db, newRow, type Exercise, type Plan, type PlanDay, type PlanExercise, type Session } from '../db'
 import { addDays, localDay, weekStart } from '../lib/dates'
 import { homeVersion } from '../lib/home'
-import { prescriptionFor, type GeneratedPlan, type PlanAnswers, type PlannedDay } from '../lib/planner'
+import { prescriptionFor, SETS_PER_EXERCISE, type GeneratedPlan, type PlanAnswers, type PlannedDay } from '../lib/planner'
 import { countsAsCompound, sessionMinutes } from '../lib/volume'
 import { getSetting, setSetting } from './settings'
 import { startSession } from './training'
@@ -102,11 +102,9 @@ export async function saveGeneratedPlan(gen: GeneratedPlan, opts: { inactive?: b
     for (const [order, d] of gen.days.entries()) {
       const day = newRow<PlanDay>({ planId: plan.id, name: d.name, order, weekday: d.weekday })
       await db.planDays.add(day)
-      const ids = new Map(d.exercises.map((x) => [x.key, newId()]))
       await db.planExercises.bulkAdd(
         d.exercises.map((x, i) =>
           newRow<PlanExercise>({
-            id: ids.get(x.key),
             planDayId: day.id,
             exerciseId: x.exerciseId,
             order: i,
@@ -115,7 +113,7 @@ export async function saveGeneratedPlan(gen: GeneratedPlan, opts: { inactive?: b
             repMax: x.repMax,
             targetRir: x.targetRir,
             restSec: x.restSec,
-            supersetWith: x.pairWith ? (ids.get(x.pairWith) ?? null) : null,
+            supersetWith: null,
           }),
         ),
       )
@@ -205,15 +203,13 @@ export async function addPlanDay(planId: string, name: string, weekday: number |
   })
 }
 
-/** Adds a generated day (its exercises, sets and supersets) to an existing plan. */
+/** Adds a generated day (its exercises and sets) to an existing plan. */
 export async function addGeneratedDay(planId: string, d: PlannedDay, name = d.name): Promise<PlanDay> {
   return db.transaction('rw', db.planDays, db.planExercises, db.plans, async () => {
     const day = await addPlanDay(planId, name, d.weekday)
-    const ids = new Map(d.exercises.map((x) => [x.key, newId()]))
     await db.planExercises.bulkAdd(
       d.exercises.map((x, i) =>
         newRow<PlanExercise>({
-          id: ids.get(x.key),
           planDayId: day.id,
           exerciseId: x.exerciseId,
           order: i,
@@ -222,7 +218,7 @@ export async function addGeneratedDay(planId: string, d: PlannedDay, name = d.na
           repMax: x.repMax,
           targetRir: x.targetRir,
           restSec: x.restSec,
-          supersetWith: x.pairWith ? (ids.get(x.pairWith) ?? null) : null,
+          supersetWith: null,
         }),
       ),
     )
@@ -271,7 +267,7 @@ export async function addPlanExercise(dayId: string, ex: Exercise): Promise<Plan
       planDayId: dayId,
       exerciseId: ex.id,
       order: count,
-      sets: 3,
+      sets: SETS_PER_EXERCISE,
       ...prescriptionFor(ex, ex.compound && ex.pattern !== 'isolation' ? 'compound' : 'accessory', false),
       supersetWith: null,
     })
@@ -400,6 +396,7 @@ export async function startPlanDay(day: PlanDayFull, opts: { home?: boolean } = 
 export interface PreviewRow {
   id: string
   exerciseId: string
+  exercise?: Exercise
   name: string
   sets: number
   repMin: number
@@ -437,6 +434,7 @@ export async function dayPreview(day: PlanDayFull, opts: { home?: boolean } = {}
     return {
       id: r.id,
       exerciseId: r.exerciseId,
+      exercise: ex,
       name: ex?.name ?? '',
       sets: r.sets,
       repMin: r.repMin,
@@ -563,7 +561,8 @@ export async function adoptPlan(gen: GeneratedPlan): Promise<string> {
   return id
 }
 
-async function activate(planId: string): Promise<void> {
+/** Makes a plan the one in use; call it inside a transaction on `plans`. */
+export async function activate(planId: string): Promise<void> {
   const t = now()
   const active = await db.plans
     .where('active')

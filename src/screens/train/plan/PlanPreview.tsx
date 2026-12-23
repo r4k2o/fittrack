@@ -1,5 +1,5 @@
 // A generated plan before it is used: the week's rhythm, what the engine had to leave
-// out, sets per muscle against the 10–20 band, and every session's exercises.
+// out, sets per muscle against its weekly target, and every session's exercises.
 
 import type { CSSProperties, ReactNode } from 'react'
 import type { Exercise } from '../../../db'
@@ -7,8 +7,9 @@ import { splitFor, type GeneratedPlan, type PlanFix, type PlanNote } from '../..
 import { GROUP_LABEL, WEEKDAY_LONG, WEEKDAY_SHORT } from '../../../lib/volume'
 import { IconRepeat } from '../../../ui/icons'
 import { Button, Card, cx, Notice } from '../../../ui/kit'
+import { ExerciseIcon } from '../../shared/ExerciseIcon'
 import { VolumeBars } from './VolumeBars'
-import { fmtRest, groupPairs, prescriptionText } from './planFormat'
+import { fmtRest, prescriptionText } from './planFormat'
 
 /** Seven circles, Monday first: filled on training days. */
 export function WeekRhythm({ weekdays, done = [], today }: { weekdays: readonly (number | null | undefined)[]; done?: readonly number[]; today?: number }) {
@@ -33,12 +34,13 @@ export function WeekRhythm({ weekdays, done = [], today }: { weekdays: readonly 
   )
 }
 
-/** One exercise in a session list: name, sets × reps and rest. */
+/** One exercise in a session list: picture, name, sets × reps and rest. */
 export function ExerciseLine({ ex, x, trailing }: { ex?: Exercise; x: { sets: number; repMin: number; repMax: number; restSec: number }; trailing?: ReactNode }) {
   return (
     <div className="flex min-h-12 items-center gap-3 py-2">
+      <ExerciseIcon ex={ex} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[15px] font-semibold">{ex?.name ?? 'Übung'}</p>
+        <p className="line-clamp-2 text-[15px] font-semibold leading-snug">{ex?.name ?? 'Übung'}</p>
         <p className="text-[15px] tabular-nums text-ink-2">
           {prescriptionText(x, ex?.unit === 'seconds')} · Pause {fmtRest(x.restSec)}
         </p>
@@ -130,17 +132,9 @@ export function PlanPreview({ plan, exercises, fix, onFix }: { plan: GeneratedPl
             <span className="text-[15px] font-semibold tabular-nums text-ink-2">ca. {d.minutes} Min</span>
           </div>
           <div className="mt-1 divide-y divide-line">
-            {groupPairs(d.exercises.map((x) => ({ ...x, id: x.key }))).map((group) =>
-              group.length === 2 ? (
-                <SupersetFrame key={group[0].id}>
-                  {group.map((x) => (
-                    <ExerciseLine key={x.id} ex={exercises.get(x.exerciseId)} x={x} />
-                  ))}
-                </SupersetFrame>
-              ) : (
-                <ExerciseLine key={group[0].id} ex={exercises.get(group[0].exerciseId)} x={group[0]} />
-              ),
-            )}
+            {d.exercises.map((x) => (
+              <ExerciseLine key={x.key} ex={exercises.get(x.exerciseId)} x={x} />
+            ))}
           </div>
         </Card>
       ))}

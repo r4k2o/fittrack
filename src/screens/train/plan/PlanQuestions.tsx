@@ -17,9 +17,9 @@ import {
   type PlanGoal,
   type Region,
 } from '../../../lib/planner'
-import { GROUP_LABEL, GROUPS, WEEKDAY_SHORT } from '../../../lib/volume'
+import { GROUP_LABEL, GROUPS } from '../../../lib/volume'
 import { IconCheck } from '../../../ui/icons'
-import { Chip, cx, Segmented, Toggle } from '../../../ui/kit'
+import { Chip, cx, Segmented } from '../../../ui/kit'
 
 /** A titled group of questions on one card, rows split by hairlines. */
 function Group({ title, children }: { title: string; children: ReactNode }) {
@@ -36,7 +36,7 @@ function Row({ title, aside, children }: { title: string; aside?: ReactNode; chi
   return (
     <div className="py-4">
       <div className="mb-2.5 flex items-baseline justify-between gap-3">
-        <h3 className="text-[16px] font-semibold">{title}</h3>
+        <h3 className="shrink-0 text-[16px] font-semibold">{title}</h3>
         {aside && <span className="truncate text-[13px] font-semibold text-ink-3">{aside}</span>}
       </div>
       {children}
@@ -87,7 +87,7 @@ export function PlanQuestions({ value, onChange }: { value: PlanAnswers; onChang
   return (
     <div className="space-y-6">
       <Group title="Deine Woche">
-        <Row title="Tage pro Woche" aside={`${split.label}: ${split.weekdays.map((d) => WEEKDAY_SHORT[d]).join(', ')}`}>
+        <Row title="Tage pro Woche" aside={split.label}>
           <Segmented
             value={value.daysPerWeek}
             options={DAYS_OPTIONS.map((d) => ({ value: d as number, label: String(d) }))}
@@ -184,9 +184,6 @@ export function PlanQuestions({ value, onChange }: { value: PlanAnswers; onChang
             })}
           </div>
         </Row>
-        <div className="-mx-4">
-          <Toggle label="Supersätze erlauben" hint="Nur wenn die Zeit sonst nicht reicht" checked={!value.noSupersets} onChange={(v) => onChange({ ...value, noSupersets: v ? undefined : true })} />
-        </div>
       </Group>
     </div>
   )

@@ -68,7 +68,7 @@ export function PlanAssistant({
     setBusy('explain')
     try {
       const cfg = await aiConfig()
-      if (!cfg) throw new Error('Trag zuerst unter Mehr → KI-Funktionen einen Schlüssel ein.')
+      if (!cfg) throw new Error('Trag zuerst unter Account → KI-Funktionen einen Schlüssel ein.')
       setExplanation((await askText(cfg, EXPLAIN_PROMPT(planJson(bundle, exercises)))).trim())
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
@@ -84,7 +84,7 @@ export function PlanAssistant({
     setBusy('adapt')
     try {
       const cfg = await aiConfig()
-      if (!cfg) throw new Error('Trag zuerst unter Mehr → KI-Funktionen einen Schlüssel ein.')
+      if (!cfg) throw new Error('Trag zuerst unter Account → KI-Funktionen einen Schlüssel ein.')
       const reply = await askText(cfg, ADAPT_PROMPT(JSON.stringify({ ...answers, weekdays: undefined }), request.trim()), true)
       let parsed: ReturnType<typeof parseAdapt>
       try {
@@ -150,14 +150,11 @@ export function PlanAssistant({
             <div className="mt-3">
               <VolumeBars volume={proposal.plan.volume} targets={proposal.plan.targets} />
             </div>
-            {proposal.plan.notes
-              .filter((n) => n.kind !== 'superset')
-              .slice(0, 4)
-              .map((n) => (
-                <p key={n.text} className="mt-2 text-[15px] text-ink-2">
-                  {n.text}
-                </p>
-              ))}
+            {proposal.plan.notes.slice(0, 4).map((n) => (
+              <p key={n.text} className="mt-2 text-[15px] text-ink-2">
+                {n.text}
+              </p>
+            ))}
             <div className="mt-3 flex gap-2">
               <Button variant="secondary" onClick={() => setProposal(null)}>
                 Verwerfen

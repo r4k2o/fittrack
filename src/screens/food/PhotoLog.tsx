@@ -14,7 +14,6 @@ import { relativeDay } from '../../lib/dates'
 import { count, fmtInt } from '../../lib/format'
 import { deleteEntries, logFood, MEAL_LABEL, MEALS, mealForNow } from '../../store/diary'
 import { recipeFoods } from '../../store/recipes'
-import { getSetting, setSetting } from '../../store/settings'
 import { IconAlert, IconCamera, IconMinus, IconPlus, IconTrash } from '../../ui/icons'
 import { Button, cx, EmptyState, IconButton, Notice, NumberInput, Screen, Segmented, Spinner, StickyFooter } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
@@ -83,15 +82,6 @@ export default function PhotoLog() {
     if (!ready.length || unmatched) return
     const entries: DiaryEntry[] = []
     for (const r of ready) entries.push(await logFood(r.food!, { grams: r.grams }, meal, date, 'photo'))
-    const prev = (await getSetting('aiStats')) ?? { meals: 0, items: 0, aiGrams: 0, finalGrams: 0, absDiffGrams: 0 }
-    const seen = ready.filter((r) => r.seen.grams > 0)
-    await setSetting('aiStats', {
-      meals: prev.meals + 1,
-      items: prev.items + seen.length,
-      aiGrams: prev.aiGrams + seen.reduce((n, r) => n + r.seen.grams, 0),
-      finalGrams: prev.finalGrams + seen.reduce((n, r) => n + r.grams, 0),
-      absDiffGrams: prev.absDiffGrams + seen.reduce((n, r) => n + Math.abs(r.grams - r.seen.grams), 0),
-    })
     haptic('success')
     toast({ message: `${count(entries.length, 'Eintrag', 'Einträge')} · ${fmtInt(total)} kcal eingetragen`, action: { label: 'Rückgängig', onClick: () => void deleteEntries(entries.map((e) => e.id)) } })
     navigate(back, { replace: true })

@@ -233,6 +233,7 @@ export function ListRow({
   detail,
   icon,
   iconTone,
+  picture,
   onClick,
   chevron = !!onClick,
   className,
@@ -243,6 +244,8 @@ export function ListRow({
   detail?: ReactNode
   icon?: ReactNode
   iconTone?: IconTone
+  /** Leading picture at its own size, in place of an icon. */
+  picture?: ReactNode
   onClick?: () => void
   chevron?: boolean
   className?: string
@@ -250,6 +253,7 @@ export function ListRow({
 }) {
   const inner = (
     <>
+      {picture}
       {icon &&
         (iconTone ? (
           <IconTile tone={iconTone}>{icon}</IconTile>
@@ -257,7 +261,7 @@ export function ListRow({
           <span className="flex size-8 shrink-0 items-center justify-center text-ink-2">{icon}</span>
         ))}
       <span className="min-w-0 flex-1 py-0.5">
-        <span className={cx('block truncate text-[17px]', destructive && 'text-danger')}>{title}</span>
+        <span className={cx('text-[17px]', picture ? 'line-clamp-2 leading-snug' : 'block truncate', destructive && 'text-danger')}>{title}</span>
         {subtitle && <span className="block truncate text-[15px] text-ink-2">{subtitle}</span>}
       </span>
       {detail != null && <span className="shrink-0 text-right text-[17px] text-ink-2">{detail}</span>}
@@ -432,7 +436,7 @@ export function Segmented<T extends string | number>({
   const tight = n >= 4 && options.some((o) => typeof o.label === 'string' && o.label.length > 9)
   const track = { default: 'bg-fill', strong: 'bg-fill', glass: 'glass-on-color' }[tone]
   const thumb = {
-    default: 'bg-surface shadow-[0_2px_8px_-2px_rgba(0,0,0,0.18)] dark:bg-raised',
+    default: 'bg-surface shadow-[0_2px_8px_-2px_rgba(0,0,0,0.18)] dark:bg-white/18',
     strong: 'bg-ink shadow-[0_4px_12px_-4px_rgba(0,0,0,0.35)]',
     glass: 'bg-white shadow-[0_4px_14px_-6px_rgba(0,0,0,0.3)]',
   }[tone]
@@ -563,7 +567,8 @@ function useVisibleArea(active: boolean): { top: number; height: number } | null
   return area
 }
 
-export function Sheet({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; footer?: ReactNode }) {
+/** A panel from the bottom; `tone` gives it the gradient of the card it belongs to. */
+export function Sheet({ open, onClose, title, children, footer, tone }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; footer?: ReactNode; tone?: 'grad-violet' }) {
   const [drag, setDrag] = useState(0)
   const start = useRef<{ y: number; t: number } | null>(null)
   useEffect(() => {
@@ -599,20 +604,20 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
     <div className="fixed inset-x-0 top-0 z-50 flex h-dvh items-end justify-center" style={area ? { top: area.top, height: area.height } : undefined} role="dialog" aria-modal="true">
       <button type="button" aria-label="Schließen" className="animate-fade fixed inset-0 bg-black/45 backdrop-blur-[2px]" onClick={onClose} />
       <div
-        className={cx('animate-sheet relative flex w-full max-w-xl flex-col rounded-t-[32px] bg-surface text-ink shadow-float', area ? 'max-h-[96%]' : 'max-h-[92%] pb-[env(safe-area-inset-bottom)]')}
+        className={cx('animate-sheet relative flex w-full max-w-xl flex-col', tone ? `grad-card !rounded-b-none !rounded-t-[32px] ${tone}` : 'rounded-t-[32px] bg-surface text-ink shadow-float', area ? 'max-h-[96%]' : 'max-h-[92%] pb-[env(safe-area-inset-bottom)]')}
         style={{ transform: drag ? `translateY(${drag}px)` : undefined, transition: drag ? 'none' : 'transform 260ms var(--ease-spring)' }}
       >
         <div className="touch-none cursor-grab select-none" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-          <div className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-fill-strong" />
+          <div className={cx('mx-auto mt-2 h-1.5 w-10 rounded-full', tone ? 'bg-white/45' : 'bg-fill-strong')} />
           <div className="flex items-center gap-2 px-5 pb-1 pt-2">
             <div className="min-w-0 flex-1 text-[19px] font-bold tracking-tight">{title}</div>
-            <IconButton label="Schließen" variant="fill" className="-mr-1 size-9" onClick={onClose} onPointerDown={(e) => e.stopPropagation()}>
+            <IconButton label="Schließen" variant={tone ? 'plain' : 'fill'} className={cx('-mr-1 size-9', tone && 'glass-on-color !text-white')} onClick={onClose} onPointerDown={(e) => e.stopPropagation()}>
               <IconX size={18} />
             </IconButton>
           </div>
         </div>
         <div className="overflow-y-auto overscroll-contain px-5 pb-5 pt-1">{children}</div>
-        {footer && <div className="border-t border-line px-5 pb-3 pt-3">{footer}</div>}
+        {footer && <div className={cx('border-t px-5 pb-3 pt-3', tone ? 'border-white/20' : 'border-line')}>{footer}</div>}
       </div>
     </div>
   )

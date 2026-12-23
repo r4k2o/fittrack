@@ -1,8 +1,11 @@
 @import "tailwindcss";
 
+/* index.html and ui/theme.ts set data-theme: the user's choice, or the system setting. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 /*
  * Fittrack design tokens. Light and dark are each chosen (not an automatic flip)
- * and follow the system setting. Macro colours are the validated categorical trio
+ * and follow the system setting or the choice under Account. Macro colours are the validated categorical trio
  * (blue, yellow, magenta: CVD ΔE ≥ 13 all-pairs in both modes); text never wears
  * a data colour, so values and labels stay in ink.
  */
@@ -85,6 +88,8 @@
 }
 
 :root {
+  color-scheme: light;
+
   --page: #f2f2f6;
   --surface: #ffffff;
   --raised: #f6f6f9;
@@ -177,88 +182,101 @@
   --grid: #e9e9ee;
   --glass: rgba(255, 255, 255, 0.74);
   --glass-border: rgba(255, 255, 255, 0.7);
+  --lg-body: linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.46));
+  --lg-rim: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.25));
+  --lg-rim-light: 1.12;
+  --lg-edge: linear-gradient(155deg, #fff 0%, rgba(255, 255, 255, 0.5) 30%, rgba(255, 255, 255, 0.15) 55%, rgba(255, 255, 255, 0.9) 100%);
+  --lg-shadow: 0 0 0 0.5px rgba(16, 16, 24, 0.09), 0 16px 38px -12px rgba(16, 16, 24, 0.32), 0 3px 10px -2px rgba(16, 16, 24, 0.1);
+  --lg-lens: linear-gradient(180deg, rgba(118, 118, 128, 0.16), rgba(118, 118, 128, 0.1));
+  --lg-lens-shadow: inset 0 1px 3px rgba(16, 16, 24, 0.07), 0 1px 0 rgba(255, 255, 255, 0.5);
   --card-border: rgba(0, 0, 0, 0);
   --shadow-card: 0 1px 2px rgba(16, 16, 24, 0.05), 0 4px 14px -8px rgba(16, 16, 24, 0.1);
   --shadow-float: 0 14px 36px -12px rgba(16, 16, 24, 0.3), 0 2px 6px rgba(16, 16, 24, 0.06);
   --glow-strength: 22%;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #050506;
-    --surface: #141417;
-    --raised: #1d1d22;
-    --fill: rgba(120, 120, 128, 0.22);
-    --fill-strong: rgba(120, 120, 128, 0.34);
-    --line: rgba(255, 255, 255, 0.08);
-    --ink: #f5f5f7;
-    --ink-2: #a3a3ad;
-    --ink-3: #6f6f79;
+:root[data-theme='dark'] {
+  color-scheme: dark;
 
-    --brand: #b2f04c;
-    --brand-2: #4ade80;
-    --brand-ink: #c3f569;
-    --brand-soft: rgba(178, 240, 76, 0.14);
-    --brand-track: rgba(178, 240, 76, 0.16);
-    --btn-from: #d8fb82;
-    --btn-to: #a8eb3a;
-    --btn-ink: #132400;
-    --btn-bg: #b2f04c;
-    --btn-fg: #132400;
-    --accent-fill: #b2f04c;
-    --accent-fg: #132400;
+  --page: #050506;
+  --surface: #141417;
+  --raised: #1d1d22;
+  --fill: rgba(120, 120, 128, 0.22);
+  --fill-strong: rgba(120, 120, 128, 0.34);
+  --line: rgba(255, 255, 255, 0.08);
+  --ink: #f5f5f7;
+  --ink-2: #a3a3ad;
+  --ink-3: #6f6f79;
 
-    --food: #fb923c;
-    --train: #a78bfa;
-    --body: #22d3ee;
+  --brand: #b2f04c;
+  --brand-2: #4ade80;
+  --brand-ink: #c3f569;
+  --brand-soft: rgba(178, 240, 76, 0.14);
+  --brand-track: rgba(178, 240, 76, 0.16);
+  --btn-from: #d8fb82;
+  --btn-to: #a8eb3a;
+  --btn-ink: #132400;
+  --btn-bg: #b2f04c;
+  --btn-fg: #132400;
+  --accent-fill: #b2f04c;
+  --accent-fg: #132400;
 
-    --protein: #3d84ff;
-    --protein-track: rgba(61, 132, 255, 0.2);
-    --carbs: #2ee072;
-    --carbs-track: rgba(46, 224, 114, 0.16);
-    --fat: #ff4a5c;
-    --fat-track: rgba(255, 74, 92, 0.18);
+  --food: #fb923c;
+  --train: #a78bfa;
+  --body: #22d3ee;
 
-    --warn-ink: #fcd34d;
-    --warn-soft: rgba(250, 178, 25, 0.14);
-    --danger: #ef6b6b;
-    --danger-soft: rgba(208, 59, 59, 0.18);
+  --protein: #3d84ff;
+  --protein-track: rgba(61, 132, 255, 0.2);
+  --carbs: #2ee072;
+  --carbs-track: rgba(46, 224, 114, 0.16);
+  --fat: #ff4a5c;
+  --fat-track: rgba(255, 74, 92, 0.18);
 
-    --violet-base: linear-gradient(140deg, #7a55f5 0%, #5a35e0 48%, #3d1fb8 100%);
-    --violet-1: #b59cff;
-    --violet-2: #d77ef0;
-    --violet-shadow: rgba(110, 70, 255, 0.35);
-    --coral-base: linear-gradient(140deg, #f5845a 0%, #ec556d 52%, #cc3560 100%);
-    --coral-1: #ffb894;
-    --coral-2: #ff8fac;
-    --coral-shadow: rgba(240, 85, 110, 0.32);
-    --today-ink: #ff8ea3;
-    --blue-base: linear-gradient(140deg, #6aa4fb 0%, #3c7cef 50%, #2154d2 100%);
-    --blue-1: #a9c9ff;
-    --blue-2: #7fb0ff;
-    --blue-shadow: rgba(60, 124, 239, 0.32);
-    --green-base: linear-gradient(140deg, #3fd496 0%, #17ab78 50%, #0a8460 100%);
-    --green-1: #9eecca;
-    --green-2: #72e2b5;
-    --green-shadow: rgba(23, 171, 120, 0.3);
+  --warn-ink: #fcd34d;
+  --warn-soft: rgba(250, 178, 25, 0.14);
+  --danger: #ef6b6b;
+  --danger-soft: rgba(208, 59, 59, 0.18);
 
-    /* in dark the ramp flips: more training is brighter (light end 2.91:1 on the surface) */
-    --kcal-hit: #2bb35f;
+  --violet-base: linear-gradient(140deg, #7a55f5 0%, #5a35e0 48%, #3d1fb8 100%);
+  --violet-1: #b59cff;
+  --violet-2: #d77ef0;
+  --violet-shadow: rgba(110, 70, 255, 0.35);
+  --coral-base: linear-gradient(140deg, #f5845a 0%, #ec556d 52%, #cc3560 100%);
+  --coral-1: #ffb894;
+  --coral-2: #ff8fac;
+  --coral-shadow: rgba(240, 85, 110, 0.32);
+  --today-ink: #ff8ea3;
+  --blue-base: linear-gradient(140deg, #6aa4fb 0%, #3c7cef 50%, #2154d2 100%);
+  --blue-1: #a9c9ff;
+  --blue-2: #7fb0ff;
+  --blue-shadow: rgba(60, 124, 239, 0.32);
+  --green-base: linear-gradient(140deg, #3fd496 0%, #17ab78 50%, #0a8460 100%);
+  --green-1: #9eecca;
+  --green-2: #72e2b5;
+  --green-shadow: rgba(23, 171, 120, 0.3);
 
-    --heat-1: #3c6b22;
-    --heat-2: #5f9e2c;
-    --heat-3: #8fd03c;
-    --heat-4: #c2f56a;
+  /* in dark the ramp flips: more training is brighter (light end 2.91:1 on the surface) */
+  --kcal-hit: #2bb35f;
 
+  --heat-1: #3c6b22;
+  --heat-2: #5f9e2c;
+  --heat-3: #8fd03c;
+  --heat-4: #c2f56a;
 
-    --grid: #25252b;
-    --glass: rgba(28, 28, 32, 0.68);
-    --glass-border: rgba(255, 255, 255, 0.09);
-    --card-border: rgba(255, 255, 255, 0.06);
-    --shadow-card: none;
-    --shadow-float: 0 18px 44px -12px rgba(0, 0, 0, 0.75);
-    --glow-strength: 30%;
-  }
+  --grid: #25252b;
+  --glass: rgba(28, 28, 32, 0.68);
+  --glass-border: rgba(255, 255, 255, 0.09);
+  --lg-body: linear-gradient(180deg, rgba(44, 44, 50, 0.58), rgba(24, 24, 28, 0.6));
+  --lg-rim: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
+  --lg-rim-light: 1.35;
+  --lg-edge: linear-gradient(155deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.16) 30%, rgba(255, 255, 255, 0.05) 55%, rgba(255, 255, 255, 0.34) 100%);
+  --lg-shadow: 0 18px 44px -12px rgba(0, 0, 0, 0.8);
+  --lg-lens: linear-gradient(180deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.09));
+  --lg-lens-shadow: 0 2px 10px -3px rgba(0, 0, 0, 0.4);
+  --card-border: rgba(255, 255, 255, 0.06);
+  --shadow-card: none;
+  --shadow-float: 0 18px 44px -12px rgba(0, 0, 0, 0.75);
+  --glow-strength: 30%;
 }
 
 /* Each area of the app has a tone; it tints the ambient light behind the page. */
@@ -284,7 +302,6 @@
 }
 
 html {
-  color-scheme: light dark;
   -webkit-text-size-adjust: 100%;
   background: var(--page);
 }
@@ -343,6 +360,93 @@ input[type='range'] {
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   backdrop-filter: blur(24px) saturate(180%);
   border: 1px solid var(--glass-border);
+}
+
+/* The tab bar, after Apple's Liquid Glass. Safari cannot bend the page behind an element,
+   so the bar is built in layers: a clear body with a light blur, a rim that barely blurs
+   but brightens and saturates (this reads as the bent edge), light along the edge, and
+   the lens over the open tab. The parent itself must have no backdrop-filter, or its
+   layers would see only the parent and not the page. */
+.lg {
+  position: relative;
+  isolation: isolate;
+  border-radius: 9999px;
+  box-shadow: var(--lg-shadow);
+}
+.lg-body,
+.lg-rim {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.lg-body {
+  background: var(--lg-body);
+  -webkit-backdrop-filter: blur(14px) saturate(190%);
+  backdrop-filter: blur(14px) saturate(190%);
+  /* stops short of the edge and leaves it to the rim */
+  inset: 4px;
+}
+.lg-rim {
+  padding: 5px;
+  -webkit-backdrop-filter: blur(3px) saturate(220%) brightness(var(--lg-rim-light));
+  backdrop-filter: blur(3px) saturate(220%) brightness(var(--lg-rim-light));
+  background: var(--lg-rim);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+/* light caught along the edge: strong at the top left, an echo at the bottom right */
+.lg::after,
+.lg-lens::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  padding: 1.25px;
+  pointer-events: none;
+  background: var(--lg-edge);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+.lg-lens-track {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  z-index: -1;
+  pointer-events: none;
+  transition: transform 520ms cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+.lg-lens {
+  position: relative;
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--lg-lens);
+  box-shadow: var(--lg-lens-shadow);
+}
+.lg-lens-move {
+  animation: lens-move 520ms var(--ease-out);
+}
+@keyframes lens-move {
+  35% {
+    transform: scale(1.22, 0.9);
+  }
+  70% {
+    transform: scale(0.96, 1.05);
+  }
 }
 
 @utility card {

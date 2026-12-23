@@ -24,7 +24,7 @@ beforeEach(async () => {
 const answers = { daysPerWeek: 4, minutes: 60, experience: 'intermediate' as const, equipment: 'full' as const, injuries: [], goal: 'muscle' as const, priority: [] }
 
 describe('plans store', () => {
-  it('saves a generated plan as rows, keeps supersets paired and makes it the only active plan', async () => {
+  it('saves a generated plan as rows without supersets and makes it the only active plan', async () => {
     const gen = generatePlan(answers, EXERCISES)
     const first = await saveGeneratedPlan(gen)
     const second = await saveGeneratedPlan(generatePlan({ ...answers, minutes: 30 }, EXERCISES))
@@ -33,14 +33,13 @@ describe('plans store', () => {
     expect(bundle?.plan.id).toBe(second)
     expect(bundle?.days.map((d) => d.weekday)).toEqual([0, 1, 3, 4])
     const rows = bundle!.days.flatMap((d) => d.exercises)
-    const paired = rows.filter((r) => r.supersetWith)
-    expect(paired.length).toBeGreaterThan(0)
-    for (const r of paired) expect(rows.find((o) => o.id === r.supersetWith)?.supersetWith).toBe(r.id)
+    expect(rows.every((r) => !r.supersetWith)).toBe(true)
     expect(bundle!.days[0].exercises.map((r) => r.order)).toEqual(bundle!.days[0].exercises.map((_, i) => i))
   })
 
   it('removes an exercise with its superset link and restores both on undo', async () => {
     const id = await saveGeneratedPlan(generatePlan({ ...answers, minutes: 30 }, EXERCISES))
+    expect(await toggleSuperset((await loadPlan(id))!.days[0].exercises[0].id)).toBe('paired')
     const before = (await loadPlan(id))!
     const row = before.days.flatMap((d) => d.exercises).find((r) => r.supersetWith)!
     const saved = await removePlanExercise(row.id)
@@ -54,7 +53,7 @@ describe('plans store', () => {
   })
 
   it('pairs with the next exercise and splits again', async () => {
-    const id = await saveGeneratedPlan(generatePlan({ ...answers, minutes: 90 }, EXERCISES))
+    const id = await saveGeneratedPlan(generatePlan(answers, EXERCISES))
     const day = (await loadPlan(id))!.days[0]
     const unpaired = day.exercises.findIndex((r, i) => !r.supersetWith && day.exercises[i + 1] && !day.exercises[i + 1].supersetWith)
     expect(unpaired).toBeGreaterThanOrEqual(0)

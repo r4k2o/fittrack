@@ -49,7 +49,7 @@ export function buildInputs(
 
 /**
  * Writes profile, weight, goal and a target row effective today. Called at the end of
- * onboarding and whenever profile, goal or targets change under More.
+ * onboarding and whenever profile, goal or targets change under Account.
  */
 export async function saveProfileAndTargets(about: AboutYou, inputs: TargetInputs, today = localDay()): Promise<TargetResult> {
   const result = calculateTargets(inputs)

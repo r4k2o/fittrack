@@ -72,7 +72,7 @@ export function FoodSearchSheet({ open, title, onPick, onClose }: { open: boolea
             ))}
           </div>
         ) : (
-          <EmptyState title={q.trim() ? `Nichts gefunden für „${q}“` : 'Noch keine Lebensmittel'}>Scanne zuerst die Packung, trag es vom Etikett ein oder importiere unter Mehr eine Lebensmittelliste.</EmptyState>
+          <EmptyState title={q.trim() ? `Nichts gefunden für „${q}“` : 'Noch keine Lebensmittel'}>Scanne zuerst die Packung, trag es vom Etikett ein oder importiere unter Account eine Lebensmittelliste.</EmptyState>
         )}
       </div>
     </Sheet>

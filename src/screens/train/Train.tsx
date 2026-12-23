@@ -10,7 +10,7 @@ import { weekMinutes, WHO_WEEKLY_MIN } from '../../lib/cardio'
 import { addDays, formatDayLong, formatDayShort, relativeDay, weekStart } from '../../lib/dates'
 import { fmtInt, fmtMinutes } from '../../lib/format'
 import { cardioBetween } from '../../store/cardio'
-import { activePlan, trainingMarks, type PlanDayFull } from '../../store/plans'
+import { activePlan, trainingMarks, type CalendarMark, type PlanDayFull } from '../../store/plans'
 import { activeSession, deleteRoutine, listRoutines, recentSessions, startSession } from '../../store/training'
 import { IconChevronRight, IconDots, IconPlay, IconPlus, IconTimer, IconTrain } from '../../ui/icons'
 import { Group, IconButton, IconTile, ListRow, Screen, SectionTitle, Sheet, TodayButton } from '../../ui/kit'
@@ -20,6 +20,8 @@ import { TrainingCard } from '../shared/TrainingCard'
 import { useStartWorkout } from '../shared/useStartWorkout'
 import { WeekStrip } from '../shared/WeekStrip'
 import { DaySheet } from './DaySheet'
+
+const NO_MARKS = new Map<string, CalendarMark>()
 
 type Routine = { day: PlanDay; exercises: PlanExercise[] }
 
@@ -65,7 +67,7 @@ export default function Train() {
 
   return (
     <Screen eyebrow={date === today ? formatDayLong(date) : relativeDay(date, today)} title="Training" actions={date !== today && <TodayButton onClick={() => setDate(today)} />}>
-      <WeekStrip selected={date} today={today} onSelect={setDate} onWeek={(m) => setDate(m === thisMonday ? today : m)} rings={marks} />
+      <WeekStrip selected={date} today={today} onSelect={setDate} onWeek={(m) => setDate(m === thisMonday ? today : m)} training={marks ?? NO_MARKS} />
 
       <div className="mt-4">
         <TrainingCard date={date} today={today} onOpen={setOpen} />

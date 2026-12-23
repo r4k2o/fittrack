@@ -1,15 +1,16 @@
 // Weekly sets per muscle group: one bar per group on a shared scale, the plan's target as
 // a tick. Only a group below the minimum that still grows a muscle is pointed out.
 
-import { GROUP_LABEL, GROUPS, VOLUME_CEILING, VOLUME_MINIMUM, type Volume } from '../../../lib/volume'
+import { GROUP_LABEL, GROUPS, VOLUME_MINIMUM, type Volume } from '../../../lib/volume'
 import { IconAlert } from '../../../ui/icons'
 
-const pct = (v: number) => `${(Math.min(Math.max(v, 0), VOLUME_CEILING) / VOLUME_CEILING) * 100}%`
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ','))
 
 export function VolumeBars({ volume, targets, caption }: { volume: Volume; targets?: Volume; caption?: string }) {
   // groups the plan leaves out on purpose (target 0, e.g. "no legs") are not shown
   const shown = GROUPS.filter((g) => !targets || targets[g] > 0 || volume[g] > 0)
+  const top = Math.max(14, ...shown.map((g) => Math.max(volume[g], targets?.[g] ?? 0)))
+  const pct = (v: number) => `${(Math.max(v, 0) / top) * 100}%`
   return (
     <figure className="m-0">
       <figcaption className="text-[15px] font-semibold text-ink-2">{caption ?? 'Sätze pro Muskel und Woche'}</figcaption>
@@ -17,7 +18,8 @@ export function VolumeBars({ volume, targets, caption }: { volume: Volume; targe
         {shown.map((g) => {
           const v = volume[g]
           const t = targets?.[g]
-          const low = v < VOLUME_MINIMUM && (!targets || (t ?? 0) >= VOLUME_MINIMUM * 1.5)
+          // Without targets (a plan by hand) a muscle left out altogether was the user's choice.
+          const low = v < VOLUME_MINIMUM && (targets ? (t ?? 0) >= VOLUME_MINIMUM * 1.5 : v > 0)
           return (
             <li key={g} className="flex items-center gap-2" aria-label={`${GROUP_LABEL[g]}: ${fmt(v)} Sätze${t ? `, Ziel ${t}` : ''}${low ? ', wenig' : ''}`}>
               <span className="w-[6rem] shrink-0 truncate text-[15px]">{GROUP_LABEL[g]}</span>

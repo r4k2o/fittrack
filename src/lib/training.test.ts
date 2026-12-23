@@ -23,8 +23,8 @@ describe('training rules', () => {
     expect(defaultRepRange({ compound: true, equipment: 'dumbbell', pattern: 'hpush' })).toEqual([8, 12])
     expect(defaultRepRange({ compound: false, equipment: 'cable', pattern: 'isolation' })).toEqual([10, 15])
     expect(defaultRepRange({ compound: false, equipment: 'bodyweight', pattern: 'isolation', unit: 'seconds' })).toEqual([30, 60])
-    expect(defaultRestSec({ compound: true, pattern: 'hinge' })).toBe(120)
-    expect(defaultRestSec({ compound: false, pattern: 'isolation' })).toBe(75)
+    expect(defaultRestSec({ compound: true, pattern: 'hinge' })).toBe(180)
+    expect(defaultRestSec({ compound: false, pattern: 'isolation' })).toBe(120)
   })
 
   it('sums volume over work sets and finds new records', () => {

@@ -1,5 +1,6 @@
 // The weekly summary as one flow in two steps: how the week went, then the next week
-// planned by days and minutes. Earlier weeks can be looked at with the arrows.
+// planned by days and minutes. A plan put together by hand is not rebuilt; it is only
+// shown. Earlier weeks can be looked at with the arrows.
 
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
@@ -7,13 +8,15 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { db } from '../../db'
 import { useToday } from '../../hooks'
 import { addDays, formatDayMonth, weekStart } from '../../lib/dates'
-import { WEEKDAY_SHORT } from '../../lib/volume'
+import { count } from '../../lib/format'
+import { WEEKDAY_LONG, WEEKDAY_SHORT } from '../../lib/volume'
 import { planWeekFor, reviewWeekFor, weekdayOf, type WeekSlot } from '../../lib/weekplan'
 import { reviewForWeek } from '../../store/progress'
-import { activePlan } from '../../store/plans'
-import { getCheckin, saveCheckin } from '../../store/weekplan'
-import { IconCheck, IconChevronLeft, IconChevronRight, IconTrain } from '../../ui/icons'
-import { Button, cx, IconButton, Screen, Spinner, StickyFooter } from '../../ui/kit'
+import { isOwnPlan } from '../../store/ownplan'
+import { activePlan, type PlanBundle } from '../../store/plans'
+import { getCheckin, planForWeek, saveCheckin } from '../../store/weekplan'
+import { IconCheck, IconChevronLeft, IconChevronRight, IconEdit, IconRepeat, IconTrain } from '../../ui/icons'
+import { Button, cx, Group, IconButton, ListRow, Screen, Spinner, StickyFooter } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
 import { WeeklyReviewCard } from '../shared/WeeklyReviewCard'
@@ -103,6 +106,40 @@ function TrainingWeek({ week, today }: { week: string; today: string }) {
   )
 }
 
+/** The coming week of a plan by hand: it stays as it is unless the user says otherwise. */
+function OwnWeek({ bundle, onEdit, onGenerate, onDone }: { bundle: PlanBundle; onEdit: () => void; onGenerate: () => void; onDone: () => void }) {
+  const days = [...bundle.days].sort((a, b) => (a.weekday ?? 7) - (b.weekday ?? 7))
+  return (
+    <>
+      <div className="grad-card grad-violet animate-rise p-5">
+        <p className="flex items-center gap-1.5 text-[15px] font-semibold text-white/80">
+          <IconTrain size={17} /> Dein eigener Plan
+        </p>
+        <p className="mt-1 text-title1">{bundle.plan.name}</p>
+        <ul className="mt-3 divide-y divide-white/20">
+          {days.map((d) => (
+            <li key={d.id} className="flex items-baseline justify-between gap-3 py-2.5">
+              <span className="min-w-0 truncate text-[17px] font-semibold">{d.name}</span>
+              <span className="shrink-0 text-[15px] text-white/80">
+                {d.weekday != null ? WEEKDAY_LONG[d.weekday] : 'Flexibel'} · {count(d.exercises.length, 'Übung', 'Übungen')}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <Group className="mt-3">
+        <ListRow icon={<IconEdit size={18} />} iconTone="train" title="Plan bearbeiten" onClick={onEdit} />
+        <ListRow icon={<IconRepeat size={18} />} iconTone="slate" title="Woche automatisch planen" subtitle="Ersetzt deinen eigenen Plan" onClick={onGenerate} />
+      </Group>
+      <StickyFooter>
+        <Button block size="lg" onClick={onDone}>
+          So lassen
+        </Button>
+      </StickyFooter>
+    </>
+  )
+}
+
 export default function WeekReview() {
   const navigate = useNavigate()
   const toast = useToast()
@@ -122,6 +159,11 @@ export default function WeekReview() {
 
   const review = useLiveQuery(() => reviewForWeek(week), [week])
   const saved = useLiveQuery(() => getCheckin(current), [current])
+  const own = useLiveQuery(async () => {
+    const bundle = await planForWeek(planFor, today)
+    return bundle && isOwnPlan(bundle.plan) ? bundle : null
+  }, [planFor, today])
+  const [generate, setGenerate] = useState(false)
   const [feeling, setFeeling] = useState<number | null>(null)
   useEffect(() => {
     if (saved) setFeeling(saved.feeling)
@@ -185,7 +227,10 @@ export default function WeekReview() {
         </>
       )}
 
-      {step === 1 && (
+      {step === 1 && own && !generate && (
+        <OwnWeek bundle={own} onEdit={() => navigate('/train/plan')} onGenerate={() => setGenerate(true)} onDone={() => void finish()} />
+      )}
+      {step === 1 && own !== undefined && (!own || generate) && (
         <>
           <WeekPlanner today={today} week={planFor} onAdopted={(w, slots) => void finish({ week: w, slots })} />
           <Button block variant="ghost" className="mt-2" onClick={() => void finish()}>
