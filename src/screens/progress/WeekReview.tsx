@@ -1,5 +1,6 @@
-// The weekly summary as one flow in two steps: how the week went, with its words, figures
-// and photos, then the next week, which carries on as planned unless there is less time.
+// The weekly summary as one flow in three steps: how the week went, with its words, figures
+// and photos, then the next week, which carries on as planned unless there is less time, and
+// a backup to finish.
 // Earlier weeks can be looked at with the arrows.
 
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -17,6 +18,7 @@ import { Button, CardTitle, cx, IconButton, Screen, Spinner, StickyFooter } from
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
 import { WeeklyReviewCard } from '../shared/WeeklyReviewCard'
+import { BackupStep } from './BackupStep'
 import { PhotoCell, photoOf } from './photos/PhotoCell'
 import { WeekAhead } from './WeekAhead'
 import { WeekWords } from './WeekWords'
@@ -54,13 +56,15 @@ function Scale({ label, value, onChange, low, high }: { label: string; value: nu
   )
 }
 
-function StepHeader({ steps, step, onStep }: { steps: string[]; step: number; onStep: (n: number) => void }) {
+/** `open`: how many of the steps can be opened from here. */
+function StepHeader({ steps, step, open, onStep }: { steps: string[]; step: number; open: number; onStep: (n: number) => void }) {
   return (
     <div className="mb-4 flex gap-2">
       {steps.map((s, i) => (
         <button
           key={s}
           type="button"
+          disabled={i >= open}
           onClick={() => onStep(i)}
           className={cx('press flex min-w-0 flex-1 flex-col items-start gap-1.5 rounded-2xl px-1 pt-1 text-left')}
           aria-current={i === step ? 'step' : undefined}
@@ -128,7 +132,8 @@ export default function WeekReview() {
   const planFor = planWeekFor(today)
   const planLabel = planFor === weekStart(today) ? 'Diese Woche planen' : 'Nächste Woche planen'
   // only the current review leads on to planning; earlier weeks are there to look back
-  const step = week === current && params.get('step') === '1' ? 1 : 0
+  const at = params.get('step')
+  const step = week !== current ? 0 : at === '1' ? 1 : at === '2' ? 2 : 0
   const setStep = (n: number) => {
     haptic()
     put({ step: String(n) })
@@ -141,6 +146,7 @@ export default function WeekReview() {
   const feeling = params.has('f') ? Number(params.get('f')) || null : (saved?.feeling ?? null)
   const put = (changes: Record<string, string>) => setParams({ ...Object.fromEntries(params), ...changes }, { replace: true })
 
+  /** Saves the summary, so it is kept (and in the backup) whatever happens in the last step. */
   const finish = async (plan?: { week: string; slots: WeekSlot[] }) => {
     await saveCheckin({
       week: current,
@@ -151,8 +157,12 @@ export default function WeekReview() {
       plannedWeek: plan?.week ?? saved?.plannedWeek ?? null,
       slots: plan?.slots ?? saved?.slots ?? null,
     })
-    haptic('success')
-    toast({ message: 'Weekly Summary gespeichert' })
+    setStep(2)
+  }
+
+  const leave = (backedUp: boolean) => {
+    // the backup says so itself
+    if (!backedUp) toast({ message: 'Weekly Summary gespeichert' })
     navigate('/progress', { replace: true })
   }
 
@@ -163,7 +173,7 @@ export default function WeekReview() {
 
   return (
     <Screen back="/progress" title="Weekly Summary" large={false} bottomPad={false} className="pb-36">
-      {week === current && <StepHeader steps={['Rückblick', planLabel]} step={step} onStep={setStep} />}
+      {week === current && <StepHeader steps={['Rückblick', 'Planung', 'Backup']} step={step} open={saved ? 3 : 2} onStep={(n) => (n === 2 && step !== 2 ? void finish() : setStep(n))} />}
 
       {step === 0 && (
         <>
@@ -204,6 +214,7 @@ export default function WeekReview() {
       )}
 
       {step === 1 && <WeekAhead week={planFor} today={today} onDone={finish} />}
+      {step === 2 && <BackupStep onDone={leave} />}
     </Screen>
   )
 }

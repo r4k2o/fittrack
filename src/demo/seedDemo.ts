@@ -5,7 +5,7 @@
 import { db, newRow, type CardioSession, type DiaryEntry, type Food, type Meal, type MealTemplate, type Metric, type Session, type SetLog } from '../db'
 import { addDays, localDay, weekStart } from '../lib/dates'
 import { scaleNutrients } from '../lib/macros'
-import { buildInputs, completeOnboarding, saveProfileAndTargets } from '../store/profile'
+import { buildInputs, completeOnboarding, saveProfileAndTargets, setGoalWeight } from '../store/profile'
 import { adoptPlan, defaultAnswers, libraryExercises, loadPlan } from '../store/plans'
 import { generatePlan } from '../lib/planner'
 import { seedExercises } from '../store/seed'
@@ -92,6 +92,7 @@ export async function seedDemo(): Promise<void> {
   // Profile, goal and targets as on the first day: a cut from 86 kg.
   const about = { sex: 'male' as const, birthDate: '1996-03-14', heightCm: 181, weightKg: 86.4, bodyFatPct: null }
   await saveProfileAndTargets(about, buildInputs(about, 1.55, 'cut', { useLeanMass: false }, start), start)
+  await setGoalWeight(78)
 
   // Weight down about 0.45 kg a week with day-to-day water noise; steps every day.
   const metrics: Metric[] = []

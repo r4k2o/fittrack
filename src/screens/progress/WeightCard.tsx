@@ -1,6 +1,6 @@
 // Trend weight: the smoothed value as one big number, how fast it moves against the
 // goal, and twelve weeks as a line over the daily readings. "+" logs a weight; the list
-// of readings opens for corrections.
+// of readings opens for corrections. With a goal weight it also says roughly when it is reached.
 
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
@@ -18,6 +18,7 @@ import { CardTitle, Group, IconButton, ListRow, Sheet } from '../../ui/kit'
 import { useToast } from '../../ui/toast'
 import { WeightSheet } from '../shared/WeightSheet'
 import { TimeChart } from './charts'
+import { GoalWeight } from './GoalWeight'
 
 const DAYS = 84
 
@@ -139,9 +140,9 @@ export function WeightCard() {
                 Alle Werte
               </button>
             </div>
+            {goal && <GoalWeight goal={goal} trend={trend} today={today} />}
           </>
         )}
-
       </section>
 
       <WeightSheet open={logging} onClose={() => setLogging(false)} />

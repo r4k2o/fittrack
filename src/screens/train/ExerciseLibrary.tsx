@@ -1,12 +1,14 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { db, type Equipment, type Exercise, type Muscle, type Pattern } from '../../db'
 import { fmt2 } from '../../lib/format'
 import { DEFAULT_LOAD_STEP, EQUIPMENT_LABEL, exerciseSubtitle, loadStep, MUSCLE_LABEL, PATTERN_LABEL } from '../../lib/training'
-import { createCustomExercise } from '../../store/training'
+import { createCustomExercise, exerciseHistory } from '../../store/training'
 import { IconPlus } from '../../ui/icons'
 import { Button, Field, NumberInput, Screen, Segmented, Select, Sheet, TextInput, Toggle } from '../../ui/kit'
 import { useToast } from '../../ui/toast'
+import { ExerciseHistory } from '../shared/ExerciseHistory'
 import { ExerciseIcon } from '../shared/ExerciseIcon'
 import { ExerciseMotion, Figure } from '../shared/ExerciseMotion'
 import { ExercisePicker } from './ExercisePicker'
@@ -15,14 +17,35 @@ const JOINT_LABEL: Record<string, string> = { shoulder: 'Schulter', elbow: 'Elle
 
 function Detail({ ex, onClose }: { ex: Exercise; onClose: () => void }) {
   const toast = useToast()
+  const navigate = useNavigate()
   const [step, setStep] = useState<number | null>(loadStep(ex))
+  const [view, setView] = useState<'how' | 'history'>('how')
+  const trained = useLiveQuery(async () => (await exerciseHistory(ex.id, undefined, 1)).length > 0, [ex.id])
   const saveStep = async () => {
     if (step == null || step < 0) return
     await db.exercises.update(ex.id, { loadStepKg: step === DEFAULT_LOAD_STEP[ex.equipment] ? undefined : step, updatedAt: new Date().toISOString() })
     toast({ message: 'Steigerung gespeichert' })
   }
+  const tabs = trained && (
+    <Segmented
+      value={view}
+      options={[
+        { value: 'how' as const, label: 'Übung' },
+        { value: 'history' as const, label: 'Verlauf' },
+      ]}
+      onChange={setView}
+    />
+  )
+  if (view === 'history')
+    return (
+      <div className="space-y-4">
+        {tabs}
+        <ExerciseHistory ex={ex} onOpenSession={(id) => navigate(`/train/summary/${id}`)} />
+      </div>
+    )
   return (
     <div className="space-y-4 pb-2">
+      {tabs}
       {ex.custom ? (
         <div className="flex items-center gap-4">
           <ExerciseIcon ex={ex} size={112} />

@@ -1,4 +1,5 @@
 import { db, newRow, type DiaryEntry, type DiarySource, type Food, type Meal, type Nutrients } from '../db'
+import { addDays } from '../lib/dates'
 import { roundNutrients, scaleNutrients } from '../lib/macros'
 import { recipeIdOf } from '../lib/recipes'
 
@@ -159,6 +160,23 @@ export async function dayEntries(date: string): Promise<DiaryEntry[]> {
 export async function mealEntries(date: string, meal: Meal): Promise<DiaryEntry[]> {
   const rows = await db.diaryEntries.where('[date+meal]').equals([date, meal]).toArray()
   return rows.sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+}
+
+export interface MealBefore {
+  date: string
+  entries: DiaryEntry[]
+}
+
+/** For each meal, what was logged on the latest day before `date` that had it, at most `days` back. */
+export async function mealsBefore(date: string, days = 7): Promise<Map<Meal, MealBefore>> {
+  const rows = await db.diaryEntries.where('date').between(addDays(date, -days), date, true, false).toArray()
+  const out = new Map<Meal, MealBefore>()
+  for (const e of rows.sort((a, b) => b.date.localeCompare(a.date) || a.createdAt.localeCompare(b.createdAt))) {
+    const m = out.get(e.meal)
+    if (!m) out.set(e.meal, { date: e.date, entries: [e] })
+    else if (m.date === e.date) m.entries.push(e)
+  }
+  return out
 }
 
 /** Sum of logged calories per day, for adherence and the expenditure estimate. */

@@ -6,31 +6,38 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { db, type Exercise, type PlanExercise, type Session as SessionRow, type SetLog } from '../../db'
+import { db, type Exercise, type PlanExercise, type Session as SessionRow, type SetKind, type SetLog } from '../../db'
 import { useNow, useSetting, useWakeLock } from '../../hooks'
 import { count, fmtDuration } from '../../lib/format'
-import type { NextTarget } from '../../lib/progression'
+import { workingWeight, type NextTarget } from '../../lib/progression'
 import { alternativesFor, SETS_PER_EXERCISE } from '../../lib/planner'
 import { ASSISTED, defaultRepRange, defaultRestSec } from '../../lib/training'
+import { alreadyWarm, nextWarmup, setupOf, suggestWarmups, WARMUP_REST_SEC, warmupKg, workSets, type WarmupSet } from '../../lib/warmup'
 import {
+  closeSetGap,
   deleteSession,
   deleteSet,
   finishSession,
+  getSetup,
   logSet,
   nextTargetFor,
   renameSession,
+  saveSetup,
   sessionPrescriptions,
   setSessionExercises,
   swapSessionExercise,
+  switchSetKind,
   updateSet,
 } from '../../store/training'
-import { IconCheck, IconChevronDown, IconDots, IconPlus, IconRepeat, IconTrash, IconTrophy, IconX } from '../../ui/icons'
+import { IconCheck, IconChevronDown, IconChevronRight, IconDots, IconPlus, IconRepeat, IconTrash, IconTrophy, IconX } from '../../ui/icons'
 import { Button, cx, EmptyState, Group, IconButton, ListRow, NumberInput, Sheet, TextInput } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
 import { ExercisePicker } from './ExercisePicker'
+import { ExerciseHistorySheet } from '../shared/ExerciseHistory'
 import { MotionIcon } from '../shared/ExerciseMotion'
 import { ProgressChip } from './ProgressChip'
+import { SetKindButton, SetKindSheet, setName } from './SetKind'
 
 // ---- rest timer ----------------------------------------------------------------
 
@@ -156,23 +163,33 @@ function RestBar({ rest, onChange }: { rest: Rest | null; onChange: (r: Rest | n
 
 // ---- one exercise ----------------------------------------------------------------
 
+/** A set that is not ticked yet. `load`: a warm-up weight nobody typed, which follows the working weight. */
 interface Planned {
   weight: number | null
   reps: number | null
+  load?: WarmupSet
 }
+
+type Rows = Record<SetKind, Planned[]>
+
+const EMPTY_ROW: Planned = { weight: null, reps: null }
 
 function ExerciseCard({
   ex,
   index,
+  before,
   session,
   logged,
   prescription,
   partner,
   onRest,
   onMenu,
+  onHistory,
 }: {
   ex: Exercise
   index: number
+  /** The exercises that come first in this workout: they warm up muscles as well. */
+  before: readonly Exercise[]
   session: SessionRow
   logged: SetLog[]
   /** The plan's prescription when the workout was started from a plan or routine. */
@@ -181,6 +198,7 @@ function ExerciseCard({
   partner?: string
   onRest: (sec: number) => void
   onMenu: () => void
+  onHistory: () => void
 }) {
   const toast = useToast()
   const restCompound = useSetting('restCompoundSec')
@@ -193,81 +211,158 @@ function ExerciseCard({
     () => nextTargetFor(ex, sets != null && repMin != null && repMax != null ? { sets, repMin, repMax } : undefined, { excludeSessionId: session.id, today: session.date }),
     [ex, sets, repMin, repMax, session.id, session.date],
   )
+  const setup = useLiveQuery(() => getSetup(ex.id), [ex.id])
   const range: readonly [number, number] = repMin != null && repMax != null ? [repMin, repMax] : defaultRepRange(ex)
   const seconds = ex.unit === 'seconds'
-  const [planned, setPlanned] = useState<Planned[] | null>(null)
+  const bodyweight = ex.equipment === 'bodyweight' || ex.equipment === 'band'
+  const [planned, setPlanned] = useState<Rows | null>(null)
+  const [choosing, setChoosing] = useState<{ kind: SetKind; index: number } | null>(null)
+  const closeChoice = useCallback(() => setChoosing(null), [])
 
   useEffect(() => {
-    if (planned || target === undefined) return
-    setPlanned(target ? target.sets.map((s) => ({ weight: s.weightKg, reps: s.reps })) : Array.from({ length: sets ?? SETS_PER_EXERCISE }, () => ({ weight: null, reps: null })))
-  }, [target, planned, sets])
+    if (planned || target === undefined || setup === undefined) return
+    const n = workSets(setup, sets) ?? SETS_PER_EXERCISE
+    const work: Planned[] = target ? target.sets.map((s) => ({ weight: s.weightKg, reps: s.reps })) : Array.from({ length: n }, () => EMPTY_ROW)
+    const warmups = setup?.warmups ?? suggestWarmups(ex, { sets: work.length, range, workKg: target ? workingWeight(target.sets) : bodyweight ? 0 : null, warm: alreadyWarm(ex, before) })
+    setPlanned({ warmup: warmups.map((load) => ({ weight: null, reps: load.reps, load })), work })
+    // the exercises before it only matter for the first suggestion
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target, setup, planned, sets])
 
-  const byIndex = new Map(logged.map((s) => [s.setIndex, s]))
-  const rowCount = Math.max(planned?.length ?? 0, logged.length ? Math.max(...logged.map((s) => s.setIndex)) + 1 : 0)
-  const rows = Array.from({ length: rowCount }, (_, i) => ({ i, set: byIndex.get(i), plan: planned?.[i] ?? { weight: null, reps: null } }))
-  const bodyweight = ex.equipment === 'bodyweight' || ex.equipment === 'band'
-
-  const setPlan = (i: number, patch: Partial<Planned>) =>
-    setPlanned((cur) => {
-      const next = [...(cur ?? [])]
-      while (next.length <= i) next.push({ weight: null, reps: null })
-      next[i] = { ...next[i], ...patch }
-      return next
+  const loggedAt = (kind: SetKind, i: number) => logged.find((s) => s.kind === kind && s.setIndex === i)
+  const length = (kind: SetKind) => logged.reduce((n, s) => (s.kind === kind ? Math.max(n, s.setIndex + 1) : n), planned?.[kind].length ?? 0)
+  const rowsOf = (kind: SetKind) =>
+    Array.from({ length: length(kind) }, (_, index) => {
+      const set = loggedAt(kind, index)
+      const plan = planned?.[kind][index] ?? EMPTY_ROW
+      return { kind, index, set, load: set ? undefined : plan.load, weight: set ? set.weightKg : plan.weight, reps: set ? set.reps : plan.reps }
     })
+  const work = rowsOf('work')
+  const workKgOf = (list: readonly Planned[]) => {
+    const known = list.flatMap((r) => (r.weight != null ? [{ weightKg: r.weight, reps: r.reps ?? 0 }] : []))
+    return known.length ? workingWeight(known) : bodyweight ? 0 : null
+  }
+  const workKg = workKgOf(work)
+  const warmup = rowsOf('warmup').map((r) => (r.load ? { ...r, weight: warmupKg(r.load, workKg, ex) } : r))
+  const rows = [...warmup, ...work]
 
-  const tick = async (i: number) => {
+  /** What the cards show right now as plain rows, so sets can be added, moved and removed. */
+  const current = (): Rows => ({
+    warmup: warmup.map(({ weight, reps, load }) => (load ? { weight: null, reps, load } : { weight, reps })),
+    work: work.map(({ weight, reps }) => ({ weight, reps })),
+  })
+
+  /** The user turned sets into the other kind while the plan was as it is now. */
+  const ownCount = setup?.sets != null && setup.planned === sets
+  /** Keeps the setup for the next workouts. The number of hard sets only once the user chose kinds. */
+  const keep = (next: Rows, kinds = false) => {
+    if (next.warmup.some((r) => r.reps == null || (!r.load && r.weight == null && !bodyweight))) return
+    const warmups = next.warmup.map((r): WarmupSet => ({ ...(r.load ?? { kg: r.weight ?? 0, of: workKgOf(next.work) || null }), reps: r.reps ?? 0 }))
+    void saveSetup(ex.id, setupOf(warmups, kinds || ownCount ? next.work.length : (sets ?? 0), sets))
+  }
+
+  const setRow = (kind: SetKind, i: number, row: Planned) => {
+    const next = current()
+    while (next[kind].length <= i) next[kind].push(EMPTY_ROW)
+    next[kind][i] = row
+    setPlanned(next)
+    return next
+  }
+
+  const tick = async (kind: SetKind, i: number) => {
     unlockAudio()
-    const existing = byIndex.get(i)
-    if (existing) {
-      setPlan(i, { weight: existing.weightKg, reps: existing.reps })
-      await deleteSet(existing.id)
+    const row = rows.find((r) => r.kind === kind && r.index === i)
+    if (!row) return
+    if (row.set) {
+      setRow(kind, i, { weight: row.set.weightKg, reps: row.set.reps })
+      await deleteSet(row.set.id)
       haptic()
       return
     }
-    const p = planned?.[i]
-    const weight = p?.weight ?? (bodyweight ? 0 : null)
-    if (weight == null || p?.reps == null || p.reps <= 0) {
+    const weight = row.weight ?? (bodyweight ? 0 : null)
+    if (weight == null || row.reps == null || row.reps <= 0) {
       toast({ message: seconds ? 'Erst Gewicht und Sekunden eintragen' : 'Erst Gewicht und Wiederholungen eintragen' })
       return
     }
-    await logSet(session, ex.id, i, { weightKg: weight, reps: p.reps })
+    await logSet(session, ex.id, i, { weightKg: weight, reps: row.reps, kind })
     haptic('success')
-    onRest(prescription?.restSec ?? defaultRestSec(ex, restCompound, restIsolation))
+    onRest(kind === 'warmup' ? WARMUP_REST_SEC : (prescription?.restSec ?? defaultRestSec(ex, restCompound, restIsolation)))
   }
 
-  const edit = (i: number, patch: Partial<Planned>) => {
-    const s = byIndex.get(i)
-    if (s) {
-      const weight = patch.weight !== undefined ? patch.weight : s.weightKg
-      const reps = patch.reps !== undefined ? patch.reps : s.reps
-      if (weight != null && reps != null && reps > 0) void updateSet(s, { weightKg: weight, reps })
-    }
-    setPlan(i, patch)
+  const edit = (kind: SetKind, i: number, patch: Partial<Planned>) => {
+    const row = rows.find((r) => r.kind === kind && r.index === i)
+    if (!row) return
+    const weight = patch.weight !== undefined ? patch.weight : row.weight
+    const reps = patch.reps !== undefined ? patch.reps : row.reps
+    if (row.set && weight != null && reps != null && reps > 0) void updateSet(row.set, { weightKg: weight, reps })
+    // a typed weight stays; new reps alone leave a suggested one to follow the working weight
+    const next = setRow(kind, i, row.load && patch.weight === undefined ? { weight: null, reps, load: row.load } : { weight, reps })
+    // a typed warm-up weight belongs to the working weight it was done with
+    if (kind === 'warmup' || (setup && next.warmup.some((r) => !r.load))) keep(next)
   }
 
   const addSet = () => {
-    const lastRow = rows.at(-1)
-    const from = lastRow?.set ? { weight: lastRow.set.weightKg, reps: lastRow.set.reps } : (lastRow?.plan ?? { weight: null, reps: null })
-    setPlanned((cur) => {
-      const next = [...(cur ?? [])]
-      while (next.length < rowCount) next.push({ weight: null, reps: null })
-      next.push({ ...from })
-      return next
-    })
+    const last = work.at(-1)
+    const next = current()
+    next.work.push(last ? { weight: last.weight, reps: last.reps } : EMPTY_ROW)
+    setPlanned(next)
+    if (ownCount) keep(next)
   }
 
-  const removeSet = () => {
-    const lastRow = rows.at(-1)
-    if (!lastRow || lastRow.set) return
-    setPlanned((cur) => (cur ?? []).slice(0, rowCount - 1))
+  const warmupLoads = () => warmup.map((r): WarmupSet => ({ ...(r.load ?? { kg: r.weight, of: workKg || null }), reps: r.reps ?? 0 }))
+  const newWarmup = (): Planned => {
+    const load = nextWarmup(ex, warmupLoads(), workKg, work[0]?.reps ?? range[1])
+    return { weight: null, reps: load.reps, load }
   }
 
+  const addWarmup = () => {
+    haptic()
+    const next = current()
+    next.warmup.push(newWarmup())
+    setPlanned(next)
+    keep(next)
+  }
+
+  const removeSet = async (kind: SetKind, i: number) => {
+    const next = current()
+    next[kind].splice(i, 1)
+    await closeSetGap(session.id, ex.id, kind, i)
+    setPlanned(next)
+    if (kind === 'warmup' || ownCount) keep(next)
+  }
+
+  const switchKind = async (kind: SetKind, i: number) => {
+    const row = rows.find((r) => r.kind === kind && r.index === i)
+    if (!row) return
+    const next = current()
+    next[kind].splice(i, 1)
+    const own = { weight: row.weight, reps: row.reps }
+    if (kind === 'work') {
+      // the full weight is no warm-up: unless it was lifted or typed lighter, suggest one
+      const lighter = !bodyweight && row.weight != null && workKg != null && row.weight < workKg
+      next.warmup.push(row.set || lighter ? own : newWarmup())
+      if (!next.work.length) next.work.push(own)
+    } else {
+      const first = next.work[0]
+      next.work.unshift(row.load && first ? { weight: first.weight, reps: first.reps } : own)
+    }
+    await switchSetKind(session.id, ex.id, kind, i, warmup.length)
+    setPlanned(next)
+    keep(next, true)
+  }
+
+  const lastWork = work.at(-1)
   return (
     <section className="card animate-rise p-4" style={{ '--i': index } as CSSProperties}>
       <div className="flex items-start gap-3">
         <MotionIcon ex={ex} size={56} />
         <div className="min-w-0 flex-1">
-          <h2 className="text-title3 leading-snug">{ex.name}</h2>
+          <h2 className="text-title3 leading-snug">
+            <button type="button" aria-label={`${ex.name}: Verlauf ansehen`} onClick={onHistory} className="press text-left">
+              {ex.name}
+              <IconChevronRight size={16} className="ml-0.5 inline-block align-[-2px] text-ink-3" />
+            </button>
+          </h2>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <span className="rounded-full bg-fill px-2.5 py-1 text-footnote font-semibold text-ink-2">
               {range[0]}–{range[1]} {seconds ? 's' : 'Wdh.'} · {prescription ? `${prescription.targetRir}` : '1–3'} in Reserve
@@ -285,32 +380,33 @@ function ExerciseCard({
         </IconButton>
       </div>
 
-      <div className="mt-3 grid grid-cols-[2rem_1fr_1fr_3.25rem] items-center gap-2 px-1 text-footnote font-semibold text-ink-2">
+      <div className="mt-3 grid grid-cols-[2.75rem_1fr_1fr_3.25rem] items-center gap-2 px-1 text-footnote font-semibold text-ink-2">
         <span className="text-center">Satz</span>
         <span className="pl-1">{bodyweight ? '+ kg' : 'kg'}</span>
         <span className="pl-1">{seconds ? 'Sek.' : 'Wdh.'}</span>
         <span />
       </div>
       <div className="mt-1.5 space-y-1.5">
-        {rows.map(({ i, set, plan }) => {
+        {rows.map(({ kind, index: i, set, weight, reps }) => {
           const done = !!set
+          const name = setName(kind, i)
           return (
-            <div key={i} className={cx('grid grid-cols-[2rem_1fr_1fr_3.25rem] items-center gap-2 rounded-2xl p-1 transition-colors duration-300', done && 'bg-brand-soft')}>
-              <span className={cx('text-center text-subhead font-semibold', done ? 'text-brand-ink' : 'text-ink-3')}>{i + 1}</span>
-              <NumberInput value={set ? set.weightKg : plan.weight} ariaLabel={`Satz ${i + 1} Gewicht`} placeholder={bodyweight ? '0' : '–'} onChange={(n) => edit(i, { weight: n })} inputClassName="!min-h-12 text-headline" />
+            <div key={`${kind}-${i}`} className={cx('grid grid-cols-[2.75rem_1fr_1fr_3.25rem] items-center gap-2 rounded-2xl p-1 transition-colors duration-300', done && 'bg-brand-soft')}>
+              <SetKindButton kind={kind} index={i} done={done} onClick={() => setChoosing({ kind, index: i })} />
+              <NumberInput value={weight} ariaLabel={`${name} Gewicht`} placeholder={bodyweight ? '0' : '–'} onChange={(n) => edit(kind, i, { weight: n })} inputClassName="!min-h-12 text-headline" />
               <NumberInput
-                value={set ? set.reps : plan.reps}
+                value={reps}
                 integer
-                ariaLabel={`Satz ${i + 1} ${seconds ? 'Sekunden' : 'Wiederholungen'}`}
+                ariaLabel={`${name} ${seconds ? 'Sekunden' : 'Wiederholungen'}`}
                 placeholder={String(range[1])}
-                onChange={(n) => edit(i, { reps: n })}
+                onChange={(n) => edit(kind, i, { reps: n })}
                 inputClassName="!min-h-12 text-headline"
               />
               <button
                 type="button"
-                aria-label={done ? `Satz ${i + 1} zurücknehmen` : `Satz ${i + 1} erledigt`}
+                aria-label={done ? `${name} zurücknehmen` : `${name} erledigt`}
                 aria-pressed={done}
-                onClick={() => void tick(i)}
+                onClick={() => void tick(kind, i)}
                 className={cx('press flex size-12 items-center justify-center rounded-2xl transition-colors duration-200', done ? 'btn-accent animate-pop' : 'bg-fill text-ink-3')}
               >
                 <IconCheck size={26} />
@@ -320,15 +416,26 @@ function ExerciseCard({
         })}
       </div>
       <div className="mt-3 flex gap-2">
-        <button type="button" aria-label="Satz hinzufügen" onClick={addSet} className="press flex h-11 flex-1 items-center justify-center rounded-full bg-fill text-ink">
-          <IconPlus size={20} />
+        <button type="button" aria-label="Satz hinzufügen" onClick={addSet} className="press flex h-11 min-w-0 flex-1 items-center justify-center gap-1 rounded-full bg-fill text-subhead font-semibold text-ink">
+          <IconPlus size={18} /> Satz
         </button>
-        {rows.length > 1 && !rows.at(-1)?.set && (
-          <button type="button" aria-label="Letzten Satz entfernen" onClick={removeSet} className="press flex size-11 shrink-0 items-center justify-center rounded-full bg-fill text-ink-2">
+        <button type="button" aria-label="Aufwärmsatz hinzufügen" onClick={addWarmup} className="press flex h-11 min-w-0 flex-1 items-center justify-center gap-1 rounded-full bg-fill text-subhead font-semibold text-ink">
+          <IconPlus size={18} /> Aufwärmen
+        </button>
+        {work.length > 1 && lastWork && !lastWork.set && (
+          <button type="button" aria-label="Letzten Satz entfernen" onClick={() => void removeSet('work', lastWork.index)} className="press flex size-11 shrink-0 items-center justify-center rounded-full bg-fill text-ink-2">
             <IconTrash size={20} />
           </button>
         )}
       </div>
+
+      <SetKindSheet
+        open={choosing}
+        hint="Die Art und deine Aufwärmsätze gelten ab jetzt bei jedem Training mit dieser Übung."
+        onClose={closeChoice}
+        onPick={() => choosing && void switchKind(choosing.kind, choosing.index)}
+        onRemove={choosing && !loggedAt(choosing.kind, choosing.index) && (choosing.kind === 'warmup' || work.length > 1) ? () => void removeSet(choosing.kind, choosing.index) : undefined}
+      />
     </section>
   )
 }
@@ -356,6 +463,11 @@ export default function Session() {
   const [picker, setPicker] = useState<{ mode: 'add' } | { mode: 'swap'; id: string } | null>(null)
   /** The exercise whose menu is open, by id: positions shift when one is missing from the library. */
   const [menuId, setMenu] = useState<string | null>(null)
+  const menuSetup = useLiveQuery(async () => (menuId ? await getSetup(menuId) : null), [menuId])
+  /** Counted up when an exercise's warm-up sets go back to the suggestion, so its card starts afresh. */
+  const [resets, setResets] = useState<Record<string, number>>({})
+  const [history, setHistory] = useState<Exercise | null>(null)
+  const closeHistory = useCallback(() => setHistory(null), [])
   const swapping = picker?.mode === 'swap'
   const library = useLiveQuery(async () => (swapping ? db.exercises.toArray() : null), [swapping])
   const [finishing, setFinishing] = useState(false)
@@ -387,7 +499,7 @@ export default function Session() {
     )
   }
 
-  const workSets = sets.filter((s) => s.kind === 'work').length
+  const hardSets = sets.filter((s) => s.kind === 'work')
   const ids = session.exerciseIds
   const byRow = new Map(prescriptions.map((p) => [p.id, p]))
   const planned = sessionPrescriptions(session, prescriptions, new Map(exercises.map((e) => [e.id, e])))
@@ -438,9 +550,15 @@ export default function Session() {
     setMenu(null)
   }
 
+  const suggestAgain = async (exId: string) => {
+    await saveSetup(exId, null)
+    setResets((r) => ({ ...r, [exId]: (r[exId] ?? 0) + 1 }))
+    setMenu(null)
+  }
+
   const finish = async () => {
     setRest(null)
-    if (workSets === 0) {
+    if (hardSets.length === 0) {
       await deleteSession(session.id)
       navigate('/train', { replace: true })
       return
@@ -474,15 +592,17 @@ export default function Session() {
       <main className="space-y-3 px-4 pt-3">
         {exercises.map((ex, index) => (
           <ExerciseCard
-            key={ex.id}
+            key={`${ex.id} ${resets[ex.id] ?? 0}`}
             ex={ex}
             index={index}
+            before={exercises.slice(0, index)}
             session={session}
-            logged={sets.filter((s) => s.exerciseId === ex.id && s.kind === 'work')}
+            logged={sets.filter((s) => s.exerciseId === ex.id)}
             prescription={planned.get(ex.id)}
             partner={partnerOf(ex.id)}
             onRest={(sec) => setRest({ endsAt: Date.now() + sec * 1000, total: sec })}
             onMenu={() => setMenu(ex.id)}
+            onHistory={() => setHistory(ex)}
           />
         ))}
         {exercises.length === 0 && (
@@ -496,6 +616,8 @@ export default function Session() {
       </main>
 
       <RestBar rest={rest} onChange={setRest} />
+
+      <ExerciseHistorySheet ex={history} excludeSessionId={session.id} onClose={closeHistory} />
 
       <Sheet open={!!picker} onClose={() => setPicker(null)} title={picker?.mode === 'swap' ? 'Übung tauschen' : 'Übung hinzufügen'}>
         <ExercisePicker onPick={(e) => void pick(e)} exclude={ids} suggest={swapEx && library ? alternativesFor(swapEx, library).filter((e) => !ids.includes(e.id)) : undefined} />
@@ -512,6 +634,14 @@ export default function Session() {
                 setMenu(null)
               }}
             />
+            <ListRow
+              title="Verlauf ansehen"
+              onClick={() => {
+                setHistory(menuEx)
+                setMenu(null)
+              }}
+            />
+            {menuSetup && <ListRow title="Aufwärmsätze neu vorschlagen" subtitle="Statt der von dir eingestellten" onClick={() => void suggestAgain(menuEx.id)} />}
             {ids[0] !== menuEx.id && <ListRow title="Nach oben" onClick={() => void move(menuEx.id, -1)} />}
             {ids.at(-1) !== menuEx.id && <ListRow title="Nach unten" onClick={() => void move(menuEx.id, 1)} />}
             <ListRow title={menuHasSets ? 'Mit Sätzen entfernen' : 'Entfernen'} destructive onClick={() => void remove(menuEx.id)} />
@@ -522,22 +652,22 @@ export default function Session() {
       <Sheet
         open={finishing}
         onClose={() => setFinishing(false)}
-        title={workSets ? 'Training beenden?' : 'Training verwerfen?'}
+        title={hardSets.length ? 'Training beenden?' : 'Training verwerfen?'}
         footer={
           <div className="flex gap-2">
             <Button variant="secondary" size="lg" className="flex-1" onClick={() => setFinishing(false)}>
               Weiter
             </Button>
-            <Button variant={workSets ? 'primary' : 'danger'} size="lg" className="flex-1" onClick={() => void finish()}>
-              {workSets ? 'Beenden' : 'Verwerfen'}
+            <Button variant={hardSets.length ? 'primary' : 'danger'} size="lg" className="flex-1" onClick={() => void finish()}>
+              {hardSets.length ? 'Beenden' : 'Verwerfen'}
             </Button>
           </div>
         }
       >
         <p className="pb-2 text-subhead text-ink-2">
-          {workSets
-            ? `${count(workSets, 'Satz', 'Sätze')} in ${count(new Set(sets.map((s) => s.exerciseId)).size, 'Übung', 'Übungen')}. Nicht abgehakte Sätze werden nicht gespeichert.`
-            : 'Kein Satz ist abgehakt, es gibt also nichts zu speichern.'}
+          {hardSets.length
+            ? `${count(hardSets.length, 'Satz', 'Sätze')} in ${count(new Set(hardSets.map((s) => s.exerciseId)).size, 'Übung', 'Übungen')}. Nicht abgehakte Sätze werden nicht gespeichert.`
+            : `${sets.length ? 'Nur Aufwärmsätze sind' : 'Kein Satz ist'} abgehakt, es gibt also nichts zu speichern.`}
         </p>
       </Sheet>
 

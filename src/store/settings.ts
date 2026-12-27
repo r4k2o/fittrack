@@ -1,5 +1,6 @@
 import { db } from '../db'
 import type { WeekChange } from '../lib/shortweek'
+import type { SetSetup } from '../lib/warmup'
 import type { WeekSlot } from '../lib/weekplan'
 
 /** What the user entered in a weekly review, filed under the Monday of the week reviewed. */
@@ -71,6 +72,8 @@ export interface SettingsMap {
   planDraft: string | null
   /** Weekly reviews the user filled in, by the Monday of the week reviewed. */
   weekCheckins: Record<string, WeekCheckin>
+  /** Warm-up and hard sets as the user set them up, by exercise. Without an entry the app suggests. */
+  setSetups: Record<string, SetSetup>
 }
 
 export const SETTING_DEFAULTS: SettingsMap = {
@@ -98,6 +101,7 @@ export const SETTING_DEFAULTS: SettingsMap = {
   weekTexts: {},
   planDraft: null,
   weekCheckins: {},
+  setSetups: {},
 }
 
 /** Keys that never go into a backup file (secrets and per-device state). */

@@ -5,9 +5,11 @@ import { db, type DiaryEntry, type Food, type Meal } from '../../db'
 import { useToday } from '../../hooks'
 import { addDays, formatDayLong, relativeDay, weekStart } from '../../lib/dates'
 import { fmt1, fmtInt } from '../../lib/format'
-import { copyEntries, daysWithEntries, deleteEntries, foodFromEntry, MEAL_LABEL, MEALS, restoreEntries } from '../../store/diary'
+import { WEEKDAY_LONG } from '../../lib/volume'
+import { weekdayOf } from '../../lib/weekplan'
+import { copyEntries, daysWithEntries, deleteEntries, foodFromEntry, MEAL_LABEL, MEALS, mealsBefore, restoreEntries } from '../../store/diary'
 import { deleteMealTemplate, recipeFood, saveMealTemplate } from '../../store/recipes'
-import { IconCalendar, IconCopy, IconDots, IconPlus, IconStar, IconTrash } from '../../ui/icons'
+import { IconCalendar, IconCopy, IconDots, IconPlus, IconRepeat, IconStar, IconTrash } from '../../ui/icons'
 import { CalendarDialog } from '../../ui/Calendar'
 import { Button, Group, IconButton, ListRow, Screen, Sheet, SwipeRow, TextInput, TodayButton } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
@@ -25,6 +27,11 @@ function dayInSentence(day: string, today: string): string {
   return ['Heute', 'Gestern', 'Morgen'].includes(r) ? r.toLowerCase() : r
 }
 
+/** "wie gestern", or the weekday for a meal from earlier in the week. */
+function likeDay(day: string, today: string): string {
+  return day === today ? 'wie heute' : day === addDays(today, -1) ? 'wie gestern' : `wie am ${WEEKDAY_LONG[weekdayOf(day)]}`
+}
+
 function entryAmount(e: DiaryEntry): string {
   const amount = e.servingName && e.servingCount ? `${fmt1(e.servingCount)} × ${e.servingName}` : e.grams ? `${fmt1(e.grams)} g` : e.source === 'quick' ? 'Quick-Add' : ''
   // Entries from a meal photo stay marked, since their grams started as a model's guess.
@@ -39,6 +46,7 @@ export default function Diary() {
   const date = params.get('d') ?? today
   const setDate = (d: string) => setParams(d === today ? {} : { d }, { replace: true })
   const entries = useLiveQuery(() => db.diaryEntries.where('date').equals(date).toArray(), [date])
+  const before = useLiveQuery(async () => ({ date, meals: await mealsBefore(date) }), [date])
   const week = weekStart(date)
   const logged = useLiveQuery(async () => new Map<string, DayMark>([...(await daysWithEntries(addDays(week, -7), addDays(week, 14)))].map((d) => [d, 'logged'])), [week])
   const [editing, setEditing] = useState<{ entry: DiaryEntry; food: Food } | null>(null)
@@ -77,6 +85,12 @@ export default function Diary() {
     toast({ message: `${label} auf ${dayInSentence(to, today)} kopiert`, action: { label: 'Rückgängig', onClick: () => void deleteEntries(copies.map((c) => c.id)) } })
   }
 
+  const repeat = async (meal: Meal, rows: DiaryEntry[], like: string) => {
+    const copies = await copyEntries(rows, date)
+    haptic('success')
+    toast({ message: `${MEAL_LABEL[meal]} ${like} eingetragen`, action: { label: 'Rückgängig', onClick: () => void deleteEntries(copies.map((c) => c.id)) } })
+  }
+
   const saveMeal = async () => {
     if (!saving?.name.trim()) return
     const rows = byMeal(saving.meal)
@@ -112,6 +126,7 @@ export default function Diary() {
       {MEALS.map((meal, i) => {
         const rows = byMeal(meal)
         const kcal = rows.reduce((n, e) => n + e.macros.kcal, 0)
+        const last = entries && !rows.length && before?.date === date ? before.meals.get(meal) : undefined
         return (
           <section key={meal} className="animate-rise mt-6" style={{ '--i': i } as CSSProperties}>
             <div className="flex min-h-11 items-center gap-1 pl-1">
@@ -149,6 +164,20 @@ export default function Diary() {
                   </SwipeRow>
                 ))}
               </div>
+            )}
+            {last && (
+              <button
+                type="button"
+                onClick={() => void repeat(meal, last.entries, likeDay(last.date, today))}
+                className="press mt-1.5 flex min-h-[60px] w-full items-center gap-3 rounded-card bg-fill px-4 py-2.5 text-left"
+              >
+                <IconRepeat size={20} className="shrink-0 text-ink-2" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base first-letter:uppercase">{likeDay(last.date, today)}</span>
+                  <span className="block truncate text-subhead text-ink-2">{last.entries.map((e) => e.name).join(', ')}</span>
+                </span>
+                <span className="shrink-0 text-base tabular-nums text-ink-2">{fmtInt(last.entries.reduce((n, e) => n + e.macros.kcal, 0))} kcal</span>
+              </button>
             )}
           </section>
         )
