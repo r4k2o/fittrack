@@ -1,6 +1,6 @@
-// The exercise in motion: the 3D figure of its picture going through one clean repetition
-// after the other, with three hints below. A finger turns the figure, a tap holds it.
-// Drawing code and poses load when the first one opens.
+// The exercise in motion: an athlete in a gym going through one clean repetition after the
+// other, with three hints below. A finger turns him, a tap holds him.
+// Drawing code, poses and the athlete load when the first one opens.
 
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -14,10 +14,11 @@ import { haptic, prefersReducedMotion } from '../../ui/motion'
 import { ExerciseIcon, exerciseIconName } from './ExerciseIcon'
 
 /**
- * The moving figure on a violet surface. Turned with a finger and held with a tap, or with
- * `decorative` only to look at. It rests while it is out of sight or `paused`.
+ * The moving athlete: with `room` in the gym, without it on the violet surface behind him.
+ * Turned with a finger and held with a tap, or with `decorative` only to look at. He rests
+ * while he is out of sight or `paused`.
  */
-export function Figure({ ex, className = 'h-72', decorative, paused }: { ex: Exercise; className?: string; decorative?: boolean; paused?: boolean }) {
+export function Figure({ ex, className, room = false, decorative, paused }: { ex: Exercise; className: string; room?: boolean; decorative?: boolean; paused?: boolean }) {
   const box = useRef<HTMLDivElement>(null)
   const [state, setState] = useState<'loading' | 'live' | 'still'>('loading')
   const [playing, setPlaying] = useState(() => !prefersReducedMotion())
@@ -25,7 +26,7 @@ export function Figure({ ex, className = 'h-72', decorative, paused }: { ex: Exe
   const turned = useRef(0)
   const drag = useRef<{ x: number; from: number; moved: boolean } | null>(null)
   const id = exerciseIconName(ex)
-  const muscles = ex.primary
+  const { primary, secondary } = ex
 
   useEffect(() => {
     run.current = playing && !paused
@@ -41,11 +42,13 @@ export function Figure({ ex, className = 'h-72', decorative, paused }: { ex: Exe
     void (async () => {
       try {
         const [{ FigureView }, { pose }] = await Promise.all([import('../../figure/view'), import('../../figure/poses.js')])
-        const picture = pose(id, muscles)
-        if (over || !box.current || !picture) return
+        const picture = pose(id)
+        if (over || !picture) return
         const canvas = document.createElement('canvas')
         canvas.className = 'absolute inset-0 size-full'
-        const view = new FigureView(canvas, (k) => pose(id, muscles, k)!)
+        const view = await FigureView.open(canvas, { room })
+        if (over || !box.current) return view.release()
+        view.show((k) => pose(id, k)!, { main: primary, helping: secondary })
         box.current.append(canvas)
         stop = () => {
           view.release()
@@ -83,10 +86,10 @@ export function Figure({ ex, className = 'h-72', decorative, paused }: { ex: Exe
       cancelAnimationFrame(frame)
       stop()
     }
-  }, [id, muscles])
+  }, [id, primary, secondary, room])
 
   const live = state === 'live'
-  const picture = !live && <img src={`${import.meta.env.BASE_URL}exercises/${id}.webp`} alt="" draggable={false} className={cx('mx-auto h-full transition-opacity', state === 'loading' && 'opacity-60')} />
+  const picture = !live && <img src={`${import.meta.env.BASE_URL}exercises/${id}.webp`} alt="" draggable={false} className={cx('mx-auto h-full object-contain transition-opacity', state === 'loading' && 'opacity-60')} />
   if (decorative)
     return (
       <div ref={box} aria-hidden className={cx('pointer-events-none relative overflow-hidden', className)}>
@@ -99,7 +102,7 @@ export function Figure({ ex, className = 'h-72', decorative, paused }: { ex: Exe
       role="button"
       tabIndex={0}
       aria-label={playing ? `${ex.name}: Bewegung anhalten` : `${ex.name}: Bewegung abspielen`}
-      className={cx('relative cursor-grab touch-pan-y select-none overflow-hidden rounded-2xl outline-offset-2 active:cursor-grabbing', className)}
+      className={cx('relative cursor-grab touch-pan-y select-none overflow-hidden rounded-2xl outline-offset-2 active:cursor-grabbing', room && 'bg-[#1b1c1f]', className)}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()
@@ -138,12 +141,12 @@ export function Figure({ ex, className = 'h-72', decorative, paused }: { ex: Exe
   )
 }
 
-/** On violet: the movement, the trained muscles and three hints. Own exercises have no figure of their own. */
+/** On violet: the movement in the gym, the trained muscles and three hints. Own exercises have no figure of their own. */
 export function ExerciseMotion({ ex }: { ex: Exercise }) {
   const names = (m: Exercise['primary']) => m.map((x) => MUSCLE_LABEL[x]).join(', ')
   return (
     <>
-      <Figure ex={ex} />
+      <Figure ex={ex} room className="h-[min(25rem,50dvh)]" />
       <p className="mt-3 text-subhead text-white/85">
         <span className="font-semibold text-white">{names(ex.primary)}</span>
         {ex.secondary.length > 0 && `, dazu ${names(ex.secondary)}`}

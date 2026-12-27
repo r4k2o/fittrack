@@ -385,7 +385,7 @@ export default function Onboarding() {
                 </p>
                 {moving && (
                   <>
-                    <Figure ex={moving} className="mt-3 h-52" />
+                    <Figure ex={moving} room className="mt-3 h-60" />
                     {/* room for two lines, so the pictures below stay where they are */}
                     <p className="mt-1 flex min-h-12 items-center justify-center text-balance text-center text-headline">{moving.name}</p>
                   </>
