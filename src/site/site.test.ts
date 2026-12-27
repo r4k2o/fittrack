@@ -40,7 +40,10 @@ describe('website', () => {
   it('moves exercises of the library, with the same muscles in red', () => {
     const html = file('start/index.html')
     expect([...html.matchAll(/data-move="([^"]+)"/g)].map((m) => m[1])).toEqual(Object.keys(MOVES))
-    for (const [id, muscles] of Object.entries(MOVES)) expect(exercises.find((e) => e.id.replace(/^\w+:/, '') === id)?.primary, id).toEqual(muscles)
+    for (const [id, { main, helping }] of Object.entries(MOVES)) {
+      const e = exercises.find((x) => x.id.replace(/^\w+:/, '') === id)
+      expect([e?.primary, e?.secondary], id).toEqual([main, helping])
+    }
   })
 
   it('lets the app reach every server it needs through the security policy', () => {

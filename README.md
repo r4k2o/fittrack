@@ -4,7 +4,7 @@ A private, local-first fitness app for the iPhone: food, training, body weight a
 
 **Live at <https://r4k2o.github.io/fittrack/>.** New visitors see the [website](#website) with the steps for their device; on the iPhone that is Safari, **Share → Add to Home Screen**, and starting the app from its icon.
 
-**Status: version 2.4.** The app is called Balance; the repository and its address keep the name `fittrack`, because the data on the phone belongs to the address. Version 2.0 cut the app down to its essentials: each tab does one job with as few taps as possible, and the app decides weight and reps for the next workout by itself. Version 2.1 builds plans around two hard sets per exercise with long rests (see [Training model](#training-model)), lets you put a plan together yourself, gives every exercise a 3D picture, and adds dark mode, an icon-only tab bar and macros you can set one by one. Version 2.3 shows every exercise in motion, puts the assistant one tap away on top of any page, starts with a new onboarding, and turns the Weekly Summary into a look back that simply carries the plan on. Version 2.4 comes with a website that presents the app and helps to install it, and sets page titles in Outfit. The Apple Health import and the calendar sync are gone, and so are pantry, receipts, shopping list, households and cooking; the last version with those is commit `3c9cc7e`.
+**Status: version 2.5.** The app is called Balance; the repository and its address keep the name `fittrack`, because the data on the phone belongs to the address. Version 2.0 cut the app down to its essentials: each tab does one job with as few taps as possible, and the app decides weight and reps for the next workout by itself. Version 2.1 builds plans around two hard sets per exercise with long rests (see [Training model](#training-model)), lets you put a plan together yourself, gives every exercise a 3D picture, and adds dark mode, an icon-only tab bar and macros you can set one by one. Version 2.3 shows every exercise in motion, puts the assistant one tap away on top of any page, starts with a new onboarding, and turns the Weekly Summary into a look back that simply carries the plan on. Version 2.4 comes with a website that presents the app and helps to install it, and sets page titles in Outfit. Version 2.5 shows the exercises with a lifelike athlete on detailed machines in a gym. The Apple Health import and the calendar sync are gone, and so are pantry, receipts, shopping list, households and cooking; the last version with those is commit `3c9cc7e`.
 
 ## What it does
 
@@ -26,7 +26,7 @@ A private, local-first fitness app for the iPhone: food, training, body weight a
 | Photo logging | Tapping Foto opens the iPhone's own choice of camera or library; the meal is chosen after the analysis. Needs your own key for Gemini, OpenRouter or Mistral, stored only on the phone. The photo is downscaled to about 1,024 px; the model lists foods with grams and a confidence; each is matched to your food list, which supplies the calories. A confirmation screen with gram steppers marks low-confidence items "prüfen"; nothing is logged until you confirm. Connection test and daily limit |
 | Training plan | A few questions (days, minutes, experience, equipment, body regions to leave out, injuries, goal, up to two priority muscles) give a split, weekdays 48 hours apart and a prescription per exercise: two sets each, one exercise per session with three at most, 3 minutes of rest on compounds and 2 on isolation, no more than seven exercises. Exercises go to the muscle that gains most per minute, aiming at 8, 10 or 12 sets per muscle and week by experience, assisting muscles counted half. The model and its sources: [Training model](#training-model) |
 | Your own plan | "Selbst zusammenstellen" on the page for a new plan: tap the training days, tap the exercises for each, take it over. Days are named after what is in them (Push, Beine, Ganzkörper B) unless you name them; the draft is kept if you leave, and the plan in use stays until then. The Weekly Summary and the assistant never rebuild such a plan by themselves |
-| Exercise pictures | Every one of the 181 exercises has a small 3D picture with the working muscles in red, in the library, the plans, the training card and the workout. In the workout, on the training card and in the library a tap sets it in motion: one clean repetition after the other, drawn live on the phone, turned with a finger and held with a tap, with three short hints on how to do it. A card on top of Übungen and the last page of the onboarding say so by showing it |
+| Exercise pictures | Every one of the 181 exercises has a small 3D picture with the working muscles in red, in the library, the plans, the training card and the workout. In the workout, on the training card and in the library a tap sets it in motion: an athlete in a gym does one clean repetition after the other, the main muscles glowing strongly and the helping ones a little, drawn live on the phone, turned with a finger and held with a tap, with three short hints on how to do it. A card on top of Übungen and the last page of the onboarding say so by showing it |
 | Plan editor | One "Trainingsplan" button on the Training tab opens the current plan, its editor, a new plan and the exercise library. Rename, reorder and schedule days; swap an exercise (same movement first); change sets, reps, reserve and rest; pair supersets; undo. Optional "Ask AI": the plan explained, or a request ("a week in a hotel") turned into new answers that the rule engine builds and checks |
 | Home workouts | One tap turns a session into its home version: each exercise becomes the best bodyweight or band exercise of the same movement for the same muscle (ranked like the plan generator, flagged joints avoided, no duplicates), sets and rest stay, the rep range rises (compounds 8–15, isolation 12–20). Switched per day on the training card. The workout keeps the plan's prescription for each swapped exercise |
 | Workouts | Start the plan's day, a routine or an empty workout. Weight and reps are already filled in, worked out from the workouts before; tick to log. The rest timer starts on the tick; the screen stays awake; "+" adds a set and the bin removes one. Any exercise can be swapped, the first one and one with ticked sets included; undo brings them back |
@@ -47,7 +47,7 @@ Node 22 LTS (Vite 8 needs 20.19+ or 22.12+).
 ```bash
 npm install
 npm run dev        # http://localhost:5173/fittrack/
-npm test           # 260 tests: schema, maths, plan generator, own plans, progression, strength index, weekly planning, exercise movements, speech, imports, backup, AI parsing, website
+npm test           # 261 tests: schema, maths, plan generator, own plans, progression, strength index, weekly planning, exercise movements, the athlete's grip and stance, speech, imports, backup, AI parsing, website
 npm run build      # type-check, then dist/ with sw.js
 npm run preview    # serve dist/ at http://localhost:4173/fittrack/
 ```
@@ -71,7 +71,7 @@ Deployment is automatic. Every push to `main` runs [`.github/workflows/deploy.ym
 `start/index.html` presents the app and helps to install it; `start/impressum/` and `start/datenschutz/` are its legal pages. It is built and deployed together with the app.
 
 - **Who sees it:** someone who opens the address in a browser and has not set the app up (`src/main.tsx`). The installed app, and everyone already set up, go straight in. `?app` skips the website.
-- **What it shares with the app:** the colours and the title font (`src/tokens.css`), the progression rules behind the bench press example, and the moving 3D figure. Its screenshots come from the preview build; after a change to the app's look, run `node scripts/build-site-images.mjs` (needs Playwright with Chromium).
+- **What it shares with the app:** the colours and the title font (`src/tokens.css`), the progression rules behind the bench press example, and the athlete who shows the exercises. Its screenshots come from the preview build; after a change to the app's look, run `node scripts/build-site-images.mjs` (needs Playwright with Chromium).
 - **Before publishing:** name, place and e-mail for the legal pages go into `src/site/operator.json`. While they are missing, the pages show a gap in square brackets. When the app starts sending data anywhere new, update `start/datenschutz/index.html`.
 - **Offline:** the service worker leaves the website out and keeps only the legal pages, which the app links under **Account → Info**.
 
@@ -119,10 +119,17 @@ curl -L -o /tmp/exercises.json https://raw.githubusercontent.com/yuhonas/free-ex
 npm run exercises -- /tmp/exercises.json
 ```
 
-The pictures are drawn by a small renderer of its own, from one pose per exercise in `src/figure/poses.js` (needs Playwright with Chromium). The same file holds the other end of each movement; the app draws it in real time with WebGL (`src/figure/view.ts`), and the hints next to it are in `src/lib/cues.ts`:
+How each exercise is done stands in `src/figure/poses.js`: where hips, hands and feet are at both ends of the movement, and what stands around them. The app draws that in real time with WebGL2 (`src/figure/view.ts`), and the hints next to it are in `src/lib/cues.ts`. The small pictures come from the same renderer (needs Playwright with Chromium):
 
 ```bash
 node scripts/build-exercise-icons.mjs
+```
+
+The athlete is made from the base mesh of [MakeHuman](https://github.com/makehumancommunity/makehuman), which is CC0: the script shapes him, dresses him, paints skin, relief and muscles, and writes `src/figure/assets/` (about 510 kB). It only has to run again when he is to look different:
+
+```bash
+git clone --depth 1 https://github.com/makehumancommunity/makehuman /tmp/makehuman
+node scripts/build-body.mjs /tmp/makehuman/makehuman/data
 ```
 
 Bump `LIBRARY_VERSION` in `scripts/build-exercises.mjs` when the output changes; installed apps re-seed on their next launch and keep any load step you changed.
@@ -149,7 +156,7 @@ Charts follow one set of rules: a legend for two or more series, hairline grids,
 | `src/store/` | Database operations: diary, foods, recipes and saved meals, metrics, profile and targets, plans, plans by hand (`ownplan.ts`), training, cardio, progress queries, photos, backup, settings, library seeding |
 | `src/adapters/` | The outside world: Open Food Facts, the barcode decoder, the camera, the vision provider, the share sheet |
 | `src/screens/` | The interface, one folder per tab; `train/plan/` holds the questionnaire, preview and editor; `progress/` one card per statistic, the weekly summary and photos; `shared/` pieces several tabs use |
-| `src/figure/` | The 3D figure: body and equipment (`figure.js`), one movement per exercise (`poses.js`) and the WebGL drawing (`view.ts`), shared by the app and the picture script |
+| `src/figure/` | The 3D figure, shared by the app, the website and the picture script: one movement per exercise (`poses.js`), how the body follows it (`figure.js`, `skeleton.ts`), machines and weights (`gear.js`), the gym around them (`gym.ts`), and the WebGL drawing (`view.ts`, `shaders.ts`) with the athlete's files (`assets/`) |
 | `src/ui/` | Building blocks (`kit.tsx`), icons, light and dark (`theme.ts`), motion helpers and the Undo toast |
 
 Data rules: ids are UUIDs (library exercises and imported foods use stable ids so references survive a restore); every row carries `createdAt` and `updatedAt`; days are local `YYYY-MM-DD` strings and timestamps UTC; a diary entry stores its own macro snapshot; targets are never overwritten but superseded by a row with a new `effectiveFrom`; `metrics` is unique on type, date and source.
@@ -169,7 +176,7 @@ The plan's stop-or-go checks. The code side is in place and tested; what remains
 
 ## Credits
 
-Product data from [Open Food Facts](https://world.openfoodfacts.org), available under the Open Database License. Exercise library seeded from free-exercise-db (Unlicense). Barcode decoding with ZXing compiled to WebAssembly. MET values from the Compendium of Physical Activities.
+Product data from [Open Food Facts](https://world.openfoodfacts.org), available under the Open Database License. Exercise library seeded from free-exercise-db (Unlicense). The athlete is based on the MakeHuman base mesh (CC0). Barcode decoding with ZXing compiled to WebAssembly. MET values from the Compendium of Physical Activities.
 
 ## Disclaimer
 

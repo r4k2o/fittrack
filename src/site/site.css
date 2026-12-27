@@ -366,8 +366,10 @@ img {
 }
 .figure {
   position: relative;
-  height: 19rem;
+  height: 22rem;
   border-radius: 1.25rem;
+  overflow: hidden;
+  background: #1b1c1f;
   cursor: grab;
   touch-action: pan-y;
   user-select: none;
@@ -387,7 +389,9 @@ img {
 .figure.live img {
   visibility: hidden;
 }
+/* room for the ring around the chosen one */
 .moves {
+  margin-top: 0.75rem;
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   gap: 0.5rem;
@@ -712,7 +716,7 @@ img {
     grid-area: 1 / 2 / 3 / 3;
   }
   .figure {
-    height: 25rem;
+    height: 29rem;
   }
   .privacy,
   .install-grid,

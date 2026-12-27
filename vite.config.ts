@@ -87,8 +87,8 @@ export default defineConfig({
         screenshots: ['heute', 'essen', 'fortschritt'].map((n) => ({ src: `site/${n}-light.webp`, sizes: '786x1600', type: 'image/webp', form_factor: 'narrow' as const })),
       },
       workbox: {
-        // also cache the exercise pictures (.webp), the barcode decoder (.wasm) and the food list (.json)
-        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,wasm,json}'],
+        // also cache the exercise pictures (.webp), the athlete (.bin), the barcode decoder (.wasm) and the food list (.json)
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,bin,woff2,wasm,json}'],
         // the website itself is for visitors; only its legal pages belong to the installed app
         globIgnores: ['start/index.html', 'site/**'],
         navigateFallbackDenylist: [/\/start(\/|$)/],

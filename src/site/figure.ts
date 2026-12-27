@@ -1,16 +1,17 @@
-// The moving exercise in the training section: the app's own 3D figure. Its code loads when
-// the section comes near, and it only draws while it is on screen.
+// The moving exercise in the training section: the app's own athlete in his gym. His code
+// loads when the section comes near, and he only moves while he is on screen.
 
+import type { FigureView } from '../figure/view'
 import { phase } from '../figure/tempo'
 
-/** The exercises to choose from, by picture name, with the muscles shown in red (as in exercises.json). */
-export const MOVES: Record<string, string[]> = {
-  'Barbell_Bench_Press_-_Medium_Grip': ['chest'],
-  Barbell_Squat: ['quads'],
-  Barbell_Deadlift: ['lowerBack'],
-  'Chin-Up': ['lats'],
-  Dumbbell_Shoulder_Press: ['shoulders'],
-  Hammer_Curls: ['biceps'],
+/** The exercises to choose from, by picture name, with the muscles that glow (as in exercises.json). */
+export const MOVES: Record<string, { main: string[]; helping: string[] }> = {
+  'Barbell_Bench_Press_-_Medium_Grip': { main: ['chest'], helping: ['shoulders', 'triceps'] },
+  Barbell_Squat: { main: ['quads'], helping: ['calves', 'glutes', 'hamstrings', 'lowerBack'] },
+  Barbell_Deadlift: { main: ['lowerBack'], helping: ['calves', 'forearms', 'glutes', 'hamstrings', 'lats', 'midBack', 'quads', 'traps'] },
+  'Chin-Up': { main: ['lats'], helping: ['biceps', 'forearms', 'midBack'] },
+  Dumbbell_Shoulder_Press: { main: ['shoulders'], helping: ['triceps'] },
+  Hammer_Curls: { main: ['biceps'], helping: [] },
 }
 
 export function setUpFigure(box: HTMLElement, buttons: readonly HTMLButtonElement[]) {
@@ -24,7 +25,7 @@ export function setUpFigure(box: HTMLElement, buttons: readonly HTMLButtonElemen
   let last = 0
   let frame = 0
   let draw: (() => void) | null = null
-  let release = () => undefined as void
+  let gym: Promise<FigureView> | null = null
 
   const tick = (now: number) => {
     if (playing && last) time += Math.min(0.1, (now - last) / 1000)
@@ -38,41 +39,39 @@ export function setUpFigure(box: HTMLElement, buttons: readonly HTMLButtonElemen
     if (visible && draw) frame = requestAnimationFrame(tick)
   }
 
+  /** Builds the gym once; every exercise is then shown in it. */
+  const open = async () => {
+    const { FigureView } = await import('../figure/view')
+    const canvas = document.createElement('canvas')
+    const view = await FigureView.open(canvas, { room: true })
+    box.append(canvas)
+    // iOS may take the graphics away from a page in the background: that brings the picture
+    // back, and then the figure once it is in view.
+    canvas.addEventListener('webglcontextlost', () => {
+      draw = null
+      gym = null
+      canvas.remove()
+      box.classList.remove('live')
+      if (visible && !document.hidden) void load()
+    })
+    return view
+  }
+
   const load = async () => {
     const wanted = id
     try {
-      const [{ FigureView }, { pose }] = await Promise.all([import('../figure/view'), import('../figure/poses.js')])
-      const first = pose(wanted, MOVES[wanted])
+      const [view, { pose }] = await Promise.all([(gym ??= open()), import('../figure/poses.js')])
+      const first = pose(wanted)
       if (wanted !== id || !first) return
-      const canvas = document.createElement('canvas')
-      const view = new FigureView(canvas, (k) => pose(wanted, MOVES[wanted], k) as typeof first)
-      release()
-      box.append(canvas)
-      let gone = false
-      release = () => {
-        gone = true
-        view.release()
-        canvas.remove()
-      }
+      view.show((k) => pose(wanted, k) as typeof first, MOVES[wanted])
       time = 0
       draw = () => view.draw(phase(time), (first.az ?? -50) + turned, first.el ?? 14)
-      // Giving the memory back ends in this event too, a moment later, when the next figure is
-      // already there. Only a loss we did not cause, as when iOS takes the graphics away from a
-      // page in the background, brings the picture back, and then the figure once it is in view.
-      canvas.addEventListener('webglcontextlost', () => {
-        if (gone) return
-        draw = null
-        release()
-        box.classList.remove('live')
-        if (visible && !document.hidden) void load()
-      })
       draw()
       box.classList.add('live')
       run()
     } catch {
       // no WebGL2: the picture stays
       draw = null
-      release()
       box.classList.remove('live')
     }
   }
