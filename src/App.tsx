@@ -25,6 +25,7 @@ import { TabAccount, TabFood, TabHome, TabProgress, TabTrain } from './ui/icons'
 import { cx, Spinner } from './ui/kit'
 import { haptic } from './ui/motion'
 import { ToastProvider } from './ui/toast'
+import { UpdateNotice } from './ui/UpdateNotice'
 
 // Heavier screens load on first use: the barcode decoder, charts and zip handling.
 const Scanner = lazy(() => import('./screens/food/Scanner'))
@@ -219,6 +220,7 @@ const router = createHashRouter([
 export default function App() {
   return (
     <ToastProvider>
+      <UpdateNotice />
       <RouterProvider router={router} />
     </ToastProvider>
   )

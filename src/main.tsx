@@ -4,6 +4,7 @@ import { registerSW } from 'virtual:pwa-register'
 import App from './App'
 import { isStandalone } from './hooks'
 import { getSetting } from './store/settings'
+import { watchUpdates } from './store/update'
 import '@fontsource/outfit/latin-700.css'
 import './index.css'
 
@@ -22,7 +23,7 @@ const render = () =>
 const isVisitor = async () => navigator.onLine && !isStandalone() && !new URLSearchParams(location.search).has('app') && !(await getSetting('onboardingDone'))
 
 function start() {
-  registerSW({ immediate: true })
+  registerSW({ immediate: true, onRegisteredSW: (_, registration) => registration && watchUpdates(registration) })
   // Storage marked persistent is exempt from eviction when the disk runs short.
   // WebKit grants it by heuristics, one of which is being opened from the Home Screen.
   void navigator.storage?.persist?.()
