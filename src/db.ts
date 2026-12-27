@@ -79,6 +79,8 @@ export interface Goal extends Row {
   startWeightKg: number
   /** Planned weekly change, % of body weight (midpoint of the goal's band). */
   ratePctPerWeek: number
+  /** Where a cut or bulk is meant to end; optional. */
+  targetWeightKg?: number | null
   active: Flag
 }
 

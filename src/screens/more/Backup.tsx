@@ -5,15 +5,14 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState } from 'react'
 import { shareFiles } from '../../adapters/share'
 import { db } from '../../db'
-import { useSetting, useToday } from '../../hooks'
 import type { BackupContent, RestoreMode, StorePlan } from '../../lib/backup'
 import { BACKUP_ADVICE } from '../../lib/copy'
-import { daysBetween, localDay } from '../../lib/dates'
 import { fmtInt } from '../../lib/format'
-import { applyRestore, exportBackup, exportCsv, markBackedUp, previewRestore, readBackup } from '../../store/backup'
+import { applyRestore, exportBackup, exportCsv, previewRestore, readBackup } from '../../store/backup'
 import { IconShare, IconUpload } from '../../ui/icons'
 import { Button, Card, Group, Notice, Screen, SectionTitle, Segmented, Sheet, Spinner, Toggle } from '../../ui/kit'
 import { useToast } from '../../ui/toast'
+import { backupAgeText, useBackupAge, useShareBackup } from '../shared/useShareBackup'
 
 const STORE_LABEL: Record<string, string> = {
   profile: 'Profil',
@@ -38,8 +37,8 @@ const STORE_LABEL: Record<string, string> = {
 
 export default function Backup() {
   const toast = useToast()
-  const today = useToday()
-  const lastBackupAt = useSetting('lastBackupAt')
+  const age = useBackupAge()
+  const share = useShareBackup()
   const photoCount = useLiveQuery(() => db.photos.count())
   const [includePhotos, setIncludePhotos] = useState(false)
   const [busy, setBusy] = useState<'export' | 'csv' | 'read' | 'restore' | null>(null)
@@ -49,17 +48,10 @@ export default function Backup() {
   const [errors, setErrors] = useState<string[] | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
-  const age = lastBackupAt ? daysBetween(localDay(new Date(lastBackupAt)), today) : null
-
   const doExport = async () => {
     setBusy('export')
     try {
-      const file = await exportBackup(includePhotos)
-      const outcome = await shareFiles([file], file.name)
-      if (outcome !== 'cancelled') {
-        await markBackedUp()
-        toast({ message: outcome === 'shared' ? 'Backup an das Teilen-Menü übergeben' : `${file.name} heruntergeladen` })
-      }
+      await share(await exportBackup(includePhotos))
     } finally {
       setBusy(null)
     }
@@ -119,7 +111,7 @@ export default function Backup() {
     <Screen back title="Backup">
       <Card>
         <p className="text-subhead text-ink-2">Letztes Backup</p>
-        <p className="text-title3">{age == null ? 'Noch nie' : age === 0 ? 'Heute' : `Vor ${age} ${age === 1 ? 'Tag' : 'Tagen'}`}</p>
+        <p className="text-title3">{backupAgeText(age)}</p>
         <p className="mt-2 text-subhead text-ink-2">Alles, was du einträgst, liegt nur auf diesem Gerät. Sichere jede Woche ein Backup, zum Beispiel in iCloud Drive oder Google Drive; nach 7 Tagen erinnert dich die App.</p>
       </Card>
 

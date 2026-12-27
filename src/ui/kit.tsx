@@ -595,22 +595,31 @@ export function useVisibleArea(active: boolean): { top: number; height: number }
   return area
 }
 
+/** Open sheets, the top one last: Escape closes only that one, and the page scrolls again after the last. */
+const openSheets: object[] = []
+
 /** A panel from the bottom, closed by the backdrop, the button, Escape or a drag down. `tone` gives it the gradient of the card it belongs to. */
 export function Sheet({ open, onClose, title, children, footer, tone }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; footer?: ReactNode; tone?: 'grad-violet' }) {
   const [drag, setDrag] = useState(0)
   const start = useRef<{ y: number; t: number } | null>(null)
+  const close = useRef(onClose)
+  useEffect(() => {
+    close.current = onClose
+  }, [onClose])
   useEffect(() => {
     if (!open) return
     setDrag(0)
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const me = {}
+    openSheets.push(me)
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && openSheets.at(-1) === me && close.current()
     window.addEventListener('keydown', onKey)
-    const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
       window.removeEventListener('keydown', onKey)
-      document.body.style.overflow = prev
+      openSheets.splice(openSheets.indexOf(me), 1)
+      if (!openSheets.length) document.body.style.overflow = ''
     }
-  }, [open, onClose])
+  }, [open])
   const area = useVisibleArea(open)
   if (!open) return null
   const down = (e: ReactPointerEvent) => {

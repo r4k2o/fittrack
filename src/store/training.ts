@@ -4,19 +4,21 @@ import { localDay } from '../lib/dates'
 import { homeReps } from '../lib/home'
 import { nextTarget, type NextTarget, type PastWorkout } from '../lib/progression'
 import { ASSISTED, bestE1rm, defaultRepRange, defaultRestSec, loadStep } from '../lib/training'
+import { workSets, type SetSetup } from '../lib/warmup'
+import { getSetting, setSetting } from './settings'
 
 /** Enough workouts to see a stall and the last lighter restart. */
 const HISTORY_WORKOUTS = 12
 
 /** The latest workouts with an exercise, oldest first, work sets in order. */
-export async function exerciseHistory(exerciseId: string, excludeSessionId?: string): Promise<(PastWorkout & { sessionId: string })[]> {
+export async function exerciseHistory(exerciseId: string, excludeSessionId?: string, limit = HISTORY_WORKOUTS): Promise<(PastWorkout & { sessionId: string })[]> {
   const bySession = new Map<string, SetLog[]>()
   await db.setLogs
     .where('[exerciseId+date]')
     .between([exerciseId, Dexie.minKey], [exerciseId, Dexie.maxKey])
     .reverse()
     .filter((s) => s.kind === 'work' && s.reps > 0 && s.sessionId !== excludeSessionId)
-    .until((s) => bySession.size >= HISTORY_WORKOUTS && !bySession.has(s.sessionId))
+    .until((s) => bySession.size >= limit && !bySession.has(s.sessionId))
     .each((s) => {
       bySession.set(s.sessionId, [...(bySession.get(s.sessionId) ?? []), s])
     })
@@ -37,7 +39,7 @@ export async function nextTargetFor(ex: Exercise, prescription: Prescribed | und
   return nextTarget(await exerciseHistory(ex.id, opts.excludeSessionId), {
     range: prescription ? [prescription.repMin, prescription.repMax] : defaultRepRange(ex),
     step: loadStep(ex),
-    sets: prescription?.sets,
+    sets: workSets(await getSetup(ex.id), prescription?.sets),
     unit: ex.unit,
     today: opts.today ?? localDay(),
     bodyweight: ex.equipment === 'bodyweight' || ex.equipment === 'band',
@@ -176,6 +178,85 @@ export async function updateSet(set: SetLog, input: SetInput): Promise<void> {
 
 export async function deleteSet(id: string): Promise<void> {
   await db.setLogs.delete(id)
+}
+
+// Sets are numbered per kind: warm-up sets 0, 1, … and hard sets 0, 1, … of an exercise.
+// Warm-up sets always come first, so adding one never renumbers a hard set.
+
+/** How the user set up an exercise's warm-up and hard sets; null while the app suggests. */
+export async function getSetup(exerciseId: string): Promise<SetSetup | null> {
+  return (await getSetting('setSetups'))[exerciseId] ?? null
+}
+
+/** Keeps the setup for every later workout with the exercise; null goes back to suggestions. */
+export async function saveSetup(exerciseId: string, setup: SetSetup | null): Promise<void> {
+  await db.transaction('rw', db.settings, async () => {
+    const { [exerciseId]: _, ...others } = await getSetting('setSetups')
+    await setSetting('setSetups', setup ? { ...others, [exerciseId]: setup } : others)
+  })
+}
+
+const exerciseSets = (sessionId: string, exerciseId: string) => db.setLogs.where('sessionId').equals(sessionId).filter((s) => s.exerciseId === exerciseId).toArray()
+
+/** Renumbers logged sets; `place` returns the new kind and number, or null to leave a set alone. */
+async function renumber(sessionId: string, exerciseId: string, place: (s: SetLog) => Partial<Pick<SetLog, 'kind' | 'setIndex'>> | null): Promise<void> {
+  await db.transaction('rw', db.setLogs, async () => {
+    const updatedAt = new Date().toISOString()
+    const changed = (await exerciseSets(sessionId, exerciseId)).flatMap((s) => {
+      const to = place(s)
+      return to ? [{ ...s, ...to, updatedAt }] : []
+    })
+    await db.setLogs.bulkPut(changed)
+  })
+}
+
+/**
+ * A set becomes the other kind: a hard set the last of the `warmups` warm-up sets, a warm-up
+ * set the first hard one. The logged sets around it move along, ticked or not.
+ */
+export async function switchSetKind(sessionId: string, exerciseId: string, kind: SetKind, index: number, warmups: number): Promise<void> {
+  const to: SetKind = kind === 'work' ? 'warmup' : 'work'
+  const at = to === 'warmup' ? warmups : 0
+  await renumber(sessionId, exerciseId, (s) => {
+    if (s.kind === kind) return s.setIndex === index ? { kind: to, setIndex: at } : s.setIndex > index ? { setIndex: s.setIndex - 1 } : null
+    return s.setIndex >= at ? { setIndex: s.setIndex + 1 } : null
+  })
+}
+
+/** Closes the gap a removed set leaves between the logged ones. */
+export async function closeSetGap(sessionId: string, exerciseId: string, kind: SetKind, index: number): Promise<void> {
+  await renumber(sessionId, exerciseId, (s) => (s.kind === kind && s.setIndex > index ? { setIndex: s.setIndex - 1 } : null))
+}
+
+export interface EditedSet {
+  /** The logged set it was; missing for a set added now. */
+  id?: string
+  kind: SetKind
+  weightKg: number
+  reps: number
+}
+
+/**
+ * Corrects an exercise's sets in a workout: these sets, in this order, and no others.
+ * Records, statistics and the next targets are read from the sets, so they follow by
+ * themselves. Returns the undo.
+ */
+export async function replaceSets(session: Pick<Session, 'id' | 'date'>, exerciseId: string, sets: readonly EditedSet[]): Promise<() => Promise<void>> {
+  const before = await exerciseSets(session.id, exerciseId)
+  const old = new Map(before.map((s) => [s.id, s]))
+  const next: Record<SetKind, number> = { warmup: 0, work: 0 }
+  const rows = sets.map((s): SetLog => {
+    const fields = { kind: s.kind, weightKg: s.weightKg, reps: s.reps, setIndex: next[s.kind]++ }
+    const was = s.id ? old.get(s.id) : undefined
+    return was ? { ...was, ...fields, updatedAt: new Date().toISOString() } : newRow<SetLog>({ sessionId: session.id, exerciseId, date: session.date, rir: null, ...fields })
+  })
+  const put = (from: readonly SetLog[], to: readonly SetLog[]) =>
+    db.transaction('rw', db.setLogs, async () => {
+      await db.setLogs.bulkDelete(from.map((s) => s.id))
+      await db.setLogs.bulkPut([...to])
+    })
+  await put(before, rows)
+  return () => put(rows, before)
 }
 
 export async function sessionSets(sessionId: string): Promise<SetLog[]> {

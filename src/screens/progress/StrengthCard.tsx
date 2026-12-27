@@ -1,8 +1,10 @@
 // Training progress as one number: the strength index over twelve weeks, with its line.
-// Tapping opens the change per muscle and says how it is worked out.
+// Tapping opens the change per muscle and per exercise, each with its history, and says how it is worked out.
 
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { db, type Exercise } from '../../db'
 import { useToday } from '../../hooks'
 import { addDays, daysBetween, formatDate, weekStart } from '../../lib/dates'
 import { count, fmt1 } from '../../lib/format'
@@ -11,7 +13,9 @@ import { GROUP_LABEL } from '../../lib/volume'
 import { getActiveGoal } from '../../store/profile'
 import { strengthState } from '../../store/progress'
 import { IconAlert, IconCheckCircle, IconChevronRight, IconTrain, IconTrendUp } from '../../ui/icons'
-import { CardTitle, Sheet } from '../../ui/kit'
+import { CardTitle, Group, ListRow, Sheet } from '../../ui/kit'
+import { ExerciseHistorySheet } from '../shared/ExerciseHistory'
+import { ExerciseIcon } from '../shared/ExerciseIcon'
 import { TimeChart } from './charts'
 
 const round1 = (n: number) => Math.round(n * 10) / 10 + 0
@@ -54,9 +58,16 @@ function GroupBars({ groups }: { groups: { group: keyof typeof GROUP_LABEL; chan
 
 export function StrengthCard() {
   const today = useToday()
+  const navigate = useNavigate()
   const [open, setOpen] = useState(false)
+  const [history, setHistory] = useState<Exercise | null>(null)
+  const closeHistory = useCallback(() => setHistory(null), [])
   const data = useLiveQuery(async () => ({ progress: await strengthState(today), cutting: (await getActiveGoal())?.type === 'cut' }), [today])
   const progress = data?.progress ?? null
+  const lifts = useLiveQuery(async () => {
+    const rows = await db.exercises.bulkGet(progress?.exercises.map((e) => e.id) ?? [])
+    return rows.flatMap((ex, i) => (ex && progress ? [{ ex, change: progress.exercises[i].change }] : []))
+  }, [progress])
   const series = useMemo(() => [{ label: 'Kraft', colorVar: '--train', points: progress?.points ?? [], mode: 'area' as const, endDot: true }], [progress])
   if (!data) return <div className="grad-card grad-violet h-[19rem] opacity-60" />
 
@@ -80,7 +91,7 @@ export function StrengthCard() {
   return (
     <div>
       <section className="grad-card grad-violet animate-rise p-5">
-        <button type="button" aria-label="Kraftzuwachs nach Muskel ansehen" onClick={() => setOpen(true)} className="flex min-h-7 w-full items-center justify-between text-left text-subhead font-semibold text-white/85">
+        <button type="button" aria-label="Kraftzuwachs nach Muskel und Übung ansehen" onClick={() => setOpen(true)} className="flex min-h-7 w-full items-center justify-between text-left text-subhead font-semibold text-white/85">
           <span className="flex items-center gap-1.5">
             <IconTrain size={18} /> Kraftzuwachs
           </span>
@@ -110,9 +121,19 @@ export function StrengthCard() {
 
       </section>
 
-      <Sheet open={open} onClose={() => setOpen(false)} title="Kraftzuwachs nach Muskel">
+      <Sheet open={open} onClose={() => setOpen(false)} title="Kraftzuwachs">
         <p className="mb-4 text-subhead text-ink-2">Veränderung {span}</p>
         <GroupBars groups={progress.groups} />
+        {lifts && lifts.length > 0 && (
+          <>
+            <h3 className="mb-2 mt-6 text-title3">Übungen</h3>
+            <Group className="!bg-fill !shadow-none">
+              {lifts.map(({ ex, change }) => (
+                <ListRow key={ex.id} picture={<ExerciseIcon ex={ex} />} title={ex.name} detail={<span className="tabular-nums">{signed(change)}</span>} onClick={() => setHistory(ex)} />
+              ))}
+            </Group>
+          </>
+        )}
         <div className="mt-5 rounded-2xl bg-fill p-4 text-subhead leading-snug text-ink-2">
           <p className="font-semibold text-ink">So wird gerechnet</p>
           <p className="mt-1">
@@ -122,6 +143,7 @@ export function StrengthCard() {
           <p className="mt-2">Mehr Kraft über Monate ist das beste Zeichen für Muskelaufbau, das deine Trainingsdaten geben. Am Anfang steigt sie schneller als der Muskel, weil du die Bewegungen lernst.</p>
         </div>
       </Sheet>
+      <ExerciseHistorySheet ex={history} onClose={closeHistory} onOpenSession={(id) => navigate(`/train/summary/${id}`)} />
     </div>
   )
 }

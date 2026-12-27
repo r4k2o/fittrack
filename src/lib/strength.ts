@@ -106,6 +106,8 @@ export interface StrengthProgress {
   recent: number
   /** Change over the window per muscle that is the target of at least one lift. */
   groups: { group: Group; change: number; lifts: number }[]
+  /** Change over the window per exercise, the biggest gain first. */
+  exercises: { id: string; change: number }[]
   lifts: number
 }
 
@@ -124,8 +126,12 @@ export function strengthProgress(sets: readonly StrengthSet[], exercises: Readon
     const g = rebase(chainIndex(mine), from)
     return g.length > 1 ? [{ group, change: g[g.length - 1].value, lifts: mine.length }] : []
   })
+  const lifts = [...all.entries()]
+    .filter(([, l]) => inWindow(l))
+    .map(([id, l]) => ({ id, change: rebase(chainIndex([l]), from).at(-1)?.value ?? 0 }))
+    .sort((a, b) => b.change - a.change)
   const month = rebase(points, addDays(weekStart(today), -28))
-  return { points, change: last.value, recent: month[month.length - 1].value, groups, lifts: [...all.values()].filter(inWindow).length }
+  return { points, change: last.value, recent: month[month.length - 1].value, groups, exercises: lifts, lifts: lifts.length }
 }
 
 export type StrengthTrend = 'up' | 'flat' | 'down'

@@ -1,7 +1,8 @@
 # Trainingsmodell
 
-Wie die App Pläne baut (`src/lib/planner.ts`), Gewichte steigert (`src/lib/progression.ts`) und
-Fortschritt misst (`src/lib/strength.ts`), und worauf das beruht. Stand: Dezember 2026.
+Wie die App Pläne baut (`src/lib/planner.ts`), Gewichte steigert (`src/lib/progression.ts`),
+Aufwärmsätze vorschlägt (`src/lib/warmup.ts`) und Fortschritt misst (`src/lib/strength.ts`), und worauf das
+beruht. Stand: Dezember 2026.
 
 **Zur Quellenlage.** Die Studien wurden über Suchergebnisse und Zusammenfassungen (Abstracts)
 ausgewertet, nicht im Volltext. Zahlen, die das Modell daraus ableitet, sind als Regel der App
@@ -40,8 +41,8 @@ Pausen ist die Lage nicht eindeutig: Eine Metaanalyse sah über 90 Sekunden kein
 Teilnehmenden waren aber überwiegend untrainiert
 ([Biolayne](https://biolayne.com/reps/issue-28/which-between-set-rest-interval-is-best-for-muscle-growth/)).
 
-**Zeit.** Ein Satz zählt 1 Minute plus seine Pause, dazu kommen 5 Minuten Aufwärmen. Daraus ergeben sich etwa
-3 Übungen in 30 Minuten, 5 bis 6 in 45 und 7 in 60.
+**Zeit.** Ein Satz zählt 1 Minute plus seine Pause, dazu kommen 5 Minuten Aufwärmen, in die auch
+die Aufwärmsätze fallen. Daraus ergeben sich etwa 3 Übungen in 30 Minuten, 5 bis 6 in 45 und 7 in 60.
 
 **Eigener Plan.** Wer den Plan selbst zusammenstellt, bekommt für jede Übung dieselben Vorgaben (2 Sätze,
 Bereich, Pause) und kann alles ändern. Die App baut einen eigenen Plan nie von selbst um.
@@ -80,7 +81,43 @@ Bewusst nicht enthalten:
   ([Halperin et al. 2021](https://pubmed.ncbi.nlm.nih.gov/34542869/)). Die App rechnet mit dem, was
   gemacht wurde.
 
-## 3. Der Kraftzuwachs
+## 3. Die Aufwärmsätze
+
+Vor den normalen Sätzen schlägt die App Aufwärmsätze vor, mit der Übung selbst und immer schwerer:
+
+| Aufwärmsätze | Gewicht × Wiederholungen |
+| --- | --- |
+| 1 | 70 % × 6 |
+| 2 | 50 % × 8, 80 % × 4 |
+| 3 | 40 % × 8, 60 % × 5, 80 % × 3 |
+
+1. **Je schwerer die Übung, desto mehr.** Kniebeuge und Heben mit der Stange: 3. Drücken und Rudern mit der
+   Stange: 2, bei höchstens 5 Wiederholungen 3. Beinübungen an Maschinen oder mit Kurzhanteln: 2. Alle anderen
+   Übungen: 1.
+2. **Nie mehr Aufwärmsätze als normale Sätze.** Bei 2 Sätzen Kniebeuge sind es also 2.
+3. **Der Muskel ist schon warm**, weil eine Übung davor ihn trainiert hat, auch nur helfend: einer weniger, mit
+   der Stange aber mindestens 1.
+4. **Gerundet wird nach unten** auf einen Schritt, den es gibt, mit der Langhantel nie unter 20 kg. Stufen, für
+   die ein leichtes Gewicht keinen Platz lässt, fallen weg.
+5. **Keine Aufwärmsätze** gibt es bei Haltezeiten, Bändern und Übungen nur mit dem Körpergewicht. Mit
+   Zusatzgewicht kommt ein Satz ohne davor. An der Klimmzugmaschine heißt leichter mehr Unterstützung.
+6. **Was du änderst, gilt ab dann** bei jedem Training mit der Übung und wandert mit dem Arbeitsgewicht mit.
+   Auch die Zahl der normalen Sätze bleibt, wenn du die Art eines Satzes geändert hast, solange der Plan
+   dieselbe Zahl vorgibt.
+
+Aufwärmsätze zählen weder für die Steigerung noch für Rekorde, Volumen und Kraftzuwachs.
+
+Belegt ist die Richtung, nicht die genaue Zahl. Bei 40 trainierten Männern gelang das Bankdrücken nach einem
+Aufwärmen in Stufen von 40 auf 80 % am besten; bei der Kniebeuge half vor allem der schwere Satz mit 80 %, wenige
+Wiederholungen mit leichtem Gewicht reichten nicht
+([Ribeiro et al. 2020](https://pubmed.ncbi.nlm.nih.gov/32971729/)). Wer wenig Zeit hat, kann sich auf das
+Aufwärmen mit der Übung selbst beschränken ([Iversen et al. 2021](https://pubmed.ncbi.nlm.nih.gov/34125411/)).
+Dagegen steht eine kleine Studie mit 13 Teilnehmenden: 20 Minuten Radfahren vor den Aufwärmsätzen brachten an der
+Beinpresse etwas mehr ([Abad et al. 2011](https://pubmed.ncbi.nlm.nih.gov/21544000/)). Eine Übersichtsarbeit dazu,
+wie viele Aufwärmsätze nötig sind, fand sich nicht. Zahl, Prozente, die Grenze durch die normalen
+Sätze und die Pause von 1 Minute sind deshalb Regeln der App.
+
+## 4. Der Kraftzuwachs
 
 Muskelmasse lässt sich aus Trainingsdaten nicht messen, Kraft schon. Über Monate im gleichen
 Wiederholungsbereich ist sie das beste verfügbare Zeichen für Muskelaufbau. Am Anfang läuft sie dem

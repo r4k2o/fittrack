@@ -14,6 +14,12 @@ export async function getActiveGoal(): Promise<Goal | undefined> {
   return db.goals.where('active').equals(1).first()
 }
 
+/** Sets or clears the weight the current goal is meant to end at. */
+export async function setGoalWeight(kg: number | null): Promise<void> {
+  const goal = await getActiveGoal()
+  if (goal) await db.goals.update(goal.id, { targetWeightKg: kg, updatedAt: new Date().toISOString() })
+}
+
 /** The target valid on `date`: the newest row whose effectiveFrom is on or before it. */
 export async function targetFor(date: string): Promise<NutritionTarget | undefined> {
   return db.nutritionTargets.where('effectiveFrom').belowOrEqual(date).last()
