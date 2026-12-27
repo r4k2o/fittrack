@@ -47,7 +47,7 @@ Node 22 LTS (Vite 8 needs 20.19+ or 22.12+).
 ```bash
 npm install
 npm run dev        # http://localhost:5173/fittrack/
-npm test           # 261 tests: schema, maths, plan generator, own plans, progression, strength index, weekly planning, exercise movements, the athlete's grip and stance, speech, imports, backup, AI parsing, website
+npm test           # 266 tests: schema, maths, plan generator, own plans, progression, strength index, weekly planning, exercise movements, the athlete's grip and stance, speech, imports, backup, AI parsing, website
 npm run build      # type-check, then dist/ with sw.js
 npm run preview    # serve dist/ at http://localhost:4173/fittrack/
 ```
@@ -58,7 +58,7 @@ Opened from the phone, the dev server's `http://192.168…` address is not a sec
 
 ## Deploy and install on the iPhone
 
-Deployment is automatic. Every push to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): it installs, runs the tests, builds, and force-pushes `dist/` (with `.nojekyll`) to the `gh-pages` branch, which GitHub Pages serves at <https://r4k2o.github.io/fittrack/>. The installed app picks up a new version the next time it starts.
+Deployment is automatic. Every push to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): it installs, runs the tests, builds, and force-pushes `dist/` (with `.nojekyll`) to the `gh-pages` branch, which GitHub Pages serves at <https://r4k2o.github.io/fittrack/>. The installed app looks for a new version each time it starts, loads the changed files in the background, eight at a time (`src/sw/`), and starts again by itself once all of them are there. If that takes more than a moment, a notice at the top says how far it is. Closing the app before then only pauses it.
 
 1. On the iPhone, open <https://r4k2o.github.io/fittrack/> in Safari, tap the three bars to the left of the address, then **Share → Add to Home Screen** (on iOS 26 and later, leave "Open as Web App" on).
 2. Open the app from its icon and do the onboarding there: the installed app has its own storage, separate from Safari's.
@@ -157,6 +157,7 @@ Charts follow one set of rules: a legend for two or more series, hairline grids,
 | `src/adapters/` | The outside world: Open Food Facts, the barcode decoder, the camera, the vision provider, the share sheet |
 | `src/screens/` | The interface, one folder per tab; `train/plan/` holds the questionnaire, preview and editor; `progress/` one card per statistic, the weekly summary and photos; `shared/` pieces several tabs use |
 | `src/figure/` | The 3D figure, shared by the app, the website and the picture script: one movement per exercise (`poses.js`), how the body follows it (`figure.js`, `skeleton.ts`), machines and weights (`gear.js`), the gym around them (`gym.ts`), and the WebGL drawing (`view.ts`, `shaders.ts`) with the athlete's files (`assets/`) |
+| `src/sw/` | The service worker: keeps the app on the phone and loads new versions |
 | `src/ui/` | Building blocks (`kit.tsx`), icons, light and dark (`theme.ts`), motion helpers and the Undo toast |
 
 Data rules: ids are UUIDs (library exercises and imported foods use stable ids so references survive a restore); every row carries `createdAt` and `updatedAt`; days are local `YYYY-MM-DD` strings and timestamps UTC; a diary entry stores its own macro snapshot; targets are never overwritten but superseded by a row with a new `effectiveFrom`; `metrics` is unique on type, date and source.

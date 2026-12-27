@@ -67,6 +67,10 @@ export default defineConfig({
     contentSecurityPolicy(),
     VitePWA({
       registerType: 'autoUpdate',
+      // our own service worker, because it loads updates faster than the ready-made one
+      strategies: 'injectManifest',
+      srcDir: 'src/sw',
+      filename: 'sw.ts',
       manifest: {
         name: 'Balance',
         short_name: 'Balance',
@@ -86,12 +90,11 @@ export default defineConfig({
         // shown in Android's install dialog
         screenshots: ['heute', 'essen', 'fortschritt'].map((n) => ({ src: `site/${n}-light.webp`, sizes: '786x1600', type: 'image/webp', form_factor: 'narrow' as const })),
       },
-      workbox: {
+      injectManifest: {
         // also cache the exercise pictures (.webp), the athlete (.bin), the barcode decoder (.wasm) and the food list (.json)
         globPatterns: ['**/*.{js,css,html,svg,png,webp,bin,woff2,wasm,json}'],
         // the website itself is for visitors; only its legal pages belong to the installed app
         globIgnores: ['start/index.html', 'site/**'],
-        navigateFallbackDenylist: [/\/start(\/|$)/],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
       },
     }),
