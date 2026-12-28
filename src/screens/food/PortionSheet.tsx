@@ -22,6 +22,8 @@ interface Props {
   /** Editing an existing entry instead of adding. */
   entry?: DiaryEntry | null
   source?: DiarySource
+  /** How many portions of a recipe to start with. */
+  portion?: number
   onClose: () => void
   onDone?: (meal: Meal) => void
 }
@@ -29,7 +31,7 @@ interface Props {
 /** Grams step for the − / + buttons, scaled to the amount. */
 const gramStep = (g: number) => (g >= 200 ? 25 : g >= 50 ? 10 : 5)
 
-export function PortionSheet({ open, food, date, meal: initialMeal, entry, source = 'search', onClose, onDone }: Props) {
+export function PortionSheet({ open, food, date, meal: initialMeal, entry, source = 'search', portion: startWith, onClose, onDone }: Props) {
   const toast = useToast()
   const [grams, setGrams] = useState<number | null>(null)
   const [serving, setServing] = useState<{ name: string; grams: number } | null>(null)
@@ -44,12 +46,19 @@ export function PortionSheet({ open, food, date, meal: initialMeal, entry, sourc
       setServing(s)
       setCount(entry.servingCount)
       setGrams(s.grams * entry.servingCount)
+    } else if (!entry && recipeIdOf(food.id) && food.servings[0]) {
+      // a dish is eaten by the portion, as much of it as last time
+      const one = food.servings[0]
+      const n = startWith ?? (Math.round(((food.lastPortionG ?? one.grams) / one.grams) * 4) / 4 || 1)
+      setServing(one)
+      setCount(n)
+      setGrams(Math.round(one.grams * n * 10) / 10)
     } else {
       setServing(null)
       setCount(1)
       setGrams(entry?.grams ?? food.lastPortionG ?? food.servings[0]?.grams ?? 100)
     }
-  }, [open, food, entry, initialMeal])
+  }, [open, food, entry, initialMeal, startWith])
 
   if (!food) return null
   const g = grams ?? 0
@@ -66,7 +75,8 @@ export function PortionSheet({ open, food, date, meal: initialMeal, entry, sourc
   const nudge = (dir: 1 | -1) => {
     haptic()
     if (serving) {
-      const c = Math.max(0.5, Math.round((count + dir * 0.5) * 10) / 10)
+      const step = recipeIdOf(food.id) ? 0.25 : 0.5
+      const c = Math.max(step, Math.round((count + dir * step) * 100) / 100)
       setCount(c)
       setGrams(Math.round(serving.grams * c * 10) / 10)
     } else {
@@ -104,7 +114,7 @@ export function PortionSheet({ open, food, date, meal: initialMeal, entry, sourc
     ...food.servings.map((s) => ({ ...s, plain: false, label: `${s.name}${/\d\s*g\b/i.test(s.name) ? '' : ` · ${fmt1(s.grams)} g`}` })),
     { name: '100 g', grams: 100, label: '100 g', plain: true },
   ]
-  if (food.lastPortionG && !chips.some((c) => c.grams === food.lastPortionG)) {
+  if (food.lastPortionG && !recipeIdOf(food.id) && !chips.some((c) => c.grams === food.lastPortionG)) {
     chips.unshift({ name: 'last', grams: food.lastPortionG, label: `Letztes Mal · ${fmt1(food.lastPortionG)} g`, plain: true })
   }
 

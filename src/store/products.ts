@@ -4,7 +4,9 @@
 import type { Food } from '../db'
 import { buildFoodIndexCalmly, type FoodIndex } from '../lib/foodSearch'
 import { isProduct, parseProducts } from '../lib/products'
+import { recipeIdOf } from '../lib/recipes'
 import { saveFood, type NewFood } from './foods'
+import { keepRecipe } from './recipes'
 
 export interface Products {
   foods: ReadonlyMap<string, Food>
@@ -39,5 +41,9 @@ export function productInput({ name, brand, barcode, per100, servings, packageAm
   return { name, brand, barcode, source: 'off', per100, servings, ...(packageAmount ? { packageAmount, packageUnit } : {}) }
 }
 
-/** A product as a food of the user's own; anything else stays as it is. */
-export const keepFood = async (food: Food): Promise<Food> => (isProduct(food.id) ? saveFood(productInput(food)) : food)
+/** A product as a food of the user's own, a dish of the catalogue as a recipe of theirs; anything else stays as it is. */
+export async function keepFood(food: Food): Promise<Food> {
+  const recipeId = recipeIdOf(food.id)
+  if (recipeId) await keepRecipe(recipeId)
+  return isProduct(food.id) ? saveFood(productInput(food)) : food
+}

@@ -1,5 +1,6 @@
 import { db } from '../db'
 import type { WeekChange } from '../lib/shortweek'
+import type { Menu } from '../lib/menu'
 import type { SetSetup } from '../lib/warmup'
 import type { WeekSlot } from '../lib/weekplan'
 
@@ -76,6 +77,22 @@ export interface SettingsMap {
   weekCheckins: Record<string, WeekCheckin>
   /** Warm-up and hard sets as the user set them up, by exercise. Without an entry the app suggests. */
   setSetups: Record<string, SetSetup>
+  /** The dishes chosen for the coming days and the portions cooked ahead. */
+  menu: Menu
+  /** What the user wrote on the shopping list by hand. */
+  shoppingOwn: OwnItem[]
+  /** Foods that are always at home (true) or that belong on the list after all (false), by food id. */
+  staples: Record<string, boolean>
+  /** Dishes of the catalogue not to show again. */
+  hiddenDishes: string[]
+  /** What the AI provider is told about the user's kitchen when asked for a recipe. */
+  kitchenNote: string
+}
+
+export interface OwnItem {
+  id: string
+  name: string
+  done: boolean
 }
 
 export const SETTING_DEFAULTS: SettingsMap = {
@@ -104,6 +121,11 @@ export const SETTING_DEFAULTS: SettingsMap = {
   planDraft: null,
   weekCheckins: {},
   setSetups: {},
+  menu: { picks: [], batches: [] },
+  shoppingOwn: [],
+  staples: {},
+  hiddenDishes: [],
+  kitchenNote: 'Vegetarisch, gern mit veganem Fleischersatz. Herd, Ofen, Mikrowelle, Wasserkocher, Reiskocher und Airfryer.',
 }
 
 /** Keys that never go into a backup file (secrets and per-device state). */
@@ -116,4 +138,9 @@ export async function getSetting<K extends keyof SettingsMap>(key: K): Promise<S
 
 export async function setSetting<K extends keyof SettingsMap>(key: K, value: SettingsMap[K]): Promise<void> {
   await db.settings.put({ key, value, updatedAt: new Date().toISOString() })
+}
+
+/** Changes a setting from what it is now, in one step, so two quick taps do not undo each other. */
+export async function changeSetting<K extends keyof SettingsMap>(key: K, change: (now: SettingsMap[K]) => SettingsMap[K]): Promise<void> {
+  await db.transaction('rw', db.settings, async () => setSetting(key, change(await getSetting(key))))
 }

@@ -19,7 +19,7 @@ import { recentFoods, saveFood, type NewFood } from '../../store/foods'
 import { listMealTemplates, recipeFoods } from '../../store/recipes'
 import { brandLine } from '../../lib/products'
 import { recipeIdOf } from '../../lib/recipes'
-import { IconBarcode, IconBolt, IconCamera, IconEdit, IconFood, IconList, IconMic, IconPlus, IconSearch } from '../../ui/icons'
+import { IconBarcode, IconBolt, IconCamera, IconEdit, IconFood, IconList, IconMic, IconPlus, IconPot, IconSearch } from '../../ui/icons'
 import { Button, EmptyState, IconButton, IconTile, Screen, SearchField, SectionTitle, Segmented, Spinner } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { setPendingPhoto } from './pendingPhoto'
@@ -116,7 +116,7 @@ export default function AddFood() {
   }
   const foodRow = (f: Food) => {
     const p = usualPortion(f)
-    return <Row key={f.id} title={f.name} subtitle={[brandLine(f), p.label].filter(Boolean).join(' · ')} kcal={(f.per100.kcal * p.grams) / 100} picture={recipeIdOf(f.id) && ((tab === 'recipes' && !results) || f.picture) ? <DishThumb picture={f.picture} /> : undefined} onClick={() => setPicked(f)} aside={editButton(f)} />
+    return <Row key={f.id} title={f.name} subtitle={[brandLine(f), p.label].filter(Boolean).join(' · ')} kcal={(f.per100.kcal * p.grams) / 100} picture={recipeIdOf(f.id) && ((tab === 'recipes' && !results) || f.picture) ? <DishThumb picture={f.picture} recipeId={recipeIdOf(f.id)} /> : undefined} onClick={() => setPicked(f)} aside={editButton(f)} />
   }
   const mealRow = (t: MealTemplate) => (
     <Row key={t.id} title={t.name} subtitle={t.items.map((e) => e.name).join(', ')} kcal={t.items.reduce((n, e) => n + e.macros.kcal, 0)} picture={tab === 'recipes' && !results ? <IconTile tone="food" size={48}><IconFood size={24} /></IconTile> : undefined} onClick={() => setTemplate(t)} />
@@ -246,9 +246,14 @@ export default function AddFood() {
                     Zutaten wiegen, kochen, dann nach Portion oder Gramm eintragen.
                   </EmptyState>
                 )}
-                <Button block variant="secondary" onClick={() => go('/food/recipe/new')}>
-                  <IconPlus size={18} /> Neues Rezept
-                </Button>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button variant="secondary" onClick={() => go('/food/recipe/new')}>
+                    <IconPlus size={18} /> Neues Rezept
+                  </Button>
+                  <Button variant="secondary" onClick={() => go('/food/kitchen?tab=catalogue')}>
+                    <IconPot size={18} /> Katalog
+                  </Button>
+                </div>
               </>
             )}
           </div>

@@ -1,9 +1,13 @@
 // Recipes and saved meals. A recipe is logged through the same portion screen as a
 // food (as a food with a `recipe:` id); a saved meal logs its items with the macro
-// snapshots they had when it was saved.
+// snapshots they had when it was saved. The dishes of the app's catalogue are recipes too,
+// kept in the code; one is copied into the database once the user logs, cooks, likes or
+// changes it.
 
 import { db, newRow, type DiaryEntry, type Food, type Meal, type MealTemplate, type Picture, type Recipe } from '../db'
+import { builtInFoods, catalogue } from '../lib/dishes'
 import { recipeAsFood } from '../lib/recipes'
+import { getSetting } from './settings'
 
 export interface RecipeDraft {
   id?: string
@@ -12,11 +16,45 @@ export interface RecipeDraft {
   cookedWeightG: number | null
   ingredients: { foodId: string; grams: number }[]
   picture?: Picture | null
+  minutes?: number | null
+  steps?: string[]
+  spice?: string
+  meals?: Meal[]
+  keepDays?: number | null
 }
 
 export async function listRecipes(): Promise<Recipe[]> {
   const rows = await db.recipes.toArray()
   return rows.sort((a, b) => (b.lastUsedAt ?? '').localeCompare(a.lastUsedAt ?? '') || a.name.localeCompare(b.name))
+}
+
+/** A recipe of the user's, or a dish of the catalogue. */
+export async function getRecipe(id: string): Promise<Recipe | undefined> {
+  return (await db.recipes.get(id)) ?? catalogue().get(id)
+}
+
+/** The user's recipes and every dish of the catalogue they did not turn down. */
+export async function allDishes(): Promise<Recipe[]> {
+  const [own, hidden] = await Promise.all([listRecipes(), getSetting('hiddenDishes')])
+  const have = new Set(own.map((r) => r.id))
+  const off = new Set(hidden)
+  return [...own, ...catalogue().values()].filter((r, i) => !off.has(r.id) && (i < own.length || !have.has(r.id)))
+}
+
+/** Puts a dish of the catalogue among the user's recipes, so what happens to it is remembered. */
+export async function keepRecipe(id: string): Promise<void> {
+  const dish = catalogue().get(id)
+  if (!dish) return
+  await db.transaction('rw', db.recipes, async () => {
+    if (await db.recipes.get(id)) return
+    const now = new Date().toISOString()
+    await db.recipes.add({ ...dish, createdAt: now, updatedAt: now })
+  })
+}
+
+export async function setFavorite(id: string, favorite: boolean): Promise<void> {
+  await keepRecipe(id)
+  await db.recipes.update(id, { favorite, updatedAt: new Date().toISOString() })
 }
 
 export async function saveRecipe(draft: RecipeDraft): Promise<Recipe> {
@@ -26,9 +64,14 @@ export async function saveRecipe(draft: RecipeDraft): Promise<Recipe> {
     cookedWeightG: draft.cookedWeightG && draft.cookedWeightG > 0 ? draft.cookedWeightG : null,
     ingredients: draft.ingredients.filter((i) => i.grams > 0),
     picture: draft.picture ?? null,
+    minutes: draft.minutes && draft.minutes > 0 ? Math.round(draft.minutes) : null,
+    steps: (draft.steps ?? []).map((s) => s.trim()).filter(Boolean),
+    spice: draft.spice?.trim() || undefined,
+    meals: draft.meals ?? [],
+    keepDays: draft.keepDays && draft.keepDays > 0 ? Math.round(draft.keepDays) : null,
   }
   if (draft.id) {
-    const prev = await db.recipes.get(draft.id)
+    const prev = await getRecipe(draft.id)
     if (prev) {
       const row: Recipe = { ...prev, ...fields, updatedAt: new Date().toISOString() }
       await db.recipes.put(row)
@@ -40,6 +83,7 @@ export async function saveRecipe(draft: RecipeDraft): Promise<Recipe> {
   return row
 }
 
+/** Deletes a recipe. A dish of the catalogue only loses its changes: the original is back. */
 export async function deleteRecipe(id: string): Promise<Recipe | null> {
   const row = await db.recipes.get(id)
   if (row) await db.recipes.delete(id)
@@ -53,18 +97,22 @@ export async function restoreRecipe(row: Recipe): Promise<void> {
 export async function ingredientFoods(recipes: readonly Pick<Recipe, 'ingredients'>[]): Promise<Map<string, Food>> {
   const ids = [...new Set(recipes.flatMap((r) => r.ingredients.map((i) => i.foodId)))]
   const rows = await db.foods.bulkGet(ids)
-  return new Map(rows.filter((f): f is Food => !!f).map((f) => [f.id, f]))
+  // dishes are made of built-in foods, which a list of the user's own may have replaced
+  return new Map(ids.flatMap((id, i) => {
+    const f = rows[i] ?? builtInFoods().get(id)
+    return f ? [[id, f] as const] : []
+  }))
 }
 
-/** Every recipe as a food for search, lists and the portion screen. */
-export async function recipeFoods(): Promise<Food[]> {
-  const recipes = await listRecipes()
+/** The user's recipes as foods for search, lists and the portion screen; `all` adds the catalogue. */
+export async function recipeFoods(all = false): Promise<Food[]> {
+  const recipes = all ? await allDishes() : await listRecipes()
   const foods = await ingredientFoods(recipes)
   return recipes.map((r) => recipeAsFood(r, foods))
 }
 
 export async function recipeFood(recipeId: string): Promise<Food | null> {
-  const r = await db.recipes.get(recipeId)
+  const r = await getRecipe(recipeId)
   if (!r) return null
   return recipeAsFood(r, await ingredientFoods([r]))
 }

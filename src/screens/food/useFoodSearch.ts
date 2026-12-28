@@ -36,7 +36,7 @@ export interface FoodSearch {
 }
 
 export function useFoodSearch(query: string, { today, recipes = false, active = true }: { today: string; recipes?: boolean; active?: boolean }): FoodSearch {
-  const foods = useLiveQuery(async () => (active ? [...(await db.foods.toArray()), ...(recipes ? await recipeFoods() : [])] : []), [active, recipes])
+  const foods = useLiveQuery(async () => (active ? [...(await db.foods.toArray()), ...(recipes ? await recipeFoods(true) : [])] : []), [active, recipes])
   const usage = useLiveQuery(async () => (active ? readUsage(today) : new Map<string, Usage>()), [active, today])
   const [products, setProducts] = useState<Products | null | 'failed'>(null)
 

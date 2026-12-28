@@ -151,6 +151,24 @@ export interface Recipe extends Row {
   picture?: Picture | null
   lastUsedAt?: string
   lastPortionG?: number
+  // All of the following came with version 2.8 and may be missing. None is indexed, so the
+  // database version stays and version 2.7 can still open the same data.
+  /** Minutes from start to table. */
+  minutes?: number | null
+  steps?: string[]
+  /** Salt, spices and the like, which nobody weighs. */
+  spice?: string
+  /** When the dish suits; without it, any time. */
+  meals?: Meal[]
+  /** How many days cooked portions keep in the fridge; 0 or none: eat it fresh. */
+  keepDays?: number | null
+  freezes?: boolean
+  /** Eaten whole, like a burger: suggested as one, not as one and a quarter. */
+  whole?: boolean
+  /** What it is made of in the main, "Nudeln" or "Reis", to vary the suggestions. */
+  kind?: string
+  tool?: string
+  favorite?: boolean
 }
 
 export interface DiaryEntry extends Row {

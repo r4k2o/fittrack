@@ -9,7 +9,7 @@
 //   Name | kcal | Eiweiß | Kohlenhydrate | Fett | Ballaststoffe | Zucker | ges. Fett | Portionen | Suchbegriffe
 // Portions are "Name=Gramm" separated by ";", search terms by ",". Empty fields are unknown.
 
-export const BASE_FOODS_VERSION = 3
+export const BASE_FOODS_VERSION = 4
 
 /** What is eaten all the time: first among equals in the search. */
 export const STAPLES: ReadonlySet<string> = new Set(
@@ -153,6 +153,7 @@ Champignons (Dose)|47|5.5|3.2|0.8|2.5|0.1|0.1|1 Portion=80|
 Sojasprossen|19|3.2|0.3|0.3|1.2|0.3|0|1 Handvoll=40|Mungbohnensprossen
 Bambussprossen|11|1.7|0.6|0.2|0|0.6|0|1 Portion=60|
 Zuckermais (Kolben)|62|3|8.6|1.1|2.7|3.1|0.2|1 Kolben=150|Maiskolben,Kukuruz
+Wokgemüse (TK)|36|2.2|4.8|0.4|2.8|3.5|0.1|1 Portion=200|Asia-Gemüse,Pfannengemüse
 Gemüsemischung (TK)|36|2.3|4.4|0.4|2.9|3.1|0.1|1 Portion=200|TK-Gemüse,Mischgemüse
 Suppengemüse|32|1.5|5|0.3|3|4.5|0.1|1 Bund=250|Wurzelwerk,Suppengrün
 Rahmspinat|85|2.4|1.5|7.3|2|1.3|1.5|1 Portion=200|Cremespinat
@@ -243,6 +244,7 @@ Plundergebäck|306|5.7|35|15.5|1.8|13.2|8.1|1 Stück=80|
 Milchbrot|348|8.9|60|7.1|4.1|14.8|4|1 Scheibe=50|Zopf,Germstriezel
 Buchteln|331|7.3|46|12.5|2.8|8.5|7.5|1 Stück=70|
 Germknödel|250|6.5|42|6|1.8|15|2.5|1 Stück=180|Dampfnudel
+Flammkuchenteig|289|7.5|50|6|2.5|2|0.7|1 Rolle=260|
 Blätterteig|425|4.2|28.6|32.2|2.1|0.1|12.9|1 Rolle=275|
 Pizzateig|246|6.5|42|5.1|3.2|0.9|0.4|1 Rolle=400|
 # Nudeln, Reis und Getreide
@@ -280,6 +282,9 @@ Basmatireis (gekocht)|117|3.3|24.8|0.3|0.6|0.1|0|1 Portion=180|Jasminreis
 Wildreis (gekocht)|140|5.1|28.4|0.3|1.5|0.3|0.1|1 Portion=180|
 Lasagneblätter|346|12.4|68.8|1.6|3.4|2|0.2|1 Blatt=18|Lasagneplatten
 Glasnudeln (gekocht)|92|0.1|22.2|0|1.6|0|0|1 Portion=180|
+Mie-Nudeln (trocken)|352|11.5|71|1.6|3|2|0.3|1 Portion=75|Asia-Nudeln trocken,Ramen-Nudeln trocken
+Tortelloni (frisch)|262|10.5|40|6|3|2|3|1 Portion=200|Tortellini frisch,Ravioli frisch
+Schupfnudeln|165|4.5|34|0.8|2|0.8|0.2|1 Portion=250|Erdäpfelnudeln
 Mie-Nudeln (gekocht)|140|4.8|27|1|1.5|0.5|0.2|1 Portion=180|Asia-Nudeln,Ramen-Nudeln
 Linsennudeln (trocken)|340|25|50|2|8|2|0.4|1 Portion=80|Linsenpasta,Rote-Linsen-Nudeln
 Buchweizen|115|4.4|21|1|1.9|0.4|0.2|1 Portion=180|
@@ -542,6 +547,16 @@ Veggie-Burger|152|2.2|12|9.9|3|3.1|0.7|1 Stück=80|Gemüselaibchen,Bratling
 Veganes Hack|190|18|7|9|5|1.5|1|1 Portion=90|Veganes Faschiertes
 Veganes Schnitzel|235|13|18|11.5|5|1.5|1.1|1 Stück=90|Sojaschnitzel
 Vegane Wurst|170|8|5|13|2|1|1.2|1 Scheibe=15|Veganer Aufschnitt
+Vegane Hühnerstreifen|168|21|3.2|7|5|0.6|0.8|1 Portion=90|Veganes Geschnetzeltes,Vegane Hendlstreifen,Planted Chicken,Vegane Filetstücke
+Veganes Kebap|175|19|5|8|5|1|0.9|1 Portion=100|Veganes Gyros,Veganer Döner,Kebap vegan
+Vegane Nuggets|250|12|21|12|5|1|1.2|1 Stück=20|Vegetarische Nuggets
+Vegane Bratwurst|218|12|5|16|4|0.8|1.8|1 Stück=75|Vegane Würstel,Vegetarische Würstel
+Veganes Burger-Patty|203|16|5|12.5|4|0.5|2.5|1 Stück=110|Veganer Burger,Beyond Burger
+Veganer Speck|216|30|9|6|3|1|0.8|1 Portion=30|Vegane Speckwürfel,Veganer Bacon,Vegane Schinkenwürfel
+Vegane Cevapcici|213|15|6|13.5|4|1|1.5|1 Stück=25|
+Veganer Schinken|143|10|4|9|3|0.7|0.8|1 Scheibe=13|Veganer Schinkenspicker
+Vegane Fleischlaberl|199|13|9|11|6|1|1|1 Stück=75|Vegane Frikadellen,Vegane Fleischbällchen
+Vegane Fischstäbchen|213|8|22|9.5|4|1|0.8|1 Stück=28|
 Paranüsse|704|17|2.8|68.1|5.8|2.4|16.7|1 Stück=5|
 Macadamianüsse|736|8.8|5.2|73|11.4|4.1|10.7|1 Handvoll=30|
 Pekannüsse|723|11|3|72|9.5|2.7|5.6|1 Handvoll=30|
@@ -594,6 +609,9 @@ Bratensauce|40|1|5|1.8|0.3|1|0.5|1 Portion=60|Bratensaft
 Rahmsauce|130|2|5|11.5|0.3|2|7|1 Portion=80|Pilzrahmsauce
 Currysauce|67|1|4.8|4.6|0.9|3|2.7|1 Portion=60|
 Barbecue-Sauce|110|1.1|9.2|7.3|1.4|9.1|0.5|1 EL=17|BBQ-Sauce
+Teriyaki-Sauce|140|3|31|0.2|0.3|27|0|1 EL=17|
+Currypaste|112|2.5|12|5|4|6|0.6|1 EL=15|Rote Currypaste,Currypaste rot
+Salsa (Tomate)|36|1.3|6.5|0.3|1.5|5|0|1 EL=20|Tomatensalsa,Salsasauce,Taco-Sauce
 Süß-saure Sauce|175|0.5|42|0.3|0.8|38|0|1 EL=17|Sweet Chili
 Tsatsiki|105|4|4|8|0.4|3.5|4.5|1 Portion=50|Zaziki
 Ajvar|68|0.9|5|4.4|2.2|5|0.5|1 EL=20|
