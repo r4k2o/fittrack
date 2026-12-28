@@ -76,13 +76,22 @@ export interface ListFood {
   per100: Nutrients
   synonyms?: string[]
   servings?: Serving[]
+  /** What is eaten all the time comes first in the search. */
+  popularity?: number
   /** Curated values: no energy warning, whatever the macros add up to (alcohol, for one). */
   trusted?: boolean
 }
 
+/** The foods that recipes and saved meals are made of. */
+async function cookedWith(): Promise<Set<string>> {
+  const [recipes, meals] = await Promise.all([db.recipes.toArray(), db.mealTemplates.toArray()])
+  return new Set([...recipes.flatMap((r) => r.ingredients.map((i) => i.foodId)), ...meals.flatMap((m) => m.items.flatMap((i) => (i.foodId ? [i.foodId] : [])))])
+}
+
 /**
  * Replaces the imported food list. Ids are derived from each row's key, so importing
- * the same table again keeps the links from recent foods and the diary intact.
+ * the same table again keeps the links from recent foods and the diary intact. What was
+ * eaten or cooked with stays, even when the new list does not have it.
  */
 export async function importFoodList(rows: readonly ListFood[], listName: string): Promise<number> {
   const now = new Date().toISOString()
@@ -93,15 +102,17 @@ export async function importFoodList(rows: readonly ListFood[], listName: string
     per100: r.per100,
     servings: r.servings ?? [],
     ...(r.synonyms?.length ? { synonyms: r.synonyms } : {}),
+    ...(r.popularity != null ? { popularity: r.popularity } : {}),
     flagged: r.trusted ? false : !checkEnergy(r.per100).ok,
     createdAt: now,
     updatedAt: now,
   }))
-  await db.transaction('rw', db.foods, db.settings, async () => {
+  await db.transaction('rw', [db.foods, db.settings, db.recipes, db.mealTemplates], async () => {
+    const inUse = await cookedWith()
     const keep = new Set(foods.map((f) => f.id))
     const old = await db.foods.where('source').equals('list').toArray()
     const usage = new Map(old.map((f) => [f.id, f]))
-    await db.foods.bulkDelete(old.filter((f) => !keep.has(f.id)).map((f) => f.id))
+    await db.foods.bulkDelete(old.filter((f) => !keep.has(f.id) && !f.lastUsedAt && !inUse.has(f.id)).map((f) => f.id))
     // carry over per-food memory (recent use, last portion) for foods that stay
     await db.foods.bulkPut(
       foods.map((f) => {
@@ -114,15 +125,23 @@ export async function importFoodList(rows: readonly ListFood[], listName: string
   return foods.length
 }
 
+/** The keys of the Bundeslebensmittelschlüssel: "E401032". */
+const BLS_KEY = /^list:[A-Z]\d{6}$/
+
 /**
  * Puts the built-in database in on first start (and when a newer version ships). A food
- * list the person imported themselves is never replaced.
+ * list the person imported themselves is not replaced, except the Bundeslebensmittelschlüssel:
+ * its everyday foods are built in now, without the many versions of each.
  */
 export async function seedBaseFoods(): Promise<void> {
   const have = await getSetting('baseFoodsVersion')
   if (have >= BASE_FOODS_VERSION) return
   const meta = await getSetting('foodList')
-  if (meta && meta.name !== BASE_LIST_NAME) {
+  const bls = async () => {
+    const some = await db.foods.where('source').equals('list').limit(50).toArray()
+    return some.filter((f) => BLS_KEY.test(f.id)).length > some.length / 2
+  }
+  if (meta && meta.name !== BASE_LIST_NAME && !(await bls())) {
     await setSetting('baseFoodsVersion', BASE_FOODS_VERSION)
     return
   }

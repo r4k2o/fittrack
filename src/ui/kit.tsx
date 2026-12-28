@@ -23,6 +23,7 @@ import {
   type ReactNode,
   type SelectHTMLAttributes,
 } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { fmt2, fmtInt, parseDecimal } from '../lib/format'
 import { IconAlert, IconCheck, IconCheckCircle, IconChevronLeft, IconChevronRight, IconInfo, IconMinus, IconPlus, IconReturn, IconSearch, IconX } from './icons'
@@ -660,6 +661,45 @@ export function Sheet({ open, onClose, title, children, footer, tone }: { open: 
   )
 }
 
+/** A small menu right at the button it was opened with: tap an entry, or anywhere else to close. */
+export function PopMenu({ at, label, onClose, children }: { at: DOMRect; label: string; onClose: () => void; children: ReactNode }) {
+  const panel = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState<{ left: number; top: number; up: boolean } | null>(null)
+  useLayoutEffect(() => {
+    const el = panel.current
+    if (!el) return
+    const up = at.bottom + 8 + el.offsetHeight > window.innerHeight - 24
+    setPos({ up, top: up ? at.top - 8 - el.offsetHeight : at.bottom + 8, left: Math.max(12, Math.min(at.left, window.innerWidth - el.offsetWidth - 12)) })
+    el.querySelector('button')?.focus({ preventScroll: true })
+  }, [at])
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      // only the menu closes, not the sheet it may lie on
+      e.stopImmediatePropagation()
+      onClose()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [onClose])
+  // cards move in, and something fixed inside a thing that moves would not cover the screen
+  return createPortal(
+    <div className="fixed inset-0 z-[55]">
+      <button type="button" aria-label="Schließen" tabIndex={-1} className="absolute inset-0 touch-none" onClick={onClose} />
+      <div
+        ref={panel}
+        role="menu"
+        aria-label={label}
+        className={cx('absolute overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-float', pos ? 'animate-pop-in' : 'invisible')}
+        style={pos ? { left: pos.left, top: pos.top, transformOrigin: pos.up ? '20px bottom' : '20px top' } : undefined}
+      >
+        {children}
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
 // ---- figures ----------------------------------------------------------------------
 
 /**
@@ -822,22 +862,29 @@ export function Spinner({ className }: { className?: string }) {
 
 export interface SwipeAction {
   label: string
+  /** What a screen reader says, when the label alone does not say what it acts on. */
+  name?: string
   icon: ReactNode
   tone: 'danger' | 'neutral'
-  onClick: () => void
+  onClick: () => void | Promise<void>
 }
 
 /**
  * A row that slides left to reveal actions. Vertical scrolling stays native; a tap
- * (no slide) runs `onTap`. Actions are also reachable from the row's own sheet, so
- * swiping is a shortcut, never the only way.
+ * (no slide) runs `onTap`. With `full`, a slide across most of the row runs the last
+ * action right away, and the actions can also be reached with the keyboard or a screen
+ * reader, because nothing else on the row offers them.
  */
-export function SwipeRow({ children, actions, onTap, className }: { children: ReactNode; actions: SwipeAction[]; onTap?: () => void; className?: string }) {
+export function SwipeRow({ children, actions, onTap, full, className }: { children: ReactNode; actions: SwipeAction[]; onTap?: () => void; full?: boolean; className?: string }) {
   const width = actions.length * 76
   const [x, setX] = useState(0)
   const [dragging, setDragging] = useState(false)
+  const row = useRef<HTMLDivElement>(null)
   const st = useRef<{ x0: number; y0: number; base: number; mode: 'idle' | 'h' | 'v' } | null>(null)
   const moved = useRef(false)
+  const rowWidth = () => row.current?.offsetWidth ?? 320
+  /** How far a slide has to go to run the action by itself. */
+  const farEnough = () => Math.max(width + 40, rowWidth() * 0.55)
   const down = (e: ReactPointerEvent) => {
     st.current = { x0: e.clientX, y0: e.clientY, base: x, mode: 'idle' }
     moved.current = false
@@ -856,27 +903,42 @@ export function SwipeRow({ children, actions, onTap, className }: { children: Re
     }
     if (s.mode === 'h') {
       moved.current = true
-      setX(Math.min(0, Math.max(-width - 24, s.base + dx)))
+      setX(Math.min(0, Math.max(full ? -rowWidth() : -width - 24, s.base + dx)))
     }
   }
-  const up = () => {
+  const up = (e: ReactPointerEvent) => {
     const s = st.current
     st.current = null
     if (!s || s.mode !== 'h') return
     setDragging(false)
-    setX((cur) => (cur < -width / 2 ? -width : 0))
+    if (full && e.type === 'pointerup' && x < -farEnough()) void slideOut(actions[actions.length - 1])
+    else setX(x < -width / 2 ? -width : 0)
+  }
+  /** The row leaves to the left, then the action runs and what follows takes its place. */
+  const slideOut = async (a: SwipeAction) => {
+    haptic()
+    setX(-rowWidth())
+    await new Promise((r) => setTimeout(r, 180))
+    await a.onClick()
+    setDragging(true)
+    setX(0)
+    requestAnimationFrame(() => setDragging(false))
   }
   return (
-    <div className={cx('relative overflow-hidden', className)}>
-      <div className="absolute inset-y-0 right-0 flex" style={{ width }} aria-hidden={x === 0}>
+    <div ref={row} className={cx('relative overflow-hidden', className)}>
+      {/* hidden once the row is closed: on a rounded row its colour would shine through at the corners */}
+      <div className="absolute inset-y-0 right-0 flex" style={{ width: Math.max(width, -x), opacity: x === 0 ? 0 : 1, transition: x === 0 ? 'opacity 0s 280ms' : 'none' }} aria-hidden={!full && x === 0}>
         {actions.map((a) => (
           <button
             key={a.label}
             type="button"
-            tabIndex={x === 0 ? -1 : 0}
+            aria-label={a.name}
+            tabIndex={!full && x === 0 ? -1 : 0}
+            onFocus={() => full && x === 0 && !st.current && setX(-width)}
+            onBlur={() => full && setX((cur) => (cur === -width ? 0 : cur))}
             onClick={() => {
               setX(0)
-              a.onClick()
+              void a.onClick()
             }}
             className={cx(
               'flex flex-1 flex-col items-center justify-center gap-1 text-footnote font-semibold text-white',

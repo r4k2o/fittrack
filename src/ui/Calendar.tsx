@@ -1,13 +1,20 @@
 // A month calendar in a card in the middle of the screen: large days, tap one to choose
-// it. Arrows and a swipe change the month.
+// it. Arrows and a swipe change the month. Days can carry a dot (there is data) or a colour
+// (a workout is planned or done), explained below the month.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { localDay, parseDay, weekStart, addDays } from '../lib/dates'
 import { IconChevronLeft, IconChevronRight } from './icons'
+import { isSolid, MARK_FILL, MARK_TEXT, type DayMark } from './dayMarks'
 import { cx, IconButton } from './kit'
 import { haptic } from './motion'
 
 const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
+const LEGEND: { mark: DayMark; label: string }[] = [
+  { mark: 'done', label: 'Trainiert' },
+  { mark: 'planned', label: 'Geplant' },
+  { mark: 'missed', label: 'Verpasst' },
+]
 const monthFmt = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' })
 const dayFmt = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })
 
@@ -23,6 +30,7 @@ export function CalendarDialog({
   today,
   onSelect,
   marked,
+  marks,
   onMonth,
   title,
 }: {
@@ -33,6 +41,8 @@ export function CalendarDialog({
   onSelect: (day: string) => void
   /** Days with data get a dot. */
   marked?: ReadonlySet<string>
+  /** Days filled in a colour, as in the week strip. */
+  marks?: ReadonlyMap<string, DayMark>
   /** The first and last day on show, to load the marks for. */
   onMonth?: (from: string, to: string) => void
   title?: ReactNode
@@ -111,11 +121,13 @@ export function CalendarDialog({
           {days.map((d) => {
             const inMonth = d.slice(0, 7) === first.slice(0, 7)
             const selected = d === value
+            const mark = marks?.get(d)
+            const solid = isSolid(mark)
             return (
               <button
                 key={d}
                 type="button"
-                aria-label={dayFmt.format(parseDay(d))}
+                aria-label={`${dayFmt.format(parseDay(d))}${mark ? `, ${MARK_TEXT[mark]}` : ''}`}
                 aria-pressed={selected}
                 aria-current={d === today ? 'date' : undefined}
                 onClick={() => choose(d)}
@@ -123,8 +135,10 @@ export function CalendarDialog({
               >
                 <span
                   className={cx(
-                    'flex size-11 items-center justify-center rounded-full text-title3 tabular-nums',
-                    selected ? 'bg-ink font-semibold text-page' : d === today ? 'font-semibold text-[var(--today-ink)]' : inMonth ? '' : 'text-ink-3 opacity-60',
+                    'flex items-center justify-center rounded-full text-title3 tabular-nums',
+                    mark ? cx('size-10', MARK_FILL[mark], !inMonth && 'opacity-45') : 'size-11',
+                    mark && selected && 'ring-2 ring-ink ring-offset-2 ring-offset-[var(--surface)]',
+                    !mark && selected ? 'bg-ink font-semibold text-page' : !solid && d === today ? 'font-semibold text-[var(--today-ink)]' : !solid && !inMonth && 'text-ink-3 opacity-60',
                   )}
                 >
                   {parseDay(d).getDate()}
@@ -134,6 +148,16 @@ export function CalendarDialog({
             )
           })}
         </div>
+        {marks && (
+          <p aria-hidden className="mt-3 flex min-h-5 justify-center gap-4 text-footnote font-semibold text-ink-2">
+            {LEGEND.filter((l) => days.some((d) => marks.get(d) === l.mark)).map((l) => (
+              <span key={l.mark} className="flex items-center gap-1.5">
+                <span className={cx('size-2.5 rounded-full', MARK_FILL[l.mark])} />
+                {l.label}
+              </span>
+            ))}
+          </p>
+        )}
         <button type="button" onClick={() => choose(today)} className="press mt-3 flex min-h-12 w-full items-center justify-center rounded-full bg-fill text-headline">
           Heute
         </button>

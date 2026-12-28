@@ -60,7 +60,7 @@ function Main({ title, sub, play }: { title: ReactNode; sub?: ReactNode; play?: 
   )
 }
 
-export function TrainingCard({ date, today, onOpen }: { date: string; today: string; onOpen?: (day: PlanDayFull) => void }) {
+export function TrainingCard({ date, today, onOpen }: { date: string; today: string; onOpen: (day: PlanDayFull) => void }) {
   const navigate = useNavigate()
   const now = useNow(30_000)
   const start = useStartWorkout()
@@ -98,8 +98,8 @@ export function TrainingCard({ date, today, onOpen }: { date: string; today: str
     // Without equipment there is nothing to switch to.
     const canSwitch = !data.missed && !!data.plan && planAnswers(data.plan.plan)?.equipment !== 'bodyweight'
     return (
-      <Shell tone="grad-violet" onOpen={onOpen && (() => onOpen(day))} openLabel={`${day.name}: Übungen ansehen`}>
-        <Label icon={<IconTrain size={18} />} right={onOpen && <IconChevronRight size={18} />}>
+      <Shell tone="grad-violet" onOpen={() => onOpen(day)} openLabel={`${day.name}: Übungen ansehen`}>
+        <Label icon={<IconTrain size={18} />} right={<IconChevronRight size={18} />}>
           {data.missed ? 'Verpasst' : 'Training'}
         </Label>
         <Main

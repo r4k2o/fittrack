@@ -321,16 +321,12 @@ export async function restorePlanExercises(rows: PlanExercise[]): Promise<void> 
   })
 }
 
-export async function movePlanExercise(id: string, dir: -1 | 1): Promise<void> {
+/** Puts a day's exercises in this order. */
+export async function orderPlanExercises(dayId: string, ids: readonly string[]): Promise<void> {
   await db.transaction('rw', db.planExercises, async () => {
-    const row = await db.planExercises.get(id)
-    if (!row) return
-    const list = await db.planExercises.where('planDayId').equals(row.planDayId).sortBy('order')
-    const i = list.findIndex((r) => r.id === id)
-    const j = i + dir
-    if (j < 0 || j >= list.length) return
-    ;[list[i], list[j]] = [list[j], list[i]]
-    await renumberExercises(list)
+    const list = await db.planExercises.where('planDayId').equals(dayId).sortBy('order')
+    const place = (r: PlanExercise) => (ids.includes(r.id) ? ids.indexOf(r.id) : ids.length)
+    await renumberExercises(list.sort((x, y) => place(x) - place(y)))
   })
 }
 
@@ -539,6 +535,13 @@ export async function trainingMarks(monday: string, today = localDay()): Promise
     }
   for (const s of sessions) marks.set(s.date, 'done')
   return marks
+}
+
+/** The marks of several weeks, for the month calendar; `from` is a Monday. */
+export async function trainingMarksBetween(from: string, to: string, today = localDay()): Promise<Map<string, CalendarMark>> {
+  const weeks: Promise<Map<string, CalendarMark>>[] = []
+  for (let monday = from; monday <= to; monday = addDays(monday, 7)) weeks.push(trainingMarks(monday, today))
+  return new Map((await Promise.all(weeks)).flatMap((m) => [...m]))
 }
 
 // ---- questionnaire --------------------------------------------------------------------------

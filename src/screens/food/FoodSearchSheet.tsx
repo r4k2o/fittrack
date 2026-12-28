@@ -1,26 +1,21 @@
-// Pick a food from the local list: typo-tolerant search, recent foods when empty.
+// Pick a food: the same search as when logging, recent foods when empty.
 
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useMemo, useState } from 'react'
-import { db, type Food } from '../../db'
+import { useState } from 'react'
+import type { Food } from '../../db'
+import { useToday } from '../../hooks'
 import { fmtInt } from '../../lib/format'
-import { buildFoodIndex, searchFoods } from '../../lib/foodSearch'
+import { brandLine } from '../../lib/products'
 import { recentFoods } from '../../store/foods'
+import { keepFood } from '../../store/products'
 import { EmptyState, SearchField, Sheet, Spinner } from '../../ui/kit'
+import { useFoodSearch } from './useFoodSearch'
 
 export function FoodSearchSheet({ open, title, onPick, onClose }: { open: boolean; title: string; onPick: (f: Food) => void; onClose: () => void }) {
   const [q, setQ] = useState('')
-  const foods = useLiveQuery(() => (open ? db.foods.toArray() : []), [open])
   const recent = useLiveQuery(() => (open ? recentFoods(20) : []), [open])
-  const index = useMemo(() => (foods?.length ? buildFoodIndex(foods) : null), [foods])
-  const byId = useMemo(() => new Map((foods ?? []).map((f) => [f.id, f])), [foods])
-  const list = useMemo(() => {
-    if (!q.trim()) return recent ?? null
-    if (!index) return []
-    return searchFoods(index, q, new Map(), 40)
-      .map((id) => byId.get(id))
-      .filter((f): f is Food => !!f)
-  }, [q, index, byId, recent])
+  const { results, loading } = useFoodSearch(q, { today: useToday(), active: open })
+  const list = q.trim() ? (results?.length || !loading ? results : null) : (recent ?? null)
 
   return (
     <Sheet
@@ -44,22 +39,22 @@ export function FoodSearchSheet({ open, title, onPick, onClose }: { open: boolea
               <button
                 key={f.id}
                 type="button"
-                onClick={() => {
+                onClick={async () => {
                   setQ('')
-                  onPick(f)
+                  onPick(await keepFood(f))
                 }}
                 className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-fill-strong"
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-base">{f.name}</span>
-                  {f.brand && <span className="block truncate text-subhead text-ink-2">{f.brand}</span>}
+                  {brandLine(f) && <span className="block truncate text-subhead text-ink-2">{brandLine(f)}</span>}
                 </span>
                 <span className="shrink-0 text-subhead tabular-nums text-ink-2">{fmtInt(f.per100.kcal)} kcal/100 g</span>
               </button>
             ))}
           </div>
         ) : (
-          <EmptyState title={q.trim() ? `Nichts gefunden für „${q}“` : 'Noch keine Lebensmittel'}>Scanne zuerst die Packung, trag es vom Etikett ein oder importiere unter Account eine Lebensmittelliste.</EmptyState>
+          <EmptyState title={q.trim() ? `Nichts gefunden für „${q}“` : 'Noch keine Lebensmittel'}>Probiere ein anderes Wort, scanne die Packung oder trag es vom Etikett ein.</EmptyState>
         )}
       </div>
     </Sheet>

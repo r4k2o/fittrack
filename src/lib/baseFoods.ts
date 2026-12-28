@@ -1,6 +1,6 @@
 // Reads the built-in food database (data/baseFoods.ts) into rows for the food list.
 
-import { BASE_FOODS_TEXT } from '../data/baseFoods'
+import { BASE_FOODS_TEXT, STAPLES } from '../data/baseFoods'
 import type { ListFood } from '../store/foods'
 import { normalizeTerm } from './foodSearch'
 
@@ -39,6 +39,7 @@ export function parseBaseFoods(text: string = BASE_FOODS_TEXT): ListFood[] {
         .map((s) => s.split('='))
         .filter((p2) => p2.length === 2 && Number(p2[1]) > 0)
         .map(([n, g]) => ({ name: n.trim(), grams: Number(g) })),
+      ...(STAPLES.has(name.trim()) ? { popularity: 90 } : {}),
       trusted: true,
     })
   }

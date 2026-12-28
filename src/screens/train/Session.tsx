@@ -14,13 +14,13 @@ import { alternativesFor, SETS_PER_EXERCISE } from '../../lib/planner'
 import { ASSISTED, defaultRepRange, defaultRestSec } from '../../lib/training'
 import { alreadyWarm, nextWarmup, setupOf, suggestWarmups, WARMUP_REST_SEC, warmupKg, workSets, type WarmupSet } from '../../lib/warmup'
 import {
-  closeSetGap,
   deleteSession,
   deleteSet,
   finishSession,
   getSetup,
   logSet,
   nextTargetFor,
+  removeSet,
   renameSession,
   saveSetup,
   sessionPrescriptions,
@@ -30,14 +30,16 @@ import {
   updateSet,
 } from '../../store/training'
 import { IconCheck, IconChevronDown, IconChevronRight, IconDots, IconPlus, IconRepeat, IconTrash, IconTrophy, IconX } from '../../ui/icons'
-import { Button, cx, EmptyState, Group, IconButton, ListRow, NumberInput, Sheet, TextInput } from '../../ui/kit'
+import { Button, cx, EmptyState, Group, IconButton, ListRow, NumberInput, Sheet, SwipeRow, TextInput } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
 import { ExercisePicker } from './ExercisePicker'
 import { ExerciseHistorySheet } from '../shared/ExerciseHistory'
+import { ExerciseIcon } from '../shared/ExerciseIcon'
 import { MotionIcon } from '../shared/ExerciseMotion'
+import { ReorderSheet } from '../shared/ReorderSheet'
 import { ProgressChip } from './ProgressChip'
-import { SetKindButton, SetKindSheet, setName } from './SetKind'
+import { SetKindButton, SetKindMenu, setName, type KindChoice } from './SetKind'
 
 // ---- rest timer ----------------------------------------------------------------
 
@@ -216,7 +218,7 @@ function ExerciseCard({
   const seconds = ex.unit === 'seconds'
   const bodyweight = ex.equipment === 'bodyweight' || ex.equipment === 'band'
   const [planned, setPlanned] = useState<Rows | null>(null)
-  const [choosing, setChoosing] = useState<{ kind: SetKind; index: number } | null>(null)
+  const [choosing, setChoosing] = useState<KindChoice | null>(null)
   const closeChoice = useCallback(() => setChoosing(null), [])
 
   useEffect(() => {
@@ -323,12 +325,29 @@ function ExerciseCard({
     keep(next)
   }
 
-  const removeSet = async (kind: SetKind, i: number) => {
+  const remove = async (kind: SetKind, i: number) => {
+    if (kind === 'work' && work.length < 2) {
+      toast({ message: 'Der letzte Satz bleibt. Die ganze Übung entfernst du über die drei Punkte.' })
+      return
+    }
+    const before = current()
     const next = current()
-    next[kind].splice(i, 1)
-    await closeSetGap(session.id, ex.id, kind, i)
+    const [row] = next[kind].splice(i, 1)
+    const kept = kind === 'warmup' || ownCount
+    const undo = await removeSet(session.id, ex.id, kind, i)
     setPlanned(next)
-    if (kind === 'warmup' || ownCount) keep(next)
+    if (kept) keep(next)
+    toast({
+      message: `${setName(kind, i)} gelöscht`,
+      action: {
+        label: 'Rückgängig',
+        onClick: async () => {
+          await undo()
+          setPlanned((cur) => cur && { ...cur, [kind]: [...cur[kind].slice(0, i), row, ...cur[kind].slice(i)] })
+          if (kept) keep(before)
+        },
+      },
+    })
   }
 
   const switchKind = async (kind: SetKind, i: number) => {
@@ -351,7 +370,6 @@ function ExerciseCard({
     keep(next, true)
   }
 
-  const lastWork = work.at(-1)
   return (
     <section className="card animate-rise p-4" style={{ '--i': index } as CSSProperties}>
       <div className="flex items-start gap-3">
@@ -391,51 +409,47 @@ function ExerciseCard({
           const done = !!set
           const name = setName(kind, i)
           return (
-            <div key={`${kind}-${i}`} className={cx('grid grid-cols-[2.75rem_1fr_1fr_3.25rem] items-center gap-2 rounded-2xl p-1 transition-colors duration-300', done && 'bg-brand-soft')}>
-              <SetKindButton kind={kind} index={i} done={done} onClick={() => setChoosing({ kind, index: i })} />
-              <NumberInput value={weight} ariaLabel={`${name} Gewicht`} placeholder={bodyweight ? '0' : '–'} onChange={(n) => edit(kind, i, { weight: n })} inputClassName="!min-h-12 text-headline" />
-              <NumberInput
-                value={reps}
-                integer
-                ariaLabel={`${name} ${seconds ? 'Sekunden' : 'Wiederholungen'}`}
-                placeholder={String(range[1])}
-                onChange={(n) => edit(kind, i, { reps: n })}
-                inputClassName="!min-h-12 text-headline"
-              />
-              <button
-                type="button"
-                aria-label={done ? `${name} zurücknehmen` : `${name} erledigt`}
-                aria-pressed={done}
-                onClick={() => void tick(kind, i)}
-                className={cx('press flex size-12 items-center justify-center rounded-2xl transition-colors duration-200', done ? 'btn-accent animate-pop' : 'bg-fill text-ink-3')}
-              >
-                <IconCheck size={26} />
-              </button>
-            </div>
+            <SwipeRow
+              key={`${kind}-${i}`}
+              full
+              className="rounded-2xl"
+              actions={[{ label: 'Löschen', name: `${name} löschen`, icon: <IconTrash size={18} />, tone: 'danger', onClick: () => remove(kind, i) }]}
+            >
+              <div className={cx('grid grid-cols-[2.75rem_1fr_1fr_3.25rem] items-center gap-2 rounded-2xl p-1 transition-colors duration-300', done && 'bg-brand-soft')}>
+                <SetKindButton kind={kind} index={i} done={done} onChoose={(at) => setChoosing({ kind, index: i, at })} />
+                <NumberInput value={weight} ariaLabel={`${name} Gewicht`} placeholder={bodyweight ? '0' : '–'} onChange={(n) => edit(kind, i, { weight: n })} inputClassName="!min-h-12 text-headline" />
+                <NumberInput
+                  value={reps}
+                  integer
+                  ariaLabel={`${name} ${seconds ? 'Sekunden' : 'Wiederholungen'}`}
+                  placeholder={String(range[1])}
+                  onChange={(n) => edit(kind, i, { reps: n })}
+                  inputClassName="!min-h-12 text-headline"
+                />
+                <button
+                  type="button"
+                  aria-label={done ? `${name} zurücknehmen` : `${name} erledigt`}
+                  aria-pressed={done}
+                  onClick={() => void tick(kind, i)}
+                  className={cx('press flex size-12 items-center justify-center rounded-2xl transition-colors duration-200', done ? 'btn-accent animate-pop' : 'bg-fill text-ink-3')}
+                >
+                  <IconCheck size={26} />
+                </button>
+              </div>
+            </SwipeRow>
           )
         })}
       </div>
-      <div className="mt-3 flex gap-2">
+      <div className="mt-3 flex items-center gap-1">
         <button type="button" aria-label="Satz hinzufügen" onClick={addSet} className="press flex h-11 min-w-0 flex-1 items-center justify-center gap-1 rounded-full bg-fill text-subhead font-semibold text-ink">
           <IconPlus size={18} /> Satz
         </button>
-        <button type="button" aria-label="Aufwärmsatz hinzufügen" onClick={addWarmup} className="press flex h-11 min-w-0 flex-1 items-center justify-center gap-1 rounded-full bg-fill text-subhead font-semibold text-ink">
-          <IconPlus size={18} /> Aufwärmen
+        <button type="button" onClick={addWarmup} className="press flex h-11 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-footnote font-semibold text-ink-2">
+          <IconPlus size={14} /> Aufwärmsatz
         </button>
-        {work.length > 1 && lastWork && !lastWork.set && (
-          <button type="button" aria-label="Letzten Satz entfernen" onClick={() => void removeSet('work', lastWork.index)} className="press flex size-11 shrink-0 items-center justify-center rounded-full bg-fill text-ink-2">
-            <IconTrash size={20} />
-          </button>
-        )}
       </div>
 
-      <SetKindSheet
-        open={choosing}
-        hint="Die Art und deine Aufwärmsätze gelten ab jetzt bei jedem Training mit dieser Übung."
-        onClose={closeChoice}
-        onPick={() => choosing && void switchKind(choosing.kind, choosing.index)}
-        onRemove={choosing && !loggedAt(choosing.kind, choosing.index) && (choosing.kind === 'warmup' || work.length > 1) ? () => void removeSet(choosing.kind, choosing.index) : undefined}
-      />
+      <SetKindMenu choice={choosing} onClose={closeChoice} onPick={() => choosing && void switchKind(choosing.kind, choosing.index)} />
     </section>
   )
 }
@@ -471,6 +485,7 @@ export default function Session() {
   const swapping = picker?.mode === 'swap'
   const library = useLiveQuery(async () => (swapping ? db.exercises.toArray() : null), [swapping])
   const [finishing, setFinishing] = useState(false)
+  const [sorting, setSorting] = useState(false)
   const [renaming, setRenaming] = useState<string | null>(null)
   useWakeLock(!!session && !session.endedAt)
 
@@ -538,16 +553,6 @@ export default function Session() {
         },
       },
     })
-  }
-
-  const move = async (exId: string, dir: -1 | 1) => {
-    const index = ids.indexOf(exId)
-    const j = index + dir
-    if (index < 0 || j < 0 || j >= ids.length) return
-    const next = [...ids]
-    ;[next[index], next[j]] = [next[j], next[index]]
-    await setSessionExercises(session.id, next)
-    setMenu(null)
   }
 
   const suggestAgain = async (exId: string) => {
@@ -642,12 +647,26 @@ export default function Session() {
               }}
             />
             {menuSetup && <ListRow title="Aufwärmsätze neu vorschlagen" subtitle="Statt der von dir eingestellten" onClick={() => void suggestAgain(menuEx.id)} />}
-            {ids[0] !== menuEx.id && <ListRow title="Nach oben" onClick={() => void move(menuEx.id, -1)} />}
-            {ids.at(-1) !== menuEx.id && <ListRow title="Nach unten" onClick={() => void move(menuEx.id, 1)} />}
+            {exercises.length > 1 && (
+              <ListRow
+                title="Neu anordnen"
+                onClick={() => {
+                  setSorting(true)
+                  setMenu(null)
+                }}
+              />
+            )}
             <ListRow title={menuHasSets ? 'Mit Sätzen entfernen' : 'Entfernen'} destructive onClick={() => void remove(menuEx.id)} />
           </Group>
         )}
       </Sheet>
+
+      <ReorderSheet
+        open={sorting}
+        items={exercises.map((e) => ({ id: e.id, name: e.name, picture: <ExerciseIcon ex={e} size={44} /> }))}
+        onOrder={(next) => void setSessionExercises(session.id, next)}
+        onClose={() => setSorting(false)}
+      />
 
       <Sheet
         open={finishing}

@@ -30,7 +30,7 @@ describe('recipes', () => {
     const r = { id: 'r1', name: 'Rice bowl', servings: 4, cookedWeightG: 1000, ingredients: [{ foodId: 'rice', grams: 200 }, { foodId: 'chicken', grams: 400 }], createdAt: 'x', updatedAt: 'x' } as Recipe
     const f = recipeAsFood(r, foods)
     expect(f.id).toBe('recipe:r1')
-    expect(f.servings).toEqual([{ name: 'serving', grams: 250 }])
+    expect(f.servings).toEqual([{ name: 'Portion', grams: 250 }])
     expect(recipeIdOf(f.id)).toBe('r1')
     expect(recipeIdOf('list:abc')).toBeNull()
   })

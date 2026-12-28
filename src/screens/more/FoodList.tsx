@@ -1,7 +1,7 @@
-// The built-in food database ships with the app (common foods, typical values, Austrian
-// names). Anyone who wants a bigger table can import one instead (BLS 4.0, or USDA
-// FoodData Central, as CSV or JSON); columns are guessed and shown for checking first.
-// Packaged products come from the online search at Open Food Facts.
+// The built-in food database ships with the app: common foods with typical values and
+// Austrian names, and thousands of products from the shops. Anyone who wants another table
+// can import one (USDA FoodData Central, or a list of their own, as CSV or JSON); columns
+// are guessed and shown for checking first. More products come from the online search.
 
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState } from 'react'
@@ -71,14 +71,14 @@ export default function FoodList() {
             </p>
             {meta.name === BASE_LIST_NAME && (
               <p className="mt-2 text-subhead text-ink-2">
-                Typische Durchschnittswerte pro 100 g mit österreichischen Namen und üblichen Portionen. Markenprodukte findest du in der Suche unter „Online suchen“ oder per Barcode.
+                Grundlebensmittel und Gerichte mit österreichischen Namen und üblichen Portionen. Dazu kennt die Suche rund {fmtInt(6000)} Produkte aus dem Handel, zum Beispiel von Hofer, Lidl, Spar, Billa und dm, auch ohne Internet.
               </p>
             )}
           </>
         ) : (
           <>
             <p className="text-title3">Keine Lebensmittelliste</p>
-            <p className="mt-1 text-subhead text-ink-2">Die Suche findet nur, was du gescannt oder angelegt hast, und online Markenprodukte.</p>
+            <p className="mt-1 text-subhead text-ink-2">Die Suche findet Produkte aus dem Handel und was du selbst angelegt hast, aber keine Grundlebensmittel.</p>
             <Button
               block
               className="mt-3"
@@ -104,19 +104,12 @@ export default function FoodList() {
         </Notice>
       )}
 
-      <SectionTitle>Woher bekommen</SectionTitle>
+      <SectionTitle>Eigene Liste</SectionTitle>
       <Card className="space-y-2 text-subhead text-ink-2">
         <p>
-          <b className="text-ink">BLS 4.0</b>, der Bundeslebensmittelschlüssel (7.140 Lebensmittel), ist kostenlos auf{' '}
-          <a className="text-ink underline" href="https://blsdb.de" target="_blank" rel="noreferrer">
-            blsdb.de
-          </a>
-          . Den Download in Numbers oder Excel öffnen, als CSV exportieren und hier importieren. Vor dem öffentlichen Teilen die Lizenz lesen.
+          Die eingebaute Datenbank reicht im Alltag. Eine eigene Tabelle geht als CSV oder JSON, zum Beispiel <b className="text-ink">USDA FoodData Central</b> (Englisch, gemeinfrei).
         </p>
-        <p>
-          <b className="text-ink">USDA FoodData Central</b> (Englisch, gemeinfrei) geht genauso.
-        </p>
-        <p>Gebraucht werden Name, Energie (kcal oder kJ), Eiweiß, Kohlenhydrate und Fett pro 100 g; Ballaststoffe, Zucker, gesättigte Fette und Salz (oder Natrium) werden genutzt, wenn vorhanden. Ein neuer Import ersetzt die Liste, dein Verlauf bleibt.</p>
+        <p>Gebraucht werden Name, Energie (kcal oder kJ), Eiweiß, Kohlenhydrate und Fett pro 100 g; Ballaststoffe, Zucker, gesättigte Fette und Salz (oder Natrium) werden genutzt, wenn vorhanden. Ein Import ersetzt die Grundlebensmittel; dein Verlauf und alles, was du schon gegessen oder verkocht hast, bleibt.</p>
       </Card>
       {meta && (
         <Button block variant="ghost" className="mt-2 !text-danger" onClick={() => setConfirmRemove(true)}>
@@ -131,14 +124,14 @@ export default function FoodList() {
             <ListRow
               key={f.id}
               title={f.name}
-              subtitle={[f.brand, f.source === 'off' ? 'gescannt' : 'selbst angelegt', f.flagged ? 'Werte prüfen' : null].filter(Boolean).join(' · ')}
+              subtitle={[f.brand, f.source === 'off' ? 'Produkt' : 'selbst angelegt', f.flagged ? 'Werte prüfen' : null].filter(Boolean).join(' · ')}
               detail={`${fmtInt(f.per100.kcal)} kcal`}
               onClick={() => navigate(`/food/edit/${f.id}`)}
             />
           ))}
         </Group>
       ) : (
-        <EmptyState title="Noch nichts gescannt oder angelegt">Gescannte Produkte und vom Etikett eingetragene Lebensmittel erscheinen hier und lassen sich korrigieren.</EmptyState>
+        <EmptyState title="Noch nichts eingetragen oder angelegt">Eingetragene Produkte und vom Etikett abgetippte Lebensmittel erscheinen hier und lassen sich korrigieren.</EmptyState>
       )}
 
       <Sheet

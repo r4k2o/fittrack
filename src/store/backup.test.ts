@@ -1,6 +1,6 @@
 import { strToU8, unzipSync, zipSync, strFromU8 } from 'fflate'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { db, newRow, SCHEMA_VERSION, type Exercise, type Photo } from '../db'
+import { db, newRow, SCHEMA_VERSION, type Exercise, type Photo, type Recipe } from '../db'
 import { decodeBackup } from '../lib/backup'
 import { applyRestore, exportBackup, previewRestore, readBackup } from './backup'
 import { logQuickAdd } from './diary'
@@ -86,6 +86,30 @@ describe('backup', () => {
     expect(plan.find((p) => p.store === 'diaryEntries')).toMatchObject({ add: 0, update: 0, unchanged: 1, remove: 0 })
     await applyRestore(decoded.content, 'merge')
     expect((await db.diaryEntries.toArray()).map((e) => e.name).sort()).toEqual(['Apple', 'Oats, edited'])
+  })
+
+  it('always carries the photos of recipes, as files', async () => {
+    const recipe = newRow<Recipe>({
+      name: 'Lasagne',
+      ingredients: [],
+      servings: 4,
+      picture: { image: new Blob([new Uint8Array([1, 2, 3])], { type: 'image/jpeg' }), thumbnail: new Blob([new Uint8Array([4])], { type: 'image/jpeg' }) },
+    })
+    await db.recipes.add(recipe)
+    const plain = newRow<Recipe>({ name: 'Suppe', ingredients: [], servings: 2 })
+    await db.recipes.add(plain)
+    const file = await exportBackup(false)
+    const entries = unzipSync(new Uint8Array(await file.arrayBuffer()))
+    expect(Object.keys(entries).filter((k) => k.startsWith('recipes/'))).toHaveLength(2)
+
+    await db.recipes.clear()
+    const decoded = await readBackup(file)
+    if (!decoded.ok) throw new Error(decoded.errors.join())
+    await applyRestore(decoded.content, 'replace')
+    const back = (await db.recipes.get(recipe.id))!
+    expect(new Uint8Array(await back.picture!.image.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]))
+    expect(new Uint8Array(await back.picture!.thumbnail.arrayBuffer())).toEqual(new Uint8Array([4]))
+    expect((await db.recipes.get(plain.id))?.picture).toBeUndefined()
   })
 
   it('carries photos as files inside the zip when asked', async () => {

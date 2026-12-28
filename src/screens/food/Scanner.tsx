@@ -1,5 +1,6 @@
-// Barcode to product: camera preview with a framing box → decoder → local foods
-// first (a product scanned once works offline) → Open Food Facts on a miss →
+// Barcode to product: camera preview with a framing box → decoder → the user's foods
+// first (a product scanned once works offline) → Open Food Facts on a miss, or without a
+// network the products in the app →
 // confirmation card. From the food page it goes on to the portion screen; a recipe takes
 // the product as an ingredient. A product nobody knows can be added by hand once; it is
 // saved with its barcode.
@@ -16,6 +17,7 @@ import { fmt1, fmt2, fmtInt } from '../../lib/format'
 import { checkEnergy } from '../../lib/macros'
 import { mealForNow } from '../../store/diary'
 import { findByBarcode, saveFood, type NewFood } from '../../store/foods'
+import { loadProducts, productInput } from '../../store/products'
 import { IconBolt, IconCamera, IconKeyboard, IconX } from '../../ui/icons'
 import { Button, cx, Notice, Sheet, Spinner, TextInput } from '../../ui/kit'
 import { useToast } from '../../ui/toast'
@@ -74,7 +76,10 @@ export function ScanView({ onFood, onForm, onClose, children }: { onFood: (food:
         return
       }
       const res = await fetchProduct(code)
+      // the values on the pack may be newer online; without a network the ones in the app do
+      const known = res.status === 'found' ? undefined : await loadProducts().then((p) => p.byBarcode.get(code), () => undefined)
       if (res.status === 'found') setPhase({ kind: 'product', food: res.food })
+      else if (known) setPhase({ kind: 'product', food: productInput(known) })
       else if (res.status === 'incomplete') setPhase({ kind: 'notFound', code, name: res.partial.name, brand: res.partial.brand })
       else if (res.status === 'notFound') setPhase({ kind: 'notFound', code })
       else setPhase({ kind: 'error', code, message: res.message })

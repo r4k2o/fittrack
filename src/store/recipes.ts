@@ -2,7 +2,7 @@
 // food (as a food with a `recipe:` id); a saved meal logs its items with the macro
 // snapshots they had when it was saved.
 
-import { db, newRow, type DiaryEntry, type Food, type Meal, type MealTemplate, type Recipe } from '../db'
+import { db, newRow, type DiaryEntry, type Food, type Meal, type MealTemplate, type Picture, type Recipe } from '../db'
 import { recipeAsFood } from '../lib/recipes'
 
 export interface RecipeDraft {
@@ -11,6 +11,7 @@ export interface RecipeDraft {
   servings: number
   cookedWeightG: number | null
   ingredients: { foodId: string; grams: number }[]
+  picture?: Picture | null
 }
 
 export async function listRecipes(): Promise<Recipe[]> {
@@ -24,6 +25,7 @@ export async function saveRecipe(draft: RecipeDraft): Promise<Recipe> {
     servings: Math.max(1, Math.round(draft.servings)),
     cookedWeightG: draft.cookedWeightG && draft.cookedWeightG > 0 ? draft.cookedWeightG : null,
     ingredients: draft.ingredients.filter((i) => i.grams > 0),
+    picture: draft.picture ?? null,
   }
   if (draft.id) {
     const prev = await db.recipes.get(draft.id)

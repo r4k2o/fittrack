@@ -1,28 +1,32 @@
 // Adding food in two steps: find it (search, scan, photo, speech, or the lists below),
 // then choose the amount and the meal in the sheet, right before it is logged. The search
-// covers everything: own foods, recipes, saved meals and, online, packaged products.
+// covers everything: own foods, recipes, saved meals, the built-in foods and thousands of
+// products from the shops, and online, on request, the rest of them.
 
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { db, type Food, type Meal, type MealTemplate } from '../../db'
+import type { Food, Meal, MealTemplate } from '../../db'
 import { searchProducts } from '../../adapters/openFoodFacts'
 import { aiConfig } from '../../adapters/vision'
 import { useToday } from '../../hooks'
 import { fmtAmount } from '../../lib/amount'
-import { addDays, daysBetween, relativeDay } from '../../lib/dates'
+import { relativeDay } from '../../lib/dates'
 import { fmt1, fmtInt } from '../../lib/format'
-import { buildFoodIndex, matchesName, searchFoods, type Usage } from '../../lib/foodSearch'
+import { matchesName } from '../../lib/foodSearch'
 import { mealForNow } from '../../store/diary'
 import { recentFoods, saveFood, type NewFood } from '../../store/foods'
 import { listMealTemplates, recipeFoods } from '../../store/recipes'
+import { brandLine } from '../../lib/products'
 import { recipeIdOf } from '../../lib/recipes'
 import { IconBarcode, IconBolt, IconCamera, IconEdit, IconFood, IconList, IconMic, IconPlus, IconSearch } from '../../ui/icons'
 import { Button, EmptyState, IconButton, IconTile, Screen, SearchField, SectionTitle, Segmented, Spinner } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { setPendingPhoto } from './pendingPhoto'
 import { PortionSheet } from './PortionSheet'
+import { DishThumb } from './RecipePicture'
 import { SavedMealSheet } from './SavedMealSheet'
+import { useFoodSearch } from './useFoodSearch'
 
 type Tab = 'recent' | 'recipes'
 
@@ -34,10 +38,11 @@ function usualPortion(f: Food): { grams: number; label: string } {
   return { grams: 100, label: '100 g' }
 }
 
-function Row({ title, subtitle, kcal, unit = 'kcal', onClick, aside }: { title: string; subtitle: string; kcal: number; unit?: string; onClick: () => void; aside?: ReactNode }) {
+function Row({ title, subtitle, kcal, unit = 'kcal', picture, onClick, aside }: { title: string; subtitle: string; kcal: number; unit?: string; picture?: ReactNode; onClick: () => void; aside?: ReactNode }) {
   return (
     <div className="flex items-center">
       <button type="button" onClick={onClick} className="press-row flex min-h-[60px] min-w-0 flex-1 items-center gap-3 px-4 py-2.5 text-left">
+        {picture}
         <span className="min-w-0 flex-1">
           <span className="block truncate text-base">{title}</span>
           <span className="block truncate text-subhead text-ink-2">{subtitle}</span>
@@ -72,35 +77,10 @@ export default function AddFood() {
   const canPhoto = useLiveQuery(async () => !!(await aiConfig()), [])
   const photo = useRef<HTMLInputElement>(null)
 
-  const foods = useLiveQuery(async () => [...(await db.foods.toArray()), ...(await recipeFoods())])
   const templates = useLiveQuery(() => listMealTemplates())
-  const index = useMemo(() => (foods ? buildFoodIndex(foods) : null), [foods])
-  const byId = useMemo(() => new Map((foods ?? []).map((f) => [f.id, f])), [foods])
-  const usage = useLiveQuery(async () => {
-    const map = new Map<string, Usage>()
-    await db.foods.where('source').anyOf('off', 'custom').each((f) => map.set(f.id, { count: 0, own: true }))
-    await db.diaryEntries
-      .where('date')
-      .between(addDays(today, -60), today, true, true)
-      .each((e) => {
-        const key = e.foodId ?? (e.recipeId ? `recipe:${e.recipeId}` : null)
-        if (!key) return
-        const u = map.get(key) ?? { count: 0 }
-        u.count += 1
-        const ago = daysBetween(e.date, today)
-        if (u.daysAgo == null || ago < u.daysAgo) u.daysAgo = ago
-        map.set(key, u)
-      })
-    return map
-  }, [today])
   const list = useLiveQuery(() => (tab === 'recent' ? recentFoods(20) : recipeFoods()), [tab])
 
-  const results = useMemo(() => {
-    if (!index || !query.trim()) return null
-    return searchFoods(index, query, usage ?? new Map())
-      .map((id) => byId.get(id))
-      .filter((f): f is Food => !!f)
-  }, [index, query, usage, byId])
+  const { results, loading } = useFoodSearch(query, { today, recipes: true })
   const savedMeals = results ? (templates ?? []).filter((t) => matchesName(t.name, query)) : []
 
   // Open Food Facts: millions of packaged products by name or brand. It runs on its own when
@@ -113,7 +93,7 @@ export default function AddFood() {
     const rowsFound = await searchProducts(text)
     setOnline((cur) => (cur?.query === text ? { query: text, busy: false, rows: rowsFound } : cur))
   }
-  const fewLocal = !!results && results.length < 3
+  const fewLocal = !!results && !loading && results.length < 3
   useEffect(() => {
     if (!fewLocal || q.length < 3) return
     const t = window.setTimeout(() => {
@@ -136,10 +116,10 @@ export default function AddFood() {
   }
   const foodRow = (f: Food) => {
     const p = usualPortion(f)
-    return <Row key={f.id} title={f.name} subtitle={[f.brand, p.label].filter(Boolean).join(' · ')} kcal={(f.per100.kcal * p.grams) / 100} onClick={() => setPicked(f)} aside={editButton(f)} />
+    return <Row key={f.id} title={f.name} subtitle={[brandLine(f), p.label].filter(Boolean).join(' · ')} kcal={(f.per100.kcal * p.grams) / 100} picture={recipeIdOf(f.id) && ((tab === 'recipes' && !results) || f.picture) ? <DishThumb picture={f.picture} /> : undefined} onClick={() => setPicked(f)} aside={editButton(f)} />
   }
   const mealRow = (t: MealTemplate) => (
-    <Row key={t.id} title={t.name} subtitle={t.items.map((e) => e.name).join(', ')} kcal={t.items.reduce((n, e) => n + e.macros.kcal, 0)} onClick={() => setTemplate(t)} />
+    <Row key={t.id} title={t.name} subtitle={t.items.map((e) => e.name).join(', ')} kcal={t.items.reduce((n, e) => n + e.macros.kcal, 0)} picture={tab === 'recipes' && !results ? <IconTile tone="food" size={48}><IconFood size={24} /></IconTile> : undefined} onClick={() => setTemplate(t)} />
   )
 
   return (
@@ -164,7 +144,7 @@ export default function AddFood() {
                   <Row
                     key={p.barcode ?? p.name}
                     title={p.name}
-                    subtitle={[p.brand, p.packageAmount ? fmtAmount(p.packageAmount, p.packageUnit ?? 'g') : ''].filter(Boolean).join(' · ') || 'pro 100 g'}
+                    subtitle={[brandLine(p), p.packageAmount ? fmtAmount(p.packageAmount, p.packageUnit ?? 'g') : ''].filter(Boolean).join(' · ') || 'pro 100 g'}
                     kcal={p.per100.kcal}
                     unit={`kcal/100 ${p.packageUnit ?? 'g'}`}
                     onClick={async () => setPicked(await saveFood(p))}
@@ -174,7 +154,7 @@ export default function AddFood() {
               <p className="mt-2 px-1 text-footnote text-ink-2">Produktdaten von Open Food Facts (Open Database License). Werte stammen von Nutzern: bei Bedarf mit der Packung vergleichen.</p>
             </>
           )}
-          {results.length === 0 && savedMeals.length === 0 && (!onlineHere || (!onlineHere.busy && onlineHere.rows.length === 0)) && (
+          {results.length === 0 && !loading && savedMeals.length === 0 && (!onlineHere || (!onlineHere.busy && onlineHere.rows.length === 0)) && (
             <EmptyState icon={<IconSearch size={28} />} title={`Nichts gefunden für „${query}“`}>
               Probiere ein anderes Wort oder scanne die Packung.
             </EmptyState>
@@ -186,7 +166,7 @@ export default function AddFood() {
               </p>
             ) : (
               <Button block variant="secondary" className="mt-3" onClick={() => void runOnline(q)}>
-                <IconSearch size={18} /> {onlineHere ? 'Nochmal online suchen' : 'Online suchen (Markenprodukte)'}
+                <IconSearch size={18} /> {onlineHere ? 'Nochmal online suchen' : 'Mehr Produkte online suchen'}
               </Button>
             ))}
         </div>

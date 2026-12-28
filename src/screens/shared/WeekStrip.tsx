@@ -1,21 +1,10 @@
 import { addDays, parseDay, weekStart } from '../../lib/dates'
-import type { CalendarMark } from '../../store/plans'
 import { WEEKDAY_LONG } from '../../lib/volume'
 import { IconChevronLeft, IconChevronRight } from '../../ui/icons'
 import { cx, IconButton } from '../../ui/kit'
+import { isSolid, MARK_FILL, MARK_TEXT, type DayMark } from '../../ui/dayMarks'
 
 const LETTERS = ['M', 'D', 'M', 'D', 'F', 'S', 'S']
-
-/** What happened on a day; it fills the day in the colour of its topic. */
-export type DayMark = CalendarMark | 'logged'
-
-const FILL: Record<DayMark, string> = {
-  planned: 'text-white [background:var(--violet-base)]',
-  done: 'btn-accent',
-  missed: 'bg-[color-mix(in_srgb,var(--train)_16%,transparent)]',
-  logged: 'bg-[color-mix(in_srgb,var(--food)_16%,transparent)]',
-}
-const MARK_TEXT: Record<DayMark, string> = { planned: 'Training geplant', done: 'trainiert', missed: 'Training verpasst', logged: 'Essen eingetragen' }
 
 /**
  * A week of days: tap one to select it; arrows move a week. A filled day has something on
@@ -45,7 +34,7 @@ export function WeekStrip({
         {days.map((d, i) => {
           const isSel = d === selected
           const mark = marks.get(d)
-          const solid = mark === 'planned' || mark === 'done'
+          const solid = isSolid(mark)
           return (
             <button
               key={d}
@@ -54,7 +43,7 @@ export function WeekStrip({
               aria-pressed={isSel}
               className={cx(
                 'flex flex-col items-center rounded-2xl py-2 transition-[background-color,box-shadow] duration-200',
-                mark ? FILL[mark] : 'active:bg-fill',
+                mark ? MARK_FILL[mark] : 'active:bg-fill',
                 isSel && 'ring-2 ring-ink ring-offset-2 ring-offset-[var(--surface)]',
               )}
               onClick={() => onSelect(d)}

@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { BASE_FOODS_TEXT } from '../data/baseFoods'
+import { BASE_FOODS_TEXT, STAPLES } from '../data/baseFoods'
 import { baseKey, parseBaseFoods } from './baseFoods'
 import { buildFoodIndex, searchFoods } from './foodSearch'
 import { checkEnergy } from './macros'
 
 const foods = parseBaseFoods()
-// alcohol and a few drinks carry energy that the macros do not show
-const EXEMPT = new Set(['Bier', 'Weißwein', 'Rotwein'])
+// alcohol carries energy that the macros do not show; so does fibre where there is much of it
+const EXEMPT = new Set(['Bier', 'Weizenbier', 'Weißwein', 'Rotwein', 'Rosé', 'Sekt', 'Aperol Spritz', 'Schnaps', 'Whisky', 'Rum', 'Gin', 'Likör', 'Glühwein', 'Artischocke', 'Artischocken (eingelegt)', 'Weizenkleie'])
 
 describe('built-in food database', () => {
   it('reads every data line and has no duplicate ids', () => {
     const lines = BASE_FOODS_TEXT.split('\n').filter((l) => l.trim() && !l.trim().startsWith('#'))
     expect(foods).toHaveLength(lines.length)
-    expect(foods.length).toBeGreaterThan(300)
+    expect(foods.length).toBeGreaterThan(700)
     const keys = foods.map((f) => f.key)
     expect(new Set(keys).size).toBe(keys.length)
   })
@@ -23,6 +23,17 @@ describe('built-in food database', () => {
       .filter((f) => !checkEnergy(f.per100).ok || f.per100.protein + f.per100.carbs + f.per100.fat > 100.5 || (f.per100.sugar ?? 0) > f.per100.carbs + 0.5 || (f.per100.satFat ?? 0) > f.per100.fat + 0.5)
       .map((f) => `${f.name}: ${JSON.stringify(f.per100)}`)
     expect(bad).toEqual([])
+  })
+
+  it('has every staple under its name', () => {
+    const names = new Set(foods.map((f) => f.name))
+    expect([...STAPLES].filter((n) => !names.has(n))).toEqual([])
+  })
+
+  it('has one entry per food, not one per recipe', () => {
+    const pasta = foods.filter((f) => /eifrei|teigwaren/i.test(f.name))
+    expect(pasta).toEqual([])
+    expect(foods.some((f) => /mürbeteig|kuchenboden/i.test(f.name))).toBe(false)
   })
 
   it('has sane portions', () => {
@@ -37,7 +48,7 @@ describe('built-in food database', () => {
     expect(top('Topfen')).toContain('Magerquark')
     expect(top('paradeiser')).toContain('Tomate')
     expect(top('hafer')).toContain('Haferflocken')
-    expect(top('Semmel')).toContain('Semmel')
+    expect(top('Semmel')[0]).toBe('Semmel')
     expect(top('nutella')).toContain('Nuss-Nougat-Creme')
     for (const q of ['Nudeln', 'penne', 'Fusilli', 'Teigwaren']) expect(top(q), q).toContain('Nudeln (gekocht)')
   })
