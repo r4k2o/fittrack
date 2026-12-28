@@ -5,7 +5,8 @@
 
 import { z } from 'zod'
 import type { Food } from '../db'
-import { buildFoodIndex, normalizeTerm, searchFoods } from './foodSearch'
+import { fittingFoods, readFood, SURE } from './foodMatch'
+import { normalizeTerm, readName } from './foodWords'
 import { DAYS_OPTIONS, EQUIPMENT_CHOICES, JOINTS, MINUTES_OPTIONS, PLAN_GOALS, type PlanAnswers } from './planner'
 import { GROUPS } from './volume'
 
@@ -38,10 +39,15 @@ export const PROVIDERS: Record<AiProvider, { label: string; model: string; limit
   },
 }
 
+/** What helps to find a food in a list that may call it something else, and to notice a wrong match. */
+const FIND_FIELDS = `"also" (1 to 3 other German names for the same food, from close to general, the way a food table lists it, e.g. for "Penne gekocht": ["Nudeln gekocht", "Teigwaren gekocht"], for "Karfiol": ["Blumenkohl gekocht"]) and
+"kcal" (the usual kcal per 100 g of this food as it is eaten; only used to check the match)`
+
 export const PHOTO_PROMPT = `You see a photo of a meal. List each separate food you can see.
-For each give: "name" (a short generic German food name, e.g. "Reis gekocht", "Hähnchenbrust gebraten"),
-"grams" (your best estimate of the edible weight on the plate) and "confidence" (0 to 1, how sure you are of both).
-Do not estimate calories. Reply with JSON only: {"items":[{"name":"...","grams":123,"confidence":0.8}]}.
+For each give: "name" (a short generic German food name with how it is prepared, e.g. "Reis gekocht", "Hähnchenbrust gebraten"),
+"grams" (your best estimate of the edible weight on the plate), "confidence" (0 to 1, how sure you are of both),
+${FIND_FIELDS}.
+Reply with JSON only: {"items":[{"name":"...","grams":123,"confidence":0.8,"also":["..."],"kcal":150}]}.
 If there is no food in the photo, reply {"items":[]}.`
 
 const confidence = z.union([z.number(), z.string()]).transform((v) => {
@@ -58,6 +64,9 @@ const itemSchema = z.object({
   name: z.string().trim().min(1).max(80),
   grams: z.coerce.number().positive().max(3000),
   confidence: confidence.optional().default(0.5),
+  // only a help for finding the food: unusable values are left out, the item stays
+  also: z.preprocess((v) => (typeof v === 'string' ? v.split(',') : v), z.array(z.string().trim().min(1).max(80)).max(10)).optional().catch(undefined),
+  kcal: z.coerce.number().min(1).max(950).optional().catch(undefined),
 })
 
 const itemsSchema = z.object({ items: z.array(z.looseObject({})).max(20) })
@@ -66,6 +75,10 @@ export interface SeenItem {
   name: string
   grams: number
   confidence: number
+  /** Other names for it, from close to general. */
+  also?: string[]
+  /** The model's idea of its energy per 100 g: checks the match, is never logged. */
+  kcal?: number
 }
 
 /** Pulls the JSON out of a reply that may be wrapped in a code fence or prose. */
@@ -87,7 +100,9 @@ export function parseItems(text: string): SeenItem[] {
   const out: SeenItem[] = []
   for (const it of parsed.items) {
     const r = itemSchema.safeParse(it)
-    if (r.success) out.push({ name: r.data.name, grams: Math.round(r.data.grams), confidence: r.data.confidence })
+    if (!r.success) continue
+    const { name, grams, confidence, also, kcal } = r.data
+    out.push({ name, grams: Math.round(grams), confidence, ...(also?.length ? { also: also.slice(0, 3) } : {}), ...(kcal ? { kcal } : {}) })
   }
   return out
 }
@@ -205,22 +220,56 @@ export function describeHttpError(status: number, body: string): string {
 
 export interface MatchedItem {
   seen: SeenItem
-  /** Best local food, or null when nothing matches. */
+  /** Best local food, or null when nothing fits. */
   food: Food | null
-  /** Other close foods to switch to. */
+  /** Other fitting foods to switch to. */
   alternatives: Food[]
+  /** The food fits only roughly, or its energy is far from what the model expects. */
+  unsure?: boolean
 }
 
 export const LOW_CONFIDENCE = 0.6
 
+/** How many foods each item offers besides the best one. */
+const ALTERNATIVES = 5
+/** Foods this much behind the best one are something else: no butter as another peanut butter. */
+const FAR_BEHIND = 0.35
+/** What each further name costs: the first one is what was seen, the last ones are general. */
+const OTHER_NAME = 0.06
+
+/** Another food first (Eiernudeln, Vollkornnudeln), then the same one prepared differently. */
+function othersFirst(top: Food, foods: readonly Food[]): Food[] {
+  const what = (f: Food) => readName(f.name).food.map((w) => w.word).sort().join(' ')
+  const shown = new Set([what(top)])
+  const again: Food[] = []
+  const other = foods.filter((f) => {
+    const w = what(f)
+    if (!shown.has(w)) return shown.add(w)
+    again.push(f)
+    return false
+  })
+  return [...other, ...again]
+}
+
 export function matchItems(items: readonly SeenItem[], foods: readonly Food[]): MatchedItem[] {
-  if (!foods.length) return items.map((seen) => ({ seen, food: null, alternatives: [] }))
-  const index = buildFoodIndex(foods)
-  const byId = new Map(foods.map((f) => [f.id, f]))
+  const read = foods.map(readFood)
   return items.map((seen) => {
-    const ids = searchFoods(index, seen.name, new Map(), 6)
-    const found = ids.map((id) => byId.get(id)).filter((f): f is Food => !!f)
-    return { seen, food: found[0] ?? null, alternatives: found.slice(1) }
+    const best = new Map<string, { food: Food; score: number }>()
+    ;[seen.name, ...(seen.also ?? [])].forEach((name, i) => {
+      for (const { food, score } of fittingFoods(name, read, seen.kcal)) {
+        const s = score - i * OTHER_NAME
+        if (s > (best.get(food.id)?.score ?? 0)) best.set(food.id, { food, score: s })
+      }
+    })
+    const ranked = [...best.values()].sort((a, b) => b.score - a.score)
+    const top = ranked[0]
+    if (!top) return { seen, food: null, alternatives: [] }
+    return {
+      seen,
+      food: top.food,
+      alternatives: othersFirst(top.food, ranked.slice(1, 30).filter((r) => r.score > top.score - FAR_BEHIND).map((r) => r.food)).slice(0, ALTERNATIVES),
+      ...(top.score < SURE ? { unsure: true } : {}),
+    }
   })
 }
 
@@ -236,7 +285,8 @@ export function speechPrompt(text: string, known: readonly Pick<Food, 'name' | '
 Foods they log often (use these exact names whenever the food fits):
 ${list || '(none)'}
 List every food with its amount in grams. Convert pieces, slices, spoons and cups with the sizes given, otherwise with typical sizes. Do not invent foods that were not said.
-Reply with JSON only: {"items":[{"name":"exact name from the list, else a short German food name","grams":0,"confidence":0.0}]}`
+For foods that are not in the list also give ${FIND_FIELDS}.
+Reply with JSON only: {"items":[{"name":"exact name from the list, else a short German food name","grams":0,"confidence":0.0,"also":["..."],"kcal":0}]}`
 }
 
 /**

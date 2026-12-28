@@ -17,7 +17,7 @@ import ExerciseLibrary from './screens/train/ExerciseLibrary'
 import Session from './screens/train/Session'
 import Summary from './screens/train/Summary'
 import Train from './screens/train/Train'
-import { seedBaseFoods } from './store/foods'
+import { renameListFoods, seedBaseFoods } from './store/foods'
 import { applyScheduledPlan } from './store/plans'
 import { migrateNames, seedExercises } from './store/seed'
 import { getSetting, setSetting } from './store/settings'
@@ -127,6 +127,7 @@ function Root() {
       await seedExercises()
       await migrateNames()
       await seedBaseFoods()
+      await renameListFoods()
     })()
   }, [])
 

@@ -1,28 +1,27 @@
 // Search over the local food list and everything scanned or created, in memory.
-// Matching is by prefix and tolerant of typos, across name, synonyms and brand;
-// recent and frequent foods rank first. Text search never goes to the network.
+// Matching is by prefix and tolerant of typos, across name, synonyms and brand, and knows
+// other words for the same food ("Nudeln" finds "Teigwaren"). Foods that are what was typed
+// come before dishes containing it; recent and frequent foods rank first. Text search never
+// goes to the network.
 
-import MiniSearch from 'minisearch'
+import MiniSearch, { type Query } from 'minisearch'
 import type { Food } from '../db'
+import { nameFit } from './foodMatch'
+import { isPreparation, normalizeTerm, readName, sharedForm } from './foodWords'
 
-/** Lowercase, no accents, ß → ss: "Käse" matches "kase" and "kaese" matches loosely. */
-export function normalizeTerm(term: string): string {
-  return term
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/ß/g, 'ss')
-}
+export { normalizeTerm }
 
 type Doc = Pick<Food, 'id' | 'name' | 'brand' | 'synonyms'>
 
 export function buildFoodIndex(foods: readonly Doc[]): MiniSearch<Doc> {
   const index = new MiniSearch<Doc>({
-    fields: ['name', 'synonyms', 'brand'],
-    storeFields: [],
+    fields: ['name', 'synonyms', 'brand', 'shared'],
+    storeFields: ['name', 'synonyms'],
     processTerm: (t) => normalizeTerm(t) || null,
     extractField: (doc, field) => {
       if (field === 'synonyms') return (doc.synonyms ?? []).join(' ')
+      // the name in the words shared by all lists
+      if (field === 'shared') return sharedForm(doc.name)
       return (doc as unknown as Record<string, string | undefined>)[field] ?? ''
     },
   })
@@ -52,16 +51,37 @@ export function matchesName(name: string, query: string): boolean {
   return terms.length > 0 && terms.every((t) => words.some((w) => w.startsWith(t)))
 }
 
+/** Only this many hits are put in order by what the food is; the rest could not come first anyway. */
+const RANKED = 400
+
 export function searchFoods(index: MiniSearch<Doc>, query: string, usage: ReadonlyMap<string, Usage>, limit = 40): string[] {
   const q = query.trim()
   if (!q) return []
   const opts = {
     prefix: true,
     fuzzy: (term: string) => (term.length > 3 ? 0.2 : false),
-    boost: { name: 3, synonyms: 2, brand: 1 },
+    boost: { name: 3, synonyms: 2, brand: 1, shared: 1 },
     boostDocument: (id: unknown) => usageBoost(usage.get(String(id))),
   }
-  let hits = index.search(q, { ...opts, combineWith: 'AND' })
-  if (hits.length === 0) hits = index.search(q, { ...opts, combineWith: 'OR' })
-  return hits.slice(0, limit).map((h) => String(h.id))
+  // the words as typed, or the same food by its other name
+  const find = (text: string, combineWith: 'AND' | 'OR') => {
+    const either: Query = { combineWith: 'OR', queries: [{ combineWith, queries: [text] }, { combineWith, queries: [sharedForm(text)], fields: ['shared'] }] }
+    return index.search(either, opts)
+  }
+  // "gekocht" alone says nothing: when not every word is found, what the food is counts
+  const what = q.split(/\s+/).filter((w) => !isPreparation(w)).join(' ') || q
+  let hits = find(q, 'AND')
+  if (!hits.length && what !== q) hits = find(what, 'AND')
+  if (!hits.length) hits = find(what, 'OR')
+
+  const asked = readName(what)
+  const rank = (h: (typeof hits)[number]) => {
+    const names = [h.name as string, ...((h.synonyms as string[] | undefined) ?? [])]
+    return h.score * (0.3 + Math.max(0, ...names.map((n) => nameFit(asked, readName(n)))))
+  }
+  const top = hits.slice(0, RANKED).map((h) => ({ id: String(h.id), rank: rank(h) }))
+  return top
+    .sort((a, b) => b.rank - a.rank)
+    .slice(0, limit)
+    .map((h) => h.id)
 }

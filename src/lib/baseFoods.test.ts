@@ -39,6 +39,7 @@ describe('built-in food database', () => {
     expect(top('hafer')).toContain('Haferflocken')
     expect(top('Semmel')).toContain('Semmel')
     expect(top('nutella')).toContain('Nuss-Nougat-Creme')
+    for (const q of ['Nudeln', 'penne', 'Fusilli', 'Teigwaren']) expect(top(q), q).toContain('Nudeln (gekocht)')
   })
 
   it('derives stable keys from names', () => {

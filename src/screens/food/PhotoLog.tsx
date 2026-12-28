@@ -1,7 +1,8 @@
 // Meal photo to diary: the photo picked on the add screen is downscaled and sent to the
 // user's own model, which lists foods with estimated grams and a confidence. Each item is
 // matched to the local food list, whose values supply the macros. Every item has a gram
-// stepper, low-confidence ones say "prüfen"; the meal is chosen last, then it is logged.
+// stepper; unsure ones, and foods that fit only roughly, say "prüfen". The meal is chosen
+// last, then it is logged.
 
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
@@ -90,7 +91,7 @@ export default function PhotoLog() {
 
   const pick = (f: Food) => {
     if (rematch === 'new') setRows((cur) => [...(cur ?? []), { key: Date.now(), seen: { name: f.name, grams: 0, confidence: 1 }, food: f, alternatives: [], grams: f.lastPortionG ?? 100 }])
-    else if (rematch != null) update(rematch, { food: f })
+    else if (rematch != null) update(rematch, { food: f, unsure: false })
     setRematch(null)
   }
 
@@ -151,7 +152,7 @@ export default function PhotoLog() {
           </div>
           <div className="card mt-3 divide-y divide-line overflow-hidden">
             {rows.map((r) => {
-              const low = r.seen.confidence < LOW_CONFIDENCE
+              const low = r.seen.confidence < LOW_CONFIDENCE || (!!r.food && !!r.unsure)
               return (
                 <div key={r.key} className={cx('px-4 py-3', !r.food && 'bg-warn-soft')}>
                   <div className="flex items-start gap-2">
@@ -182,7 +183,7 @@ export default function PhotoLog() {
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {r.alternatives.slice(0, 3).map((alt) => (
-                      <button key={alt.id} type="button" className="press rounded-full bg-fill px-3 py-1 text-footnote font-semibold" onClick={() => update(r.key, { food: alt, alternatives: [r.food, ...r.alternatives.filter((a) => a.id !== alt.id)].filter((x): x is Food => !!x) })}>
+                      <button key={alt.id} type="button" className="press rounded-full bg-fill px-3 py-1 text-footnote font-semibold" onClick={() => update(r.key, { food: alt, unsure: false, alternatives: [r.food, ...r.alternatives.filter((a) => a.id !== alt.id)].filter((x): x is Food => !!x) })}>
                         {alt.name}
                       </button>
                     ))}

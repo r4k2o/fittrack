@@ -8,7 +8,7 @@
 //   Name | kcal | Eiweiß | Kohlenhydrate | Fett | Ballaststoffe | Zucker | ges. Fett | Portionen | Suchbegriffe
 // Portions are "Name=Gramm" separated by ";", search terms by ",". Empty fields are unknown.
 
-export const BASE_FOODS_VERSION = 1
+export const BASE_FOODS_VERSION = 2
 
 export const BASE_FOODS_TEXT = `
 # Obst
@@ -134,8 +134,13 @@ Mehrkornbrot|240|8|41|3.5|7|3|0.5|1 Scheibe=50|Körnerbrot
 Kornspitz|280|10|45|5|5|3|0.8|1 Stück=60|
 Haferkleie|330|17|45|7|15|1|1.3|1 EL=10|
 # Nudeln, Reis und Getreide
+Nudeln (trocken)|356|12.5|71|1.5|3|3|0.3|1 Portion=80|Pasta,Penne,Fusilli,Rigatoni,Farfalle,Makkaroni,Tagliatelle,Bandnudeln,Spiralen,Teigwaren
+Nudeln (gekocht)|158|5.8|30.9|0.9|1.8|0.6|0.2|1 Portion=250|Pasta gekocht,Penne,Fusilli,Rigatoni,Farfalle,Makkaroni,Tagliatelle,Bandnudeln,Spiralen,Teigwaren
 Spaghetti (trocken)|356|12.5|71|1.5|3|3|0.3|1 Portion=80|Nudeln trocken,Pasta,Spaghetti roh
 Spaghetti (gekocht)|158|5.8|30.9|0.9|1.8|0.6|0.2|1 Portion=250|Nudeln gekocht,Pasta gekocht
+Eiernudeln (gekocht)|150|5.5|27.5|1.9|1.6|0.6|0.6|1 Portion=250|Eierteigwaren
+Tortellini (gekocht)|190|8|28|5|2|1.5|2.2|1 Portion=250|Tortelloni,gefüllte Nudeln
+Ravioli (gekocht)|175|7.5|25|5|2|1.5|2.2|1 Portion=250|gefüllte Nudeln
 Vollkornnudeln (trocken)|340|13|62|2.5|9|3|0.4|1 Portion=80|Vollkornpasta
 Vollkornnudeln (gekocht)|150|6|28|1.1|4|0.8|0.2|1 Portion=250|Vollkornpasta gekocht
 Reis (trocken)|350|7|77|0.6|1.4|0.3|0.2|1 Portion=75|Reis roh,Basmatireis,Jasminreis,Langkornreis
@@ -349,6 +354,9 @@ Hühnersuppe|25|2|2|0.8|0.3|0.5|0.3|1 Teller=300|Suppe,Hühnerbrühe
 Tomatensuppe|40|1|6|1.4|0.8|4|0.5|1 Teller=300|Suppe
 Linseneintopf|90|5|13|2|3|1.5|0.5|1 Teller=350|Linsensuppe
 Rindsgulasch|130|12|4|7|0.6|2|2.6|1 Portion=300|Gulasch
+Käsespätzle|210|9|22|9.5|1.2|1.5|5|1 Portion=300|Kasnocken,Käsnocken
+Nudelsalat|180|5|20|8.5|1.3|2.5|1.2|1 Portion=200|Pastasalat
+Bolognesesauce|115|8|5|7|1.2|3.5|2.7|1 Portion=150|Sauce Bolognese,Ragù,Fleischsauce
 Spaghetti Bolognese|140|7|17|5|1.5|3|2|1 Portion=400|Nudeln mit Hackfleischsauce
 Chili con Carne|110|8|10|4|3|2|1.5|1 Portion=350|
 Sushi (Maki)|140|4|28|1|1|3|0.2|1 Stück=25|Maki,Sushi
