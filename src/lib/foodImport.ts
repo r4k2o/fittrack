@@ -140,6 +140,9 @@ const slug = (s: string) =>
     .replace(/^-|-$/g, '')
     .slice(0, 60) || 'food'
 
+/** Food tables say "Teigwaren", nobody else does: "Eierteigwaren gekocht" → "Eiernudeln gekocht". */
+export const everydayName = (name: string): string => name.replace(/teigwaren/g, 'nudeln').replace(/Teigwaren/g, 'Nudeln')
+
 /** Turns rows into foods with values per 100 g, using the column map. */
 export function mapFoodRows(table: FoodTable, map: ColumnMap): MappedTable {
   const foods: ListFood[] = []
@@ -194,7 +197,8 @@ export function mapFoodRows(table: FoodTable, map: ColumnMap): MappedTable {
     const seen = keys.get(key) ?? 0
     keys.set(key, seen + 1)
     if (seen > 0) key = `${key}-${seen + 1}`
-    foods.push({ key, name, per100 })
+    // the key comes from the name in the file, so importing the file again finds the same foods
+    foods.push({ key, name: everydayName(name), per100 })
   })
   return { foods, skipped, flagged }
 }

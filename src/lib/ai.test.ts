@@ -15,6 +15,15 @@ describe('AI replies', () => {
     expect(() => parseItems('no idea')).toThrow(/JSON/)
   })
 
+  it('reads the other names and the usual energy, and does without them when they are unusable', () => {
+    const [penne, rice, plain] = parseItems(
+      '{"items":[{"name":"Penne gekocht","grams":220,"confidence":0.9,"also":["Nudeln gekocht","Teigwaren gekocht"],"kcal":"155"},{"name":"Reis","grams":100,"confidence":0.9,"also":"Reis gekocht, Basmatireis","kcal":"viel"},{"name":"Ei","grams":60,"confidence":0.9,"also":7,"kcal":0}]}',
+    )
+    expect(penne).toEqual({ name: 'Penne gekocht', grams: 220, confidence: 0.9, also: ['Nudeln gekocht', 'Teigwaren gekocht'], kcal: 155 })
+    expect(rice).toEqual({ name: 'Reis', grams: 100, confidence: 0.9, also: ['Reis gekocht', 'Basmatireis'] })
+    expect(plain).toEqual({ name: 'Ei', grams: 60, confidence: 0.9 })
+  })
+
   it('finds JSON inside prose', () => {
     expect(extractJson('Sure! {"a":{"b":1}} Hope that helps')).toEqual({ a: { b: 1 } })
   })

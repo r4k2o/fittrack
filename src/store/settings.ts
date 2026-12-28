@@ -34,6 +34,8 @@ export interface FoodListMeta {
   name: string
   count: number
   importedAt: string
+  /** The foods carry everyday names ("Nudeln" for "Teigwaren"); lists from before 2.6.1 get them at the next start. */
+  everydayNames?: boolean
 }
 
 /** Every key the app stores in the settings table, with its type and default. */

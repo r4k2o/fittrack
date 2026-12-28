@@ -2,6 +2,7 @@ import { db, newRow, type Food, type Nutrients, type Serving } from '../db'
 import { checkEnergy } from '../lib/macros'
 import { BASE_FOODS_VERSION } from '../data/baseFoods'
 import { BASE_LIST_NAME, parseBaseFoods } from '../lib/baseFoods'
+import { everydayName } from '../lib/foodImport'
 import { getSetting, setSetting } from './settings'
 
 export async function findByBarcode(code: string): Promise<Food | undefined> {
@@ -108,7 +109,7 @@ export async function importFoodList(rows: readonly ListFood[], listName: string
         return prev ? { ...f, createdAt: prev.createdAt, lastUsedAt: prev.lastUsedAt, lastPortionG: prev.lastPortionG } : f
       }),
     )
-    await setSetting('foodList', { name: listName, count: foods.length, importedAt: now })
+    await setSetting('foodList', { name: listName, count: foods.length, importedAt: now, everydayNames: true })
   })
   return foods.length
 }
@@ -127,6 +128,18 @@ export async function seedBaseFoods(): Promise<void> {
   }
   await importFoodList(parseBaseFoods(), BASE_LIST_NAME)
   await setSetting('baseFoodsVersion', BASE_FOODS_VERSION)
+}
+
+/** Gives a list imported by an earlier version its everyday names, once. Ids, use and the diary stay as they are. */
+export async function renameListFoods(): Promise<void> {
+  await db.transaction('rw', db.foods, db.settings, async () => {
+    const meta = await getSetting('foodList')
+    if (!meta || meta.everydayNames) return
+    const now = new Date().toISOString()
+    const list = await db.foods.where('source').equals('list').toArray()
+    await db.foods.bulkPut(list.filter((f) => everydayName(f.name) !== f.name).map((f) => ({ ...f, name: everydayName(f.name), updatedAt: now })))
+    await setSetting('foodList', { ...meta, everydayNames: true })
+  })
 }
 
 export async function removeFoodList(): Promise<void> {
