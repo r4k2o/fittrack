@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db, type Exercise } from '../db'
-import { closeSetGap, exerciseHistory, getSetup, logSet, nextTargetFor, replaceSets, saveSetup, startSession, swapSessionExercise, switchSetKind } from './training'
+import { exerciseHistory, getSetup, logSet, nextTargetFor, removeSet, replaceSets, saveSetup, startSession, swapSessionExercise, switchSetKind } from './training'
 
 beforeEach(async () => {
   await db.delete()
@@ -75,7 +75,13 @@ describe('warm-up sets', () => {
     await logSet(s, 'bench', 0, { weightKg: 60, reps: 8 })
     await logSet(s, 'bench', 2, { weightKg: 60, reps: 6 })
     await logSet(s, 'bench', 1, { weightKg: 45, reps: 4, kind: 'warmup' })
-    await closeSetGap(s.id, 'bench', 'work', 1)
+    // a set that was not ticked yet
+    await removeSet(s.id, 'bench', 'work', 1)
+    expect(await sets(s.id)).toEqual(['W2 45×4', '1 60×8', '2 60×6'])
+    // a ticked one goes too, and the undo puts it back in its place
+    const undo = await removeSet(s.id, 'bench', 'work', 0)
+    expect(await sets(s.id)).toEqual(['W2 45×4', '1 60×6'])
+    await undo()
     expect(await sets(s.id)).toEqual(['W2 45×4', '1 60×8', '2 60×6'])
   })
 

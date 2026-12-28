@@ -1,5 +1,5 @@
-// Build a dish: ingredients by search or barcode with their grams, and the servings it
-// makes. The values per serving follow every change.
+// Build a dish: a photo of it, ingredients by search or barcode with their grams, and the
+// servings it makes. The values per serving follow every change.
 
 import { useLiveQuery } from 'dexie-react-hooks'
 import { lazy, Suspense, useEffect, useState } from 'react'
@@ -14,6 +14,7 @@ import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
 import FoodForm from './FoodForm'
 import { FoodSearchSheet } from './FoodSearchSheet'
+import { DishPhotoField } from './RecipePicture'
 import type { FormStart } from './Scanner'
 
 // the barcode decoder is only loaded once somebody scans
@@ -31,7 +32,7 @@ export default function RecipeEditor() {
   const [form, setForm] = useState<FormStart | null>(null)
 
   useEffect(() => {
-    if (id && existing && !draft) setDraft({ id: existing.id, name: existing.name, servings: existing.servings, cookedWeightG: existing.cookedWeightG ?? null, ingredients: existing.ingredients })
+    if (id && existing && !draft) setDraft({ id: existing.id, name: existing.name, servings: existing.servings, cookedWeightG: existing.cookedWeightG ?? null, ingredients: existing.ingredients, picture: existing.picture ?? null })
   }, [id, existing, draft])
 
   const ids = draft?.ingredients.map((i) => i.foodId).join('|') ?? ''
@@ -101,6 +102,8 @@ export default function RecipeEditor() {
       }
     >
       <div className="space-y-4">
+        <DishPhotoField picture={draft.picture} name={draft.name} onChange={(picture) => setDraft((cur) => cur && { ...cur, picture })} />
+
         <Field label="Name">
           <TextInput value={draft.name} placeholder="z. B. Hähnchen-Curry" onChange={(e) => set({ name: e.target.value })} />
         </Field>

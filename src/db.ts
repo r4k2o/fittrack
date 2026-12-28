@@ -112,6 +112,12 @@ export interface Serving {
   grams: number
 }
 
+/** A photo in the size to look at and as a small one for lists. */
+export interface Picture {
+  image: Blob
+  thumbnail: Blob
+}
+
 export interface Food extends Row {
   name: string
   brand?: string
@@ -120,6 +126,10 @@ export interface Food extends Row {
   per100: Nutrients
   servings: Serving[]
   synonyms?: string[]
+  /** Only for the search: the kind of food and the shop ("Käse", "Lidl"); no names for it. */
+  keywords?: string[]
+  /** How much a product is bought, 0 to 100. */
+  popularity?: number
   /** Set when the stated calories are far from 4P + 4C + 9F. */
   flagged?: boolean
   lastUsedAt?: string
@@ -127,6 +137,8 @@ export interface Food extends Row {
   /** Net amount of one package from the label (500 g, 1000 ml), when known. */
   packageAmount?: number
   packageUnit?: 'g' | 'ml'
+  /** Only on a recipe shown as a food: the photo of the dish. */
+  picture?: Picture
 }
 
 export interface Recipe extends Row {
@@ -135,6 +147,8 @@ export interface Recipe extends Row {
   /** Weight of the finished dish; without it the raw weights are used. */
   cookedWeightG?: number | null
   ingredients: { foodId: string; grams: number }[]
+  /** The user's photo of the dish. */
+  picture?: Picture | null
   lastUsedAt?: string
   lastPortionG?: number
 }

@@ -174,6 +174,7 @@ export const IconTarget = make(
     <circle cx="12" cy="12" r="0.8" fill="currentColor" />
   </>,
 )
+export const IconGrip = make(<path d="M5 9h14M5 15h14" />)
 export const IconList = make(<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />)
 export const IconShield = make(<path d="M12 3l7 3v6c0 4.4-3 7.8-7 9-4-1.2-7-4.6-7-9V6l7-3z" />)
 export const IconAlert = make(

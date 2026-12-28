@@ -45,7 +45,14 @@ export default function About() {
           <a className="text-ink underline" href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">
             Open Food Facts
           </a>
-          , unter der Open Database License.
+          , unter der Open Database License. Das gilt auch für die rund 6.000 Produkte in der App.
+        </p>
+        <p>
+          Viele Nährwerte der Grundlebensmittel stammen aus dem{' '}
+          <a className="text-ink underline" href="https://blsdb.de" target="_blank" rel="noreferrer">
+            Bundeslebensmittelschlüssel 4.0
+          </a>{' '}
+          des Max Rubner-Instituts (CC BY 4.0), gerundet.
         </p>
         <p>
           Übungsbibliothek auf Basis von{' '}

@@ -52,6 +52,7 @@ export const rowSchemas: Record<StoreName, z.ZodType> = {
     name: z.string().min(1),
     servings: num.positive(),
     ingredients: z.array(z.looseObject({ foodId: z.string(), grams: num })),
+    picture: z.object({ image: fileRefSchema, thumbnail: fileRefSchema }).nullish(),
   }),
   diaryEntries: z.looseObject({
     ...base,

@@ -3,12 +3,16 @@ import type { DiaryEntry, DiarySource, Food, Meal } from '../../db'
 import { localDay, relativeDay } from '../../lib/dates'
 import { fmt1, fmt2, fmtInt } from '../../lib/format'
 import { checkEnergy, scaleNutrients } from '../../lib/macros'
+import { brandLine } from '../../lib/products'
+import { recipeIdOf, servingLabel } from '../../lib/recipes'
+import { keepFood } from '../../store/products'
 import { deleteEntries, logFood, MEAL_LABEL, restoreEntries, updatePortion } from '../../store/diary'
 import { IconMinus, IconPlus } from '../../ui/icons'
 import { Button, Chip, Notice, NumberInput, Sheet } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
 import { MealChoice } from './MealChoice'
+import { DishPhoto } from './RecipePicture'
 
 interface Props {
   open: boolean
@@ -35,7 +39,7 @@ export function PortionSheet({ open, food, date, meal: initialMeal, entry, sourc
   useEffect(() => {
     if (!open || !food) return
     setMeal(entry?.meal ?? initialMeal)
-    const s = entry?.servingName ? food.servings.find((x) => x.name === entry.servingName) : undefined
+    const s = entry?.servingName ? food.servings.find((x) => x.name === servingLabel(entry.servingName ?? '')) : undefined
     if (s && entry?.servingCount) {
       setServing(s)
       setCount(entry.servingCount)
@@ -75,7 +79,7 @@ export function PortionSheet({ open, food, date, meal: initialMeal, entry, sourc
 
   const add = async () => {
     if (!valid) return
-    const e = await logFood(food, portion, meal, date, source)
+    const e = await logFood(await keepFood(food), portion, meal, date, source)
     haptic('success')
     toast({ message: `${food.name} · ${fmtInt(e.macros.kcal)} kcal eingetragen`, action: { label: 'Rückgängig', onClick: () => void deleteEntries([e.id]) } })
     onDone?.(meal)
@@ -111,7 +115,7 @@ export function PortionSheet({ open, food, date, meal: initialMeal, entry, sourc
       title={
         <span className="block leading-tight">
           <span className="block truncate">{food.name}</span>
-          {food.brand && <span className="block truncate text-subhead text-ink-2">{food.brand}</span>}
+          {brandLine(food) && <span className="block truncate text-subhead text-ink-2">{brandLine(food)}</span>}
         </span>
       }
       footer={
@@ -133,6 +137,7 @@ export function PortionSheet({ open, food, date, meal: initialMeal, entry, sourc
       }
     >
       <div className="space-y-4 pt-1">
+        {food.picture && <DishPhoto picture={food.picture} name={food.name} className="aspect-[2/1]" />}
         {(!energy.ok || food.flagged) && (
           <Notice tone="warn">
             Die Kalorien ({fmtInt(food.per100.kcal)} kcal pro 100 g) passen nicht zu den Makros ({fmtInt(energy.computedKcal)} kcal). Bitte das Etikett prüfen.
@@ -200,9 +205,12 @@ export function PortionSheet({ open, food, date, meal: initialMeal, entry, sourc
           ))}
         </div>
 
-        <p className="text-center text-footnote text-ink-2">
-          Pro 100 g: {fmtInt(food.per100.kcal)} kcal · E {fmt1(food.per100.protein)} · K {fmt1(food.per100.carbs)} · F {fmt1(food.per100.fat)} g
-        </p>
+        {/* a dish of one's own is eaten by the portion */}
+        {!recipeIdOf(food.id) && (
+          <p className="text-center text-footnote text-ink-2">
+            Pro 100 g: {fmtInt(food.per100.kcal)} kcal · E {fmt1(food.per100.protein)} · K {fmt1(food.per100.carbs)} · F {fmt1(food.per100.fat)} g
+          </p>
+        )}
         <MealChoice value={meal} onChange={setMeal} />
       </div>
     </Sheet>

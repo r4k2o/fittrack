@@ -25,6 +25,7 @@ const SAME: readonly (readonly [RegExp, string])[] = [
   [/[a-z]+-(?=[^a-z0-9]|$)/g, ''],
   [/\bnuss[- ]nou?gat[- ]creme\b/g, 'nutella'],
   [/([a-z])-(?=[a-z])/g, '$1'],
+  [/\bcocacola\b/g, 'cola'],
   // two words for one, before the single words
   [/\bsaure sahne\b/g, 'sauerrahm'],
   [/\bgriechische[rn]? joghurt\b/g, 'sahnejoghurt'],

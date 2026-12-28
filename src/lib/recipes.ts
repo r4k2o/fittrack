@@ -7,6 +7,11 @@ import { EMPTY_NUTRIENTS, addNutrients, scaleNutrients } from './macros'
 
 export const RECIPE_PREFIX = 'recipe:'
 
+/** What one serving of a recipe is called. */
+export const PORTION = 'Portion'
+/** Entries from before 2.7 still say "serving". */
+export const servingLabel = (name: string): string => (name === 'serving' ? PORTION : name)
+
 export interface RecipeTotals {
   /** Sum of the raw ingredient weights. */
   rawG: number
@@ -54,7 +59,8 @@ export function recipeAsFood(recipe: Recipe, foods: ReadonlyMap<string, Pick<Foo
     name: recipe.name,
     source: 'custom',
     per100: t.per100,
-    servings: t.servingG > 0 ? [{ name: 'serving', grams: Math.round(t.servingG) }] : [],
+    servings: t.servingG > 0 ? [{ name: PORTION, grams: Math.round(t.servingG) }] : [],
+    ...(recipe.picture ? { picture: recipe.picture } : {}),
     ...(recipe.lastUsedAt ? { lastUsedAt: recipe.lastUsedAt } : {}),
     ...(recipe.lastPortionG ? { lastPortionG: recipe.lastPortionG } : {}),
     createdAt: recipe.createdAt,

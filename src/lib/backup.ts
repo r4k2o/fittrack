@@ -1,5 +1,5 @@
 // The backup file: one zip with a manifest (schema version, date, row counts), one
-// JSON file per store and a photos folder when that switch is on. The kitchen database
+// JSON file per store, the photos of recipes, and the progress photos when that switch is on. The kitchen database
 // (pantry, receipts, shopping list) rides along in a kitchen/ folder, which versions
 // without a pantry simply ignore. Pure functions; reading and writing the database
 // lives in store/backup.ts.
@@ -19,7 +19,7 @@ const KITCHEN_NAMES = Object.keys(KITCHEN_STORES) as KitchenStoreName[]
 export interface BackupContent {
   manifest: BackupManifest
   data: Snapshot
-  /** Binary files by path inside the zip, e.g. photos/<id>.jpg. */
+  /** Binary files by path inside the zip, e.g. photos/<id>.jpg or recipes/<id>-photo.jpg. */
   files: Record<string, Uint8Array>
   /** Pantry, receipts and shopping list; absent in backups from before the pantry. */
   kitchen?: KitchenSnapshot
@@ -49,7 +49,7 @@ export function encodeBackup(
     exportedAt: opts.exportedAt,
     ...(opts.appVersion ? { appVersion: opts.appVersion } : {}),
     counts,
-    includesPhotos: Object.keys(files).length > 0,
+    includesPhotos: (data.photos?.length ?? 0) > 0,
   }
   const zip: Zippable = { 'manifest.json': strToU8(JSON.stringify(manifest, null, 2)) }
   for (const store of STORE_NAMES) zip[`data/${store}.json`] = strToU8(JSON.stringify(data[store] ?? []))
@@ -124,11 +124,15 @@ export function decodeBackup(bytes: Uint8Array, currentSchema: number): DecodeRe
   }
 
   const files: Record<string, Uint8Array> = {}
-  for (const photo of data.photos ?? []) {
+  const pictures = [
+    ...(data.photos ?? []).map((row) => ({ store: 'photos', refs: row })),
+    ...(data.recipes ?? []).flatMap((row) => (row.picture ? [{ store: 'recipes', refs: row.picture as BackupRow }] : [])),
+  ]
+  for (const { store, refs } of pictures) {
     for (const field of ['image', 'thumbnail'] as const) {
-      const ref = photo[field] as { $file?: string } | undefined
+      const ref = refs[field] as { $file?: string } | undefined
       const path = ref?.$file
-      if (!path || !entries[path]) errors.push(`photos: Datei ${path ?? '(fehlt)'} ist nicht im Archiv.`)
+      if (!path || !entries[path]) errors.push(`${store}: Datei ${path ?? '(fehlt)'} ist nicht im Archiv.`)
       else files[path] = entries[path]
     }
   }

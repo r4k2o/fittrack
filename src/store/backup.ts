@@ -1,5 +1,5 @@
 import type { Table } from 'dexie'
-import { db, SCHEMA_VERSION, STORE_NAMES, type Photo, type StoreName } from '../db'
+import { db, SCHEMA_VERSION, STORE_NAMES, type Photo, type Picture, type Recipe, type StoreName } from '../db'
 import { kitchen, KITCHEN_STORES, type KitchenStoreName } from '../kitchen/db'
 import {
   backupFileName,
@@ -43,6 +43,8 @@ export async function collectSnapshot(includePhotos: boolean): Promise<{ data: S
       data[store] = await backupRows(store)
     }
   })
+  // photos of dishes are small and nothing private, so they always come along
+  data.recipes = await Promise.all((data.recipes ?? []).map((r) => packPicture(r as unknown as Recipe, files)))
   data.photos = []
   if (includePhotos) {
     for (const p of await db.photos.toArray()) {
@@ -54,6 +56,19 @@ export async function collectSnapshot(includePhotos: boolean): Promise<{ data: S
     }
   }
   return { data, files }
+}
+
+/** A recipe's photo goes into the zip as files of its own. */
+async function packPicture(recipe: Recipe, files: Record<string, Uint8Array>): Promise<BackupRow> {
+  const { picture, ...row } = recipe
+  if (!picture) return row
+  const refs: Record<string, FileRef> = {}
+  for (const [field, name] of [['image', 'photo'], ['thumbnail', 'thumb']] as const) {
+    const path = `recipes/${recipe.id}-${name}.jpg`
+    files[path] = new Uint8Array(await picture[field].arrayBuffer())
+    refs[field] = { $file: path, type: picture[field].type || 'image/jpeg' }
+  }
+  return { ...row, picture: refs }
 }
 
 export async function exportBackup(includePhotos: boolean): Promise<File> {
@@ -109,19 +124,24 @@ export async function previewRestore(content: BackupContent, mode: RestoreMode):
   await db.transaction('r', db.tables, async () => {
     for (const store of STORE_NAMES) existing[store] = await backupRows(store)
   })
-  // photo rows hold Blobs on the phone and file references in the backup; compare ids only
+  // rows with photos hold Blobs on the phone and file references in the backup: compare the rest
+  const bare = (rows: BackupRow[] | undefined) => rows?.map(({ picture: _, ...r }) => r)
+  if (existing.recipes) existing.recipes = bare(existing.recipes)
   if (existing.photos) existing.photos = existing.photos.map((p) => ({ ...p, image: null, thumbnail: null }))
-  const incoming: Snapshot = { ...content.data, photos: (content.data.photos ?? []).map((p) => ({ ...p, image: null, thumbnail: null })) }
+  const incoming: Snapshot = { ...content.data, ...(content.data.recipes ? { recipes: bare(content.data.recipes) } : {}), photos: (content.data.photos ?? []).map((p) => ({ ...p, image: null, thumbnail: null })) }
   return planRestore(incoming, existing, mode)
 }
 
-function hydratePhoto(row: BackupRow, files: Record<string, Uint8Array>): Photo {
-  const blob = (ref: unknown) => {
-    const r = ref as { $file: string; type: string }
-    return new Blob([files[r.$file] as BlobPart], { type: r.type })
-  }
-  return { ...(row as unknown as Photo), image: blob(row.image), thumbnail: blob(row.thumbnail) }
+type FileRef = { $file: string; type: string }
+
+/** The image and the thumbnail of a row, read back from their files. */
+function hydrate(refs: { image?: unknown; thumbnail?: unknown }, files: Record<string, Uint8Array>): Picture {
+  const blob = (ref: unknown) => new Blob([files[(ref as FileRef).$file] as BlobPart], { type: (ref as FileRef).type })
+  return { image: blob(refs.image), thumbnail: blob(refs.thumbnail) }
 }
+
+const hydratePhoto = (row: BackupRow, files: Record<string, Uint8Array>): Photo => ({ ...(row as unknown as Photo), ...hydrate(row, files) })
+const hydrateRecipe = (row: BackupRow, files: Record<string, Uint8Array>): BackupRow => (row.picture ? { ...row, picture: hydrate(row.picture as Record<string, FileRef>, files) } : row)
 
 /** Writes a validated backup in one transaction, so a failed restore changes nothing. */
 export async function applyRestore(content: BackupContent, mode: RestoreMode): Promise<void> {
@@ -130,6 +150,7 @@ export async function applyRestore(content: BackupContent, mode: RestoreMode): P
       const key = keyOf(store)
       let rows = content.data[store] ?? []
       if (store === 'photos') rows = rows.map((r) => hydratePhoto(r, content.files) as unknown as BackupRow)
+      if (store === 'recipes') rows = rows.map((r) => hydrateRecipe(r, content.files))
       const t = table(store)
       if (mode === 'replace') {
         if (store === 'exercises') await db.exercises.where('custom').equals(1).delete()

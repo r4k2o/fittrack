@@ -17,7 +17,7 @@ import {
   addPlanExercise,
   deletePlan,
   movePlanDay,
-  movePlanExercise,
+  orderPlanExercises,
   planAnswers,
   regularPlan,
   removePlanDay,
@@ -42,6 +42,8 @@ import { fmtRest, groupPairs } from './planFormat'
 import { VolumeBars } from './VolumeBars'
 import { PlanAssistant } from './PlanAssistant'
 import { useSetting } from '../../../hooks'
+import { ExerciseIcon } from '../../shared/ExerciseIcon'
+import { ReorderSheet } from '../../shared/ReorderSheet'
 
 export default function PlanEditor({ draft = false }: { draft?: boolean }) {
   const navigate = useNavigate()
@@ -51,6 +53,8 @@ export default function PlanEditor({ draft = false }: { draft?: boolean }) {
   const exercises = useMemo(() => new Map((all ?? []).map((e) => [e.id, e])), [all])
   const [daySheet, setDaySheet] = useState<string | null>(null)
   const [exSheet, setExSheet] = useState<string | null>(null)
+  /** The day whose exercises are being put in order. */
+  const [sorting, setSorting] = useState<string | null>(null)
   const [picker, setPicker] = useState<{ mode: 'add'; dayId: string } | { mode: 'swap'; rowId: string } | null>(null)
   const [renaming, setRenaming] = useState<string | null>(null)
   const [assistant, setAssistant] = useState(false)
@@ -362,8 +366,15 @@ export default function PlanEditor({ draft = false }: { draft?: boolean }) {
                   haptic()
                 }}
               />
-              <ListRow title="Nach oben" onClick={() => void movePlanExercise(sheetRow.id, -1)} />
-              <ListRow title="Nach unten" onClick={() => void movePlanExercise(sheetRow.id, 1)} />
+              {(days.find((d) => d.id === sheetRow.planDayId)?.exercises.length ?? 0) > 1 && (
+                <ListRow
+                  title="Neu anordnen"
+                  onClick={() => {
+                    setSorting(sheetRow.planDayId)
+                    setExSheet(null)
+                  }}
+                />
+              )}
               <ListRow title="Aus der Einheit entfernen" destructive onClick={() => void removeRow(sheetRow.id)} />
             </Group>
           </div>
@@ -386,6 +397,16 @@ export default function PlanEditor({ draft = false }: { draft?: boolean }) {
           suggest={swapEx ? alternativesFor(swapEx, all, answers ?? undefined) : undefined}
         />
       </Sheet>
+
+      <ReorderSheet
+        open={!!sorting}
+        items={(days.find((d) => d.id === sorting)?.exercises ?? []).map((x) => {
+          const ex = exercises.get(x.exerciseId)
+          return { id: x.id, name: ex?.name ?? 'Übung', picture: <ExerciseIcon ex={ex} size={44} /> }
+        })}
+        onOrder={(ids) => sorting && void orderPlanExercises(sorting, ids)}
+        onClose={() => setSorting(null)}
+      />
 
       <PlanAssistant open={assistant} onClose={() => setAssistant(false)} bundle={bundle} answers={answers} exercises={exercises} library={all.filter((e) => !e.custom)} />
 

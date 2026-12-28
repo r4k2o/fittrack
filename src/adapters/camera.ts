@@ -1,5 +1,5 @@
-// Camera and image helpers for progress photos: the live camera through getUserMedia,
-// and downscaling a frame or a picked file to a JPEG of a given size.
+// Camera and image helpers for progress photos and photos of dishes: the live camera through
+// getUserMedia, and downscaling a frame or a picked file to a JPEG of a given size.
 
 export type Facing = 'user' | 'environment'
 
@@ -34,6 +34,17 @@ export async function toJpeg(source: CanvasImageSource, width: number, height: n
 export async function photoPair(source: CanvasImageSource, width: number, height: number, mirror = false): Promise<{ image: Blob; thumbnail: Blob }> {
   const [image, thumbnail] = await Promise.all([toJpeg(source, width, height, 1600, 0.85, mirror), toJpeg(source, width, height, 320, 0.7, mirror)])
   return { image, thumbnail }
+}
+
+/** The photo of a dish from a picked file: large enough for the width of a phone, and a thumbnail for lists. */
+export async function dishPicture(file: Blob): Promise<{ image: Blob; thumbnail: Blob }> {
+  const bmp = await fileToBitmap(file)
+  try {
+    const [image, thumbnail] = await Promise.all([toJpeg(bmp, bmp.width, bmp.height, 1200, 0.8), toJpeg(bmp, bmp.width, bmp.height, 240, 0.75)])
+    return { image, thumbnail }
+  } finally {
+    bmp.close()
+  }
 }
 
 /** A picked image file, upright (browsers apply the EXIF orientation). */

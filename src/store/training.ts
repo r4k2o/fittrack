@@ -223,9 +223,19 @@ export async function switchSetKind(sessionId: string, exerciseId: string, kind:
   })
 }
 
-/** Closes the gap a removed set leaves between the logged ones. */
-export async function closeSetGap(sessionId: string, exerciseId: string, kind: SetKind, index: number): Promise<void> {
-  await renumber(sessionId, exerciseId, (s) => (s.kind === kind && s.setIndex > index ? { setIndex: s.setIndex - 1 } : null))
+/** Removes a set, ticked or not, and closes the gap it leaves between the logged ones. Returns the undo. */
+export async function removeSet(sessionId: string, exerciseId: string, kind: SetKind, index: number): Promise<() => Promise<void>> {
+  const after = (by: number, from: number) => (s: SetLog) => (s.kind === kind && s.setIndex >= from ? { setIndex: s.setIndex + by } : null)
+  return db.transaction('rw', db.setLogs, async () => {
+    const set = (await exerciseSets(sessionId, exerciseId)).find((s) => s.kind === kind && s.setIndex === index)
+    if (set) await db.setLogs.delete(set.id)
+    await renumber(sessionId, exerciseId, after(-1, index + 1))
+    return () =>
+      db.transaction('rw', db.setLogs, async () => {
+        await renumber(sessionId, exerciseId, after(1, index))
+        if (set) await db.setLogs.put({ ...set, updatedAt: new Date().toISOString() })
+      })
+  })
 }
 
 export interface EditedSet {

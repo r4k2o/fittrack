@@ -5,18 +5,20 @@ import { db, type DiaryEntry, type Food, type Meal } from '../../db'
 import { useToday } from '../../hooks'
 import { addDays, formatDayLong, relativeDay, weekStart } from '../../lib/dates'
 import { fmt1, fmtInt } from '../../lib/format'
+import { servingLabel } from '../../lib/recipes'
 import { WEEKDAY_LONG } from '../../lib/volume'
 import { weekdayOf } from '../../lib/weekplan'
 import { copyEntries, daysWithEntries, deleteEntries, foodFromEntry, MEAL_LABEL, MEALS, mealsBefore, restoreEntries } from '../../store/diary'
 import { deleteMealTemplate, recipeFood, saveMealTemplate } from '../../store/recipes'
 import { IconCalendar, IconCopy, IconDots, IconPlus, IconRepeat, IconStar, IconTrash } from '../../ui/icons'
 import { CalendarDialog } from '../../ui/Calendar'
+import type { DayMark } from '../../ui/dayMarks'
 import { Button, Group, IconButton, ListRow, Screen, Sheet, SwipeRow, TextInput, TodayButton } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
 import { AdaptiveCard } from '../shared/AdaptiveCard'
 import { NutritionCard } from '../shared/NutritionCard'
-import { WeekStrip, type DayMark } from '../shared/WeekStrip'
+import { WeekStrip } from '../shared/WeekStrip'
 import { PortionSheet } from './PortionSheet'
 
 const NO_MARKS = new Map<string, DayMark>()
@@ -33,7 +35,7 @@ function likeDay(day: string, today: string): string {
 }
 
 function entryAmount(e: DiaryEntry): string {
-  const amount = e.servingName && e.servingCount ? `${fmt1(e.servingCount)} × ${e.servingName}` : e.grams ? `${fmt1(e.grams)} g` : e.source === 'quick' ? 'Quick-Add' : ''
+  const amount = e.servingName && e.servingCount ? `${fmt1(e.servingCount)} × ${servingLabel(e.servingName)}` : e.grams ? `${fmt1(e.grams)} g` : e.source === 'quick' ? 'Quick-Add' : ''
   // Entries from a meal photo stay marked, since their grams started as a model's guess.
   return e.source === 'photo' ? `${amount} · vom Foto` : amount
 }
@@ -126,13 +128,18 @@ export default function Diary() {
       {MEALS.map((meal, i) => {
         const rows = byMeal(meal)
         const kcal = rows.reduce((n, e) => n + e.macros.kcal, 0)
+        const protein = rows.reduce((n, e) => n + e.macros.protein, 0)
         const last = entries && !rows.length && before?.date === date ? before.meals.get(meal) : undefined
         return (
           <section key={meal} className="animate-rise mt-6" style={{ '--i': i } as CSSProperties}>
             <div className="flex min-h-11 items-center gap-1 pl-1">
               <h2 className="min-w-0 flex-1 text-title3">
                 {MEAL_LABEL[meal]}
-                {rows.length > 0 && <span className="ml-2 text-base font-normal tabular-nums text-ink-2">{fmtInt(kcal)} kcal</span>}
+                {rows.length > 0 && (
+                  <span className="block text-subhead font-normal tabular-nums text-ink-2">
+                    {fmtInt(kcal)} kcal · {fmtInt(protein)} g Eiweiß
+                  </span>
+                )}
               </h2>
               {rows.length > 0 && (
                 <IconButton label={`${MEAL_LABEL[meal]}: Optionen`} className="text-ink-2" onClick={() => setMealMenu(meal)}>
