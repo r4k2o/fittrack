@@ -26,6 +26,24 @@ export async function shareFiles(files: File[], title: string): Promise<ShareOut
   return 'downloaded'
 }
 
+/** Text through the share sheet, else into the clipboard. */
+export async function shareText(text: string, title: string): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
+  if (navigator.share) {
+    try {
+      await navigator.share({ text, title })
+      return 'shared'
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return 'cancelled'
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(text)
+    return 'copied'
+  } catch {
+    return 'failed'
+  }
+}
+
 export function download(file: Blob & { name?: string }, name = file.name ?? 'download'): void {
   const url = URL.createObjectURL(file)
   const a = document.createElement('a')

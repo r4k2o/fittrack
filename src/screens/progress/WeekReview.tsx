@@ -1,6 +1,6 @@
-// The weekly summary as one flow in three steps: how the week went, with its words, figures
-// and photos, then the next week, which carries on as planned unless there is less time, and
-// a backup to finish.
+// The weekly summary as one flow in four steps: how the week went, with its words, figures
+// and photos, then the next week, which carries on as planned unless there is less time, a
+// few dishes for it if the user likes, and a backup to finish.
 // Earlier weeks can be looked at with the arrows.
 
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -19,6 +19,7 @@ import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
 import { WeeklyReviewCard } from '../shared/WeeklyReviewCard'
 import { BackupStep } from './BackupStep'
+import { FoodAhead } from './FoodAhead'
 import { PhotoCell, photoOf } from './photos/PhotoCell'
 import { WeekAhead } from './WeekAhead'
 import { WeekWords } from './WeekWords'
@@ -133,7 +134,7 @@ export default function WeekReview() {
   const planLabel = planFor === weekStart(today) ? 'Diese Woche planen' : 'Nächste Woche planen'
   // only the current review leads on to planning; earlier weeks are there to look back
   const at = params.get('step')
-  const step = week !== current ? 0 : at === '1' ? 1 : at === '2' ? 2 : 0
+  const step = week !== current ? 0 : at === '1' ? 1 : at === '2' ? 2 : at === '3' ? 3 : 0
   const setStep = (n: number) => {
     haptic()
     put({ step: String(n) })
@@ -146,8 +147,8 @@ export default function WeekReview() {
   const feeling = params.has('f') ? Number(params.get('f')) || null : (saved?.feeling ?? null)
   const put = (changes: Record<string, string>) => setParams({ ...Object.fromEntries(params), ...changes }, { replace: true })
 
-  /** Saves the summary, so it is kept (and in the backup) whatever happens in the last step. */
-  const finish = async (plan?: { week: string; slots: WeekSlot[] }) => {
+  /** Saves the summary, so it is kept (and in the backup) whatever happens in the steps after. */
+  const finish = async (plan?: { week: string; slots: WeekSlot[] }, next = 2) => {
     await saveCheckin({
       week: current,
       feeling,
@@ -157,7 +158,7 @@ export default function WeekReview() {
       plannedWeek: plan?.week ?? saved?.plannedWeek ?? null,
       slots: plan?.slots ?? saved?.slots ?? null,
     })
-    setStep(2)
+    setStep(next)
   }
 
   const leave = (backedUp: boolean) => {
@@ -173,7 +174,7 @@ export default function WeekReview() {
 
   return (
     <Screen back="/progress" title="Weekly Summary" large={false} bottomPad={false} className="pb-36">
-      {week === current && <StepHeader steps={['Rückblick', 'Planung', 'Backup']} step={step} open={saved ? 3 : 2} onStep={(n) => (n === 2 && step !== 2 ? void finish() : setStep(n))} />}
+      {week === current && <StepHeader steps={['Rückblick', 'Planung', 'Essen', 'Backup']} step={step} open={saved ? 4 : 2} onStep={(n) => (n >= 2 && step < 2 ? void finish(undefined, n) : setStep(n))} />}
 
       {step === 0 && (
         <>
@@ -213,8 +214,9 @@ export default function WeekReview() {
         </>
       )}
 
-      {step === 1 && <WeekAhead week={planFor} today={today} onDone={finish} />}
-      {step === 2 && <BackupStep onDone={leave} />}
+      {step === 1 && <WeekAhead week={planFor} today={today} onDone={(plan) => finish(plan)} />}
+      {step === 2 && <FoodAhead today={today} onDone={() => setStep(3)} />}
+      {step === 3 && <BackupStep onDone={leave} />}
     </Screen>
   )
 }
