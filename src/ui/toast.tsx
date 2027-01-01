@@ -35,7 +35,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toast && (
           <div key={toast.id} className="animate-drop pointer-events-auto flex w-max max-w-[min(30rem,100%)] items-center gap-2 rounded-2xl bg-ink py-1 pl-3.5 pr-1 text-page shadow-float">
             <IconCheckCircle size={18} className="shrink-0 opacity-80" />
-            <span className="line-clamp-2 min-w-0 flex-1 py-1.5 text-subhead leading-snug">{toast.message}</span>
+            <span className="min-w-0 flex-1 py-1.5">
+              <span className="line-clamp-2 text-subhead leading-snug">{toast.message}</span>
+            </span>
             {toast.action ? (
               <button
                 type="button"

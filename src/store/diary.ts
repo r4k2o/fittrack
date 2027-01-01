@@ -1,5 +1,6 @@
-import { db, newRow, type DiaryEntry, type DiarySource, type Food, type Meal, type Nutrients } from '../db'
+import { db, newRow, type DiaryEntry, type DiarySource, type DishPart, type Food, type Meal, type Nutrients } from '../db'
 import { addDays } from '../lib/dates'
+import { dishTotals, partOf } from '../lib/dish'
 import { roundNutrients, scaleNutrients } from '../lib/macros'
 import { recipeIdOf } from '../lib/recipes'
 
@@ -63,6 +64,39 @@ export async function logFood(food: Food, portion: PortionChoice, meal: Meal, da
     else await db.foods.update(food.id, { lastUsedAt: now, lastPortionG: portion.grams })
   })
   return entry
+}
+
+/**
+ * Logs several foods as one dish with its ingredients. A single food is logged as itself.
+ * The ingredients count as used, so they come up again in the search.
+ */
+export async function logDish(name: string, items: readonly { food: Food; grams: number }[], meal: Meal, date: string): Promise<DiaryEntry> {
+  if (items.length === 1) return logFood(items[0].food, { grams: items[0].grams }, meal, date, 'photo')
+  const parts = items.map((i) => partOf(i.food, i.grams))
+  const entry = newRow<DiaryEntry>({ date, meal, foodId: null, name: name.trim() || 'Mahlzeit', ...dishTotals(parts), source: 'photo', parts })
+  const now = new Date().toISOString()
+  await db.transaction('rw', db.diaryEntries, db.foods, db.recipes, async () => {
+    await db.diaryEntries.add(entry)
+    for (const { food, grams } of items) {
+      const recipeId = recipeIdOf(food.id)
+      if (recipeId) await db.recipes.update(recipeId, { lastUsedAt: now, lastPortionG: grams })
+      else await db.foods.update(food.id, { lastUsedAt: now, lastPortionG: grams })
+    }
+  })
+  return entry
+}
+
+/** Changes a logged dish: its name, its ingredients, how much of it was eaten, or the meal. */
+export async function updateDish(entry: DiaryEntry, change: { name: string; parts: DishPart[]; share: number; meal: Meal }): Promise<void> {
+  await db.diaryEntries.put({
+    ...entry,
+    meal: change.meal,
+    name: change.name.trim() || entry.name,
+    parts: change.parts,
+    share: change.share,
+    ...dishTotals(change.parts, change.share),
+    updatedAt: new Date().toISOString(),
+  })
 }
 
 export interface QuickAdd {
@@ -146,6 +180,7 @@ export async function copyEntries(entries: readonly DiaryEntry[], toDate: string
       servingCount: e.servingCount ?? null,
       macros: { ...e.macros },
       source: 'copy',
+      ...(e.parts ? { parts: e.parts, share: e.share ?? 1 } : {}),
     }),
   )
   await db.diaryEntries.bulkAdd(copies)

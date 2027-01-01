@@ -4,7 +4,7 @@
 // week's figures or the plan's JSON. Every call counts toward today's limit; when it is
 // spent the feature steps aside for manual entry.
 
-import { buildMistralTranscription, buildRequest, describeHttpError, PHOTO_PROMPT, PROVIDERS, parseItems, replyText, spokenText, TRANSCRIBE_PROMPT, type AiProvider, type AiRequest, type SeenItem } from '../lib/ai'
+import { buildMistralTranscription, buildRequest, describeHttpError, parseMeal, photoPrompt, PROVIDERS, replyText, spokenText, TRANSCRIBE_PROMPT, type AiProvider, type AiRequest, type PhotoContext, type SeenMeal } from '../lib/ai'
 import { localDay } from '../lib/dates'
 import { getSetting, setSetting } from '../store/settings'
 import { toJpeg } from './camera'
@@ -87,14 +87,21 @@ function blobToBase64(blob: Blob): Promise<string> {
   })
 }
 
-/** Downscales the photo, asks for the foods and grams it shows, and validates the answer. */
-export async function analyzeMealPhoto(cfg: AiConfig, photo: Blob): Promise<{ items: SeenItem[]; preview: Blob }> {
+/** The photo as it is sent: large enough to tell a dressing from a sauce, small enough for mobile data. */
+export async function mealPicture(photo: Blob): Promise<Blob> {
   const bmp = await createImageBitmap(photo)
-  const preview = await toJpeg(bmp, bmp.width, bmp.height, 1024, 0.8)
-  bmp.close()
-  const text = await call(cfg, PHOTO_PROMPT, true, { image: { data: await blobToBase64(preview), mime: 'image/jpeg' } })
   try {
-    return { items: parseItems(text), preview }
+    return await toJpeg(bmp, bmp.width, bmp.height, 1024, 0.8)
+  } finally {
+    bmp.close()
+  }
+}
+
+/** Asks for the dish a photo shows, its ingredients and their grams, and validates the answer. */
+export async function analyzeMealPhoto(cfg: AiConfig, picture: Blob, context: PhotoContext): Promise<SeenMeal> {
+  const text = await call(cfg, photoPrompt(context), true, { image: { data: await blobToBase64(picture), mime: 'image/jpeg' } })
+  try {
+    return parseMeal(text)
   } catch {
     throw new AiError('Die Antwort hatte nicht die erwartete Form. Nochmal versuchen oder über die Suche eintragen.')
   }

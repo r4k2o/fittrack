@@ -4,6 +4,7 @@
 
 import { db, newId, type DiaryEntry, type Meal, type Recipe } from '../db'
 import { addDays, daysBetween, localDay } from '../lib/dates'
+import { eatenFoods } from '../lib/dish'
 import { isGood, isListed, mealIdeas, menuLeft, usualPortions, type Batch, type BatchLeft, type Budget, type Dish, type Idea, type Menu, type Pick, type PickLeft } from '../lib/menu'
 import { sumNutrients } from '../lib/macros'
 import { PORTION, recipeAsFood, recipeTotals } from '../lib/recipes'
@@ -43,7 +44,7 @@ export async function menuNow(today: string): Promise<MenuNow> {
   const known = new Map(recipes.map((r) => [r.id, { recipe: r, totals: recipeTotals(r, foods) }]))
   const from = [...menu.picks.map((p) => localDayOf(p.at)), ...menu.batches.map((b) => b.day)].sort()[0]
   const entries = await db.diaryEntries.where('date').aboveOrEqual(from).toArray()
-  const { picks, batches } = menuLeft(menu, entries, (id) => known.get(id)?.totals.servingG ?? 0, localDayOf)
+  const { picks, batches } = menuLeft(menu, eatenFoods(entries), (id) => known.get(id)?.totals.servingG ?? 0, localDayOf)
   const dish = <T extends { recipeId: string }>(x: T) => {
     const k = known.get(x.recipeId)
     return k ? [{ ...x, recipe: k.recipe, per: k.totals.perServing }] : []
@@ -128,9 +129,8 @@ export async function eatenLately(today: string): Promise<Map<string, number>> {
     .where('date')
     .between(addDays(today, -14), today, true, true)
     .each((e) => {
-      if (!e.recipeId) return
       const ago = daysBetween(e.date, today)
-      if (ago < (out.get(e.recipeId) ?? 99)) out.set(e.recipeId, ago)
+      for (const { recipeId } of eatenFoods([e])) if (recipeId && ago < (out.get(recipeId) ?? 99)) out.set(recipeId, ago)
     })
   return out
 }

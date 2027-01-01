@@ -3,7 +3,7 @@ import { db } from '../db'
 import { catalogue, dishId } from '../lib/dishes'
 import { addDays, localDay } from '../lib/dates'
 import { applyRestore, exportBackup, readBackup } from './backup'
-import { deleteEntries, logQuickAdd } from './diary'
+import { deleteEntries, logDish, logQuickAdd } from './diary'
 import { choose, cooked, eatPortion, ideasForToday, kitchenCounts, menuNow, setBought, setFrozen, setPortions, setStaple, shoppingNow, unchoose } from './menu'
 import { allDishes, deleteRecipe, getRecipe, recipeFoods, saveRecipe, setFavorite } from './recipes'
 import { getSetting, setSetting } from './settings'
@@ -39,6 +39,15 @@ describe('from choosing to eating', () => {
     expect(now.batches).toEqual([])
     expect(now.picks.map((p) => p.recipe.name).sort()).toEqual(['Chili sin Carne', 'Naan-Pizza'])
     expect(await db.diaryEntries.count()).toBe(0)
+  })
+
+  it('counts a cooked dish down when it was part of a photo', async () => {
+    await cooked(chili, 4)
+    const food = (await recipeFoods(true)).find((f) => f.name === chili.name)!
+    const size = food.servings[0].grams
+    const bread = food.servings.length ? { ...food, id: 'brot', name: 'Brot' } : food
+    await logDish('Chili mit Brot', [{ food, grams: size }, { food: bread, grams: 50 }], 'dinner', today)
+    expect((await menuNow(today)).batches[0].left).toBe(3)
   })
 
   it('changes the portions still to come, whatever was eaten of it', async () => {

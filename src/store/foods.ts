@@ -1,4 +1,5 @@
 import { db, newRow, type Food, type Nutrients, type Serving } from '../db'
+import { eatenFoods } from '../lib/dish'
 import { checkEnergy } from '../lib/macros'
 import { BASE_FOODS_VERSION } from '../data/baseFoods'
 import { BASE_LIST_NAME, parseBaseFoods } from '../lib/baseFoods'
@@ -85,7 +86,7 @@ export interface ListFood {
 /** The foods that recipes and saved meals are made of. */
 async function cookedWith(): Promise<Set<string>> {
   const [recipes, meals] = await Promise.all([db.recipes.toArray(), db.mealTemplates.toArray()])
-  return new Set([...recipes.flatMap((r) => r.ingredients.map((i) => i.foodId)), ...meals.flatMap((m) => m.items.flatMap((i) => (i.foodId ? [i.foodId] : [])))])
+  return new Set([...recipes.flatMap((r) => r.ingredients.map((i) => i.foodId)), ...meals.flatMap((m) => eatenFoods(m.items).flatMap((i) => (i.foodId ? [i.foodId] : [])))])
 }
 
 /**

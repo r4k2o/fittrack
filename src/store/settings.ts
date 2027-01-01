@@ -87,6 +87,8 @@ export interface SettingsMap {
   hiddenDishes: string[]
   /** What the AI provider is told about the user's kitchen when asked for a recipe. */
   kitchenNote: string
+  /** What holds for every meal photo, such as "Faschiertes ist bei mir immer vegan". */
+  photoNote: string
 }
 
 export interface OwnItem {
@@ -126,6 +128,7 @@ export const SETTING_DEFAULTS: SettingsMap = {
   staples: {},
   hiddenDishes: [],
   kitchenNote: 'Vegetarisch, gern mit veganem Fleischersatz. Herd, Ofen, Mikrowelle, Wasserkocher, Reiskocher und Airfryer.',
+  photoNote: '',
 }
 
 /** Keys that never go into a backup file (secrets and per-device state). */

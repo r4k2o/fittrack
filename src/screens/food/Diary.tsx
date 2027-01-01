@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { db, type DiaryEntry, type Food, type Meal } from '../../db'
 import { useToday } from '../../hooks'
 import { addDays, formatDayLong, relativeDay, weekStart } from '../../lib/dates'
+import { shareText } from '../../lib/dish'
 import { count, fmt1, fmt2, fmtInt } from '../../lib/format'
 import { servingLabel } from '../../lib/recipes'
 import { WEEKDAY_LONG } from '../../lib/volume'
@@ -15,7 +16,7 @@ import { deleteMealTemplate, recipeFood, saveMealTemplate } from '../../store/re
 import { IconCalendar, IconChevronDown, IconCopy, IconDots, IconPlus, IconPot, IconRepeat, IconStar, IconTrash } from '../../ui/icons'
 import { CalendarDialog } from '../../ui/Calendar'
 import type { DayMark } from '../../ui/dayMarks'
-import { Button, Group, IconButton, ListRow, Screen, Sheet, SwipeRow, TextInput, TodayButton } from '../../ui/kit'
+import { Button, cx, Group, IconButton, ListRow, Screen, Sheet, SwipeRow, TextInput, TodayButton } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
 import { useToast } from '../../ui/toast'
 import { AdaptiveCard } from '../shared/AdaptiveCard'
@@ -24,6 +25,7 @@ import { WeekStrip } from '../shared/WeekStrip'
 import { useLogBasket } from './BasketBar'
 import { KitchenCard } from './kitchen/KitchenCard'
 import { MealIdeas } from './kitchen/MealIdeas'
+import { DishSheet } from './DishSheet'
 import { PortionSheet } from './PortionSheet'
 
 const NO_MARKS = new Map<string, DayMark>()
@@ -40,6 +42,7 @@ function likeDay(day: string, today: string): string {
 }
 
 function entryAmount(e: DiaryEntry): string {
+  if (e.parts) return [count(e.parts.length, 'Zutat', 'Zutaten'), e.share && e.share !== 1 ? `${shareText(e.share)} gegessen` : `${fmtInt(e.grams ?? 0)} g`].join(' · ')
   const amount = e.servingName && e.servingCount ? `${fmt2(e.servingCount)} × ${servingLabel(e.servingName)}` : e.grams ? `${fmt1(e.grams)} g` : e.source === 'quick' ? 'Quick-Add' : ''
   // Entries from a meal photo stay marked, since their grams started as a model's guess.
   return e.source === 'photo' ? `${amount} · vom Foto` : amount
@@ -63,6 +66,9 @@ export default function Diary() {
   const week = weekStart(date)
   const logged = useLiveQuery(async () => new Map<string, DayMark>([...(await daysWithEntries(addDays(week, -7), addDays(week, 14)))].map((d) => [d, 'logged'])), [week])
   const [editing, setEditing] = useState<{ entry: DiaryEntry; food: Food } | null>(null)
+  /** The dish whose ingredients can be changed, and the ones that show them in the list. */
+  const [dish, setDish] = useState<DiaryEntry | null>(null)
+  const [unfoldedDishes, setUnfoldedDishes] = useState<readonly string[]>([])
   const [mealMenu, setMealMenu] = useState<Meal | null>(null)
   const [copyMeal, setCopyMeal] = useState<Meal | null>(null)
   const [pickDay, setPickDay] = useState(false)
@@ -83,6 +89,7 @@ export default function Diary() {
   const nextDay = date === today ? addDays(today, 1) : today
 
   const openEntry = async (e: DiaryEntry) => {
+    if (e.parts) return setDish(e)
     if (e.source === 'quick' || (!e.foodId && !e.grams)) {
       navigate(`/food/quick?edit=${e.id}`)
       return
@@ -189,11 +196,37 @@ export default function Diary() {
                   >
                     <div className="flex min-h-[60px] cursor-pointer items-center gap-3 px-4 py-2.5">
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-base">{e.name}</p>
+                        <p className={cx('text-base', e.parts ? 'line-clamp-2 leading-snug' : 'truncate')}>{e.name}</p>
                         <p className="truncate text-subhead text-ink-2">{[e.brand, entryAmount(e)].filter(Boolean).join(' · ')}</p>
                       </div>
                       <p className="shrink-0 text-base tabular-nums text-ink-2">{fmtInt(e.macros.kcal)} kcal</p>
+                      {e.parts && (
+                        <button
+                          type="button"
+                          aria-label={`Zutaten von ${e.name}`}
+                          aria-expanded={unfoldedDishes.includes(e.id)}
+                          className="press -my-2 -mr-3 flex size-11 shrink-0 items-center justify-center rounded-full text-ink-2"
+                          onClick={(ev) => {
+                            ev.stopPropagation()
+                            haptic()
+                            setUnfoldedDishes((cur) => (cur.includes(e.id) ? cur.filter((id) => id !== e.id) : [...cur, e.id]))
+                          }}
+                        >
+                          <IconChevronDown size={18} className={cx('transition-transform duration-300', unfoldedDishes.includes(e.id) && 'rotate-180')} />
+                        </button>
+                      )}
                     </div>
+                    {e.parts && unfoldedDishes.includes(e.id) && (
+                      <ul className="animate-in cursor-pointer space-y-1.5 px-4 pb-3.5 text-subhead text-ink-2">
+                        {e.parts.map((p, n) => (
+                          <li key={n} className="flex gap-3 tabular-nums">
+                            <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                            <span>{fmtInt(p.grams * (e.share ?? 1))} g</span>
+                            <span className="w-16 text-right">{fmtInt(p.macros.kcal * (e.share ?? 1))} kcal</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </SwipeRow>
                 ))}
               </div>
@@ -253,6 +286,7 @@ export default function Diary() {
         <AdaptiveCard />
       </div>
 
+      <DishSheet entry={dish} onClose={() => setDish(null)} />
       <PortionSheet
         open={!!editing}
         food={editing?.food ?? null}

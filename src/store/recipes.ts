@@ -134,6 +134,7 @@ export async function saveMealTemplate(name: string, entries: readonly DiaryEntr
       grams: e.grams ?? 0,
       macros: { ...e.macros },
       ...(e.servingName ? { servingName: e.servingName, servingCount: e.servingCount ?? 1 } : {}),
+      ...(e.parts ? { parts: e.parts, share: e.share ?? 1 } : {}),
     })),
   })
   await db.mealTemplates.add(row)
@@ -164,6 +165,7 @@ export async function logMealTemplate(t: MealTemplate, meal: Meal, date: string)
       servingCount: it.servingCount ?? null,
       macros: { ...it.macros },
       source: 'copy',
+      ...(it.parts ? { parts: it.parts, share: it.share ?? 1 } : {}),
     }),
   )
   await db.diaryEntries.bulkAdd(rows)

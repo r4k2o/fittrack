@@ -9,7 +9,7 @@
 //   Name | kcal | Eiweiß | Kohlenhydrate | Fett | Ballaststoffe | Zucker | ges. Fett | Portionen | Suchbegriffe
 // Portions are "Name=Gramm" separated by ";", search terms by ",". Empty fields are unknown.
 
-export const BASE_FOODS_VERSION = 4
+export const BASE_FOODS_VERSION = 5
 
 /** What is eaten all the time: first among equals in the search. */
 export const STAPLES: ReadonlySet<string> = new Set(
@@ -88,6 +88,8 @@ Brokkoli|34|2.8|4|0.4|2.6|1.7|0.1|1 Röschen=25|Broccoli
 Blumenkohl|25|1.9|2.5|0.3|2.9|1.9|0|1 Röschen=30|Karfiol
 Zucchini|19|1.6|2.2|0.4|1.1|2|0.1|1 Stück=200|
 Aubergine|24|1|2.5|0.2|3.4|2.4|0|1 Stück=250|Melanzani
+Aubergine (gebraten)|85|1.2|5|6.5|3|4.5|0.9|1 Portion=150|Melanzani gebraten,gegrillte Aubergine
+Grillgemüse|75|1.8|6|4.5|2|4.5|0.6|1 Portion=150|Ofengemüse,Bratgemüse,Antipasti-Gemüse,gebratenes Gemüse
 Spinat|23|2.9|1.4|0.4|2.2|0.4|0.1|1 Portion=100|Blattspinat
 Eisbergsalat|14|0.9|1.8|0.1|1.2|1.8|0|1 Portion=80|
 Kopfsalat|14|1.4|1.4|0.2|1.5|0.9|0|1 Portion=80|Salat,Grüner Salat
@@ -168,7 +170,7 @@ Karottensaft|33|0.7|7|0.1|0.5|6.5|0|1 Glas=200|Möhrensaft
 Tomatensaft|17|0.8|2.9|0.1|0.6|2.8|0|1 Glas=200|
 Kartoffelpüree|88|2.4|12.4|3|0.9|1.7|1.9|1 Portion=200|Erdäpfelpüree,Kartoffelbrei
 Bratkartoffeln|221|2.9|22.5|12.7|2.8|1.1|0.9|1 Portion=200|Erdäpfel gebraten,Rösterdäpfel
-Ofenkartoffeln|130|2.5|21|3.8|2.5|1|0.4|1 Portion=250|Backkartoffeln,Ofenerdäpfel,Wedges
+Ofenkartoffeln|130|2.5|21|3.8|2.5|1|0.4|1 Portion=250|Backkartoffeln,Ofenerdäpfel,Wedges,Kartoffeln gebacken,Kartoffeln aus dem Ofen
 Rösti|207|2.4|29|8.6|1.9|2|0.7|1 Portion=150|Kartoffelpuffer,Reibekuchen,Erdäpfelpuffer
 Kroketten|246|6|26.9|12.1|2.8|0.9|1.2|1 Stück=20|
 Süßkartoffelpommes|301|2.8|43.8|11.5|5.5|9.5|0.7|1 Portion=150|Sweet Potato Fries
@@ -202,6 +204,7 @@ Croissant|406|8|45|21|2.5|8|12|1 Stück=60|Kipferl,Butterkipferl
 Knäckebrot|340|10|66|1.5|14|2|0.3|1 Scheibe=10|Knäcke
 Reiswaffeln|380|8|80|3|2|0.5|0.6|1 Stück=8|Reiswaffel,Reiscracker
 Zwieback|400|10|72|7|4|10|2|1 Stück=8|
+Croutons|454|11|62|18|4|4|2|1 EL=5;1 Handvoll=15|Brotwürfel geröstet
 Bagel|250|10|49|1.5|2.2|5|0.3|1 Stück=90|
 Wrap (Weizentortilla)|300|8|50|7|3|2|2|1 Stück=60|Tortilla,Wrap
 Fladenbrot|270|9|52|2.5|3|2|0.5|1 Stück=100|Pita,Pitabrot
@@ -332,7 +335,7 @@ Feta|264|14|1.4|21|0|1.4|14|1 Portion=50|Schafkäse,Hirtenkäse
 Halloumi|320|21|2|25|0|1|16|1 Scheibe=40|Grillkäse
 Bergkäse|390|28|0|31|0|0|20|1 Scheibe=25|Käse
 Butter|741|0.7|0.6|82|0|0.6|52|1 TL=5;1 EL=12;1 Portion=10|
-Margarine|720|0.2|0.5|80|0|0.5|23|1 TL=5;1 Portion=10|
+Margarine|720|0.2|0.5|80|0|0.5|23|1 TL=5;1 Portion=10|Vegane Butter,Pflanzenmargarine
 Schlagobers (30 %)|292|2.4|3.2|30|0|3.2|20|1 EL=15|Sahne,Schlagsahne,Obers
 Kaffeesahne (10 %)|120|3|4|10|0|4|6.5|1 Portion=10|Kaffeeobers
 Sauerrahm (15 %)|160|3|4|15|0|4|10|1 EL=20|Saure Sahne,Sauerrahm,Schmand
@@ -348,6 +351,7 @@ Ricotta|160|11|3|12|0|3|7.5|1 EL=25|
 Schmelzkäse|265|13|5|21|0|4|13|1 Scheibe=20|Streichkäse
 Reibekäse|340|25|1|26|0|1|17|1 EL=8;1 Handvoll=30|Pizzakäse,Käse gerieben
 Vanillepudding|105|3.2|17|2.8|0|12|1.8|1 Becher=125|Pudding
+Chiapudding|130|4.5|8|7.5|6|4|1.5|1 Portion=200|Chia-Pudding
 Spiegelei|196|13.6|0.8|15|0|0.8|4.5|1 Stück=60|
 Rührei|170|11|1.5|13|0|1.5|4|1 Portion=120|
 Omelett|154|11|1|12|0|1|3.5|1 Stück=150|Omelette
@@ -361,7 +365,7 @@ Ayran|38|2.3|2.7|2|0|2.7|1.3|1 Glas=250|
 Kondensmilch|194|7.6|17.9|10.2|0|17.8|6.6|1 EL=15|
 Joghurt (0,1 %)|45|5.3|5.8|0.1|0|5.8|0.1|1 Becher=180|Magerjoghurt
 Joghurt griechisch (2 %)|72|8|4|2|0|4|1.3|1 Becher=150|
-Sojajoghurt|50|4|2.5|2.3|1|2|0.4|1 Becher=150|Sojaghurt
+Sojajoghurt|50|4|2.5|2.3|1|2|0.4|1 Becher=150|Sojaghurt,Veganer Joghurt
 Kokosjoghurt|120|1.1|5.5|10.5|0.5|1.5|9.5|1 Becher=150|
 Trinkjoghurt|78|3.6|12.8|1.3|0.2|11.7|0.7|1 Flasche=250|
 Vanillejoghurt|92|3.5|12.5|3|0|11.6|2|1 Becher=150|
@@ -427,7 +431,7 @@ Rindersteak|130|22.4|0|4.5|0|0|2|1 Steak=200|Steak,Rumpsteak
 Rindersteak (gebraten)|180|28.7|0|7.3|0|0|2.5|1 Steak=160|Steak gebraten
 Rinderfilet|121|21.2|0|4|0|0|1.8|1 Steak=180|Beiried,Filetsteak
 Entrecôte|155|20.6|0|8.1|0|0|3.6|1 Steak=220|Ribeye
-Rinderbraten|228|27.9|0|12.9|0|0|3.6|1 Portion=150|
+Rinderbraten|228|27.9|0|12.9|0|0|3.6|1 Portion=150|Rindfleisch gebraten
 Tafelspitz|167|26.2|0|6.9|0.1|0|3|1 Portion=150|
 Rinderhackfleisch|224|19.1|0|16.4|0|0|7.4|1 Portion=125|Faschiertes vom Rind
 Rinderhackfleisch (gebraten)|281|27|0|19.3|0|0|8.7|1 Portion=125|
@@ -503,6 +507,7 @@ Surimi|89|7.8|6.2|3.6||6.2|0.4|1 Stäbchen=17|Krebsfleisch
 Räucherforelle|135|21.2|0|5.5|0|0|0.9|1 Filet=65|
 Makrele (geräuchert)|338|18.9|0|29.2||0|7.2|1 Filet=80|
 Kabeljau (gebraten)|92|20.9|0|0.9|0|0|0.2|1 Filet=150|
+Fischfilet (gebraten)|130|22|0.5|4.5|0|0|0.7|1 Filet=150|Weißfisch gebraten,gebratener Fisch
 Sardellen|211|20.1|0|14.5|0|0|4.6|1 Filet=4|Anchovis
 Backfisch|257|16.9|16.4|13.5|1.1|0.9|1.5|1 Stück=150|Fisch paniert,Schlemmerfilet
 Garnelen (gebraten)|112|22.4|0|2.4|0|0|0.5|1 Portion=100|
@@ -544,10 +549,10 @@ Baked Beans|92|5.1|12.9|1.3|4.1|3.5|0.1|1 Portion=200|Bohnen in Tomatensauce
 Erbsen (Dose)|61|5|6.6|0.5|5.2|4.3|0.1|1 Portion=100|
 Falafel|191|8.9|17|8|7.5|1.7|1.1|1 Stück=20|
 Veggie-Burger|152|2.2|12|9.9|3|3.1|0.7|1 Stück=80|Gemüselaibchen,Bratling
-Veganes Hack|190|18|7|9|5|1.5|1|1 Portion=90|Veganes Faschiertes
+Veganes Hack|190|18|7|9|5|1.5|1|1 Portion=90|Veganes Faschiertes,Hackfleisch vegan
 Veganes Schnitzel|235|13|18|11.5|5|1.5|1.1|1 Stück=90|Sojaschnitzel
 Vegane Wurst|170|8|5|13|2|1|1.2|1 Scheibe=15|Veganer Aufschnitt
-Vegane Hühnerstreifen|168|21|3.2|7|5|0.6|0.8|1 Portion=90|Veganes Geschnetzeltes,Vegane Hendlstreifen,Planted Chicken,Vegane Filetstücke
+Vegane Hühnerstreifen|168|21|3.2|7|5|0.6|0.8|1 Portion=90|Veganes Geschnetzeltes,Vegane Hendlstreifen,Planted Chicken,Vegane Filetstücke,Veganes Hähnchen,Vegane Hähnchenstücke,Veganes Fleisch,Veganer Fleischersatz,Soja-Fleischersatz,Sojafleisch,Soja-Fleischersatz vegan,Sojafleisch vegan,Fleischersatz aus Soja,Veganer Fleischersatz aus Soja
 Veganes Kebap|175|19|5|8|5|1|0.9|1 Portion=100|Veganes Gyros,Veganer Döner,Kebap vegan
 Vegane Nuggets|250|12|21|12|5|1|1.2|1 Stück=20|Vegetarische Nuggets
 Vegane Bratwurst|218|12|5|16|4|0.8|1.8|1 Stück=75|Vegane Würstel,Vegetarische Würstel
@@ -557,6 +562,7 @@ Vegane Cevapcici|213|15|6|13.5|4|1|1.5|1 Stück=25|
 Veganer Schinken|143|10|4|9|3|0.7|0.8|1 Scheibe=13|Veganer Schinkenspicker
 Vegane Fleischlaberl|199|13|9|11|6|1|1|1 Stück=75|Vegane Frikadellen,Vegane Fleischbällchen
 Vegane Fischstäbchen|213|8|22|9.5|4|1|0.8|1 Stück=28|
+Veganer Käse|287|0.3|20|23|1|0|20|1 Scheibe=20|Veganer Reibekäse,Veganer Streukäse,Vegane Käsealternative
 Paranüsse|704|17|2.8|68.1|5.8|2.4|16.7|1 Stück=5|
 Macadamianüsse|736|8.8|5.2|73|11.4|4.1|10.7|1 Handvoll=30|
 Pekannüsse|723|11|3|72|9.5|2.7|5.6|1 Handvoll=30|
@@ -572,10 +578,10 @@ Haselnussmus|669|16.4|4.3|63.9|5.4|3.9|5.3|1 EL=15|
 Marzipan|407|4|68.6|12.4|2.5|68.5|1.1|1 Portion=25|
 # Öle, Soßen und Aufstriche
 Olivenöl|900|0|0|100|0|0|14|1 EL=10;1 TL=5|Öl
-Rapsöl|900|0|0|100|0|0|7|1 EL=10;1 TL=5|Öl,Pflanzenöl
+Rapsöl|900|0|0|100|0|0|7|1 EL=10;1 TL=5|Öl,Pflanzenöl,Speiseöl,Bratöl
 Sonnenblumenöl|900|0|0|100|0|0|11|1 EL=10;1 TL=5|Öl,Pflanzenöl
 Kokosöl|900|0|0|100|0|0|87|1 EL=10;1 TL=5|Kokosfett
-Mayonnaise|740|1|2|80|0|1.5|10|1 EL=15|Majo
+Mayonnaise|740|1|2|80|0|1.5|10|1 EL=15|Majo,Vegane Mayonnaise
 Ketchup|100|1.2|23|0.2|0.5|22|0|1 EL=15|
 Senf|70|5|4|4|2|2|0.3|1 TL=5|Mostrich
 Sojasoße|60|7|5|0.1|0.5|0.5|0|1 EL=15|Sojasauce
@@ -599,10 +605,19 @@ Balsamico-Essig|81|0|20|0||20|0|1 EL=15|Balsamico
 Apfelessig|2|0.2|0.1|0|0|0.1|0|1 EL=15|
 Balsamico-Creme|205|0.5|48|0|0.3|44|0|1 EL=15|
 Salatdressing (Joghurt)|123|3.2|3.5|10.7|0|3.5|2.4|1 Portion=30|Joghurtdressing
-Vinaigrette|350|0.5|5|36|0.2|4.5|4|1 Portion=30|Essig-Öl-Dressing
+Vinaigrette|350|0.5|5|36|0.2|4.5|4|1 Portion=30|Essig-Öl-Dressing,Salatdressing
+Balsamico-Dressing|290|0.3|12|26.7|0.1|11|3|1 Portion=30|Balsamico-Vinaigrette
+French Dressing|330|0.8|9|32.5|0.2|8|3.5|1 Portion=30|
+Honig-Senf-Dressing|300|1|15|26|0.5|13|2.5|1 Portion=30|Senf-Dressing
 Caesar-Dressing|493|2.8|1.3|52.9|0.4|1.3|4.8|1 Portion=30|
 Remoulade|563|0.8|5|60|0.1|3.7|5.6|1 EL=15|Sauce Tartare
-Aioli|691|2.3|0.7|75.1|1.4|0.7|6.1|1 EL=15|Knoblauchsauce
+Aioli|691|2.3|0.7|75.1|1.4|0.7|6.1|1 EL=15|
+Knoblauchsauce|300|1|10|28.5|0.5|4|3|1 EL=15|
+Dönersauce (Joghurt)|130|2.5|6|10.5|0.3|4|2|1 Portion=40|Joghurt-Knoblauch-Sauce,Kebabsauce,Kräutersauce
+Cocktailsauce|330|1|12|31|0.3|10|3|1 EL=15|
+Sour Cream|190|3|5|17.5|0.3|4|11|1 EL=20|Sauerrahmdip,Sauerrahmsauce
+Erdnusssauce|260|8|14|19|2.5|9|4|1 EL=20|Satay-Sauce,Saté-Sauce
+Sriracha|95|1.5|20|1|1.5|17|0.1|1 TL=5|Chilisauce scharf
 Sauce Hollandaise|516|4.5|0.8|54.9|0|0.8|32.4|1 Portion=50|
 Béchamelsauce|88|2.5|5.4|6.2|0.2|2.4|4|1 Portion=60|
 Bratensauce|40|1|5|1.8|0.3|1|0.5|1 Portion=60|Bratensaft
@@ -775,7 +790,7 @@ Gyros|230|24.4|0.5|14.5|0.3|0.5|4.3|1 Portion=200|
 Cevapcici|240|17|1.5|18.5|0.3|0.5|7.5|1 Stück=25|
 Burrito|190|8.5|22|7|2.8|1.8|2.8|1 Stück=300|
 Cordon bleu|230|18|12|12.5|0.8|0.6|4|1 Stück=200|
-Schnitzel (Pute, paniert)|202|22.7|7.1|9.1|0.6|0.7|1.1|1 Stück=160|Putenschnitzel paniert
+Schnitzel (Pute, paniert)|202|22.7|7.1|9.1|0.6|0.7|1.1|1 Stück=160|Putenschnitzel paniert,Hühnerschnitzel paniert,Hühnerbrust paniert
 Schweinsschnitzel (paniert)|218|22.6|7.6|10.6|0.7|0.7|1.5|1 Stück=180|
 Hühnercurry|125|10|6|6.8|1.2|2.8|3.5|1 Portion=350|Chicken Curry
 Gemüsecurry|95|2.5|9|5.3|2.3|3.5|3.4|1 Portion=350|

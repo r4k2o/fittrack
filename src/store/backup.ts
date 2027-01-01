@@ -191,8 +191,15 @@ export async function exportCsv(): Promise<File[]> {
     file(
       'diary',
       toCsv(
-        ['date', 'meal', 'food', 'brand', 'grams', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'fibre_g', 'sugar_g', 'sat_fat_g', 'salt_g', 'source'],
-        entries.map((e) => [e.date, e.meal, e.name, e.brand, e.grams, e.macros.kcal, e.macros.protein, e.macros.carbs, e.macros.fat, e.macros.fibre, e.macros.sugar, e.macros.satFat, e.macros.salt, e.source]),
+        ['date', 'meal', 'food', 'brand', 'grams', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'fibre_g', 'sugar_g', 'sat_fat_g', 'salt_g', 'source', 'dish'],
+        // a dish gives one line per ingredient, as much as was eaten of it
+        entries.flatMap((e) =>
+          (e.parts ?? [e]).map((x) => {
+            const eaten = (v?: number | null) => (v == null || !e.parts ? v : Math.round(v * (e.share ?? 1) * 100) / 100)
+            const m = x.macros
+            return [e.date, e.meal, x.name, x.brand, eaten(x.grams), ...[m.kcal, m.protein, m.carbs, m.fat, m.fibre, m.sugar, m.satFat, m.salt].map(eaten), e.source, e.parts ? e.name : '']
+          }),
+        ),
       ),
     ),
     file(
