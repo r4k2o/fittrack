@@ -61,7 +61,7 @@ const TABS = [
 const TAB_ROOTS: string[] = TABS.map((t) => t.to)
 
 /** Full-screen flows hide the tab bar. */
-const NO_TABS = [/^\/welcome/, /^\/food\/scan/, /^\/train\/session\//, /^\/train\/plan\/(new|own)/, /^\/food\/recipe\//, /^\/food\/dish\//, /^\/train\/cardio\/./, /^\/progress\/photos\/new/, /^\/food\/photo/, /^\/food\/voice/, /^\/progress\/review/, /^\/more\/targets/]
+const NO_TABS = [/^\/welcome/, /^\/food\/add/, /^\/food\/scan/, /^\/train\/session\//, /^\/train\/plan\/(new|own)/, /^\/food\/recipe\//, /^\/food\/dish\//, /^\/train\/cardio\/./, /^\/progress\/photos\/new/, /^\/food\/photo/, /^\/food\/voice/, /^\/progress\/review/, /^\/more\/targets/]
 
 /**
  * Symbols only, on a bar of Liquid Glass: the page shows through, and a soft lens

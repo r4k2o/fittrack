@@ -1,5 +1,6 @@
-// Adding food in two steps: find it (search, scan, photo, speech, or the lists below),
-// then choose the amount and the meal in the sheet, right before it is logged. The search
+// Adding food: find it (search, scan, photo, speech, or the lists below), choose the
+// amount and the meal in the sheet, and it lands in the card at the foot of the page. One
+// tap there logs everything. The search
 // covers everything: own foods, recipes, saved meals, the built-in foods and thousands of
 // products from the shops, and online, on request, the rest of them.
 
@@ -14,6 +15,7 @@ import { fmtAmount } from '../../lib/amount'
 import { relativeDay } from '../../lib/dates'
 import { fmt1, fmtInt } from '../../lib/format'
 import { matchesName } from '../../lib/foodSearch'
+import { useBasket } from '../../store/basket'
 import { mealForNow } from '../../store/diary'
 import { recentFoods, saveFood, type NewFood } from '../../store/foods'
 import { listMealTemplates, recipeFoods } from '../../store/recipes'
@@ -22,6 +24,7 @@ import { recipeIdOf } from '../../lib/recipes'
 import { IconBarcode, IconBolt, IconCamera, IconEdit, IconFood, IconList, IconMic, IconPlus, IconPot, IconSearch } from '../../ui/icons'
 import { Button, EmptyState, IconButton, IconTile, Screen, SearchField, SectionTitle, Segmented, Spinner } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
+import { BasketBar } from './BasketBar'
 import { setPendingPhoto } from './pendingPhoto'
 import { PortionSheet } from './PortionSheet'
 import { DishThumb } from './RecipePicture'
@@ -71,6 +74,7 @@ export default function AddFood() {
   const [template, setTemplate] = useState<MealTemplate | null>(null)
   const closeTemplate = useCallback(() => setTemplate(null), [])
   const closePicked = useCallback(() => setPicked(null), [])
+  const basket = useBasket(date)
   const back = `/food${date !== today ? `?d=${date}` : ''}`
   const qs = `meal=${meal}${date !== today ? `&d=${date}` : ''}`
   const go = (to: string) => navigate(to)
@@ -123,7 +127,7 @@ export default function AddFood() {
   )
 
   return (
-    <Screen back={back} title="Essen eintragen" subtitle={date !== today ? relativeDay(date, today) : undefined} className="!pt-0">
+    <Screen back={back} title="Essen eintragen" subtitle={date !== today ? relativeDay(date, today) : undefined} className={basket.length ? '!pt-0 !pb-[calc(26dvh+13rem)]' : '!pt-0'}>
       <div className="sticky top-[calc(env(safe-area-inset-top)+3.25rem)] z-10 -mx-4 bg-page/70 px-4 pb-3 pt-1 backdrop-blur-xl backdrop-saturate-150">
         <SearchField placeholder="Lebensmittel suchen" value={query} onChange={setQuery} />
       </div>
@@ -267,6 +271,7 @@ export default function AddFood() {
         date={date}
         meal={meal}
         source={query ? 'search' : 'recent'}
+        collect
         onClose={closePicked}
         onDone={(m) => {
           setMeal(m)
@@ -274,6 +279,7 @@ export default function AddFood() {
           setQuery('')
         }}
       />
+      <BasketBar items={basket} onLogged={() => navigate(back, { replace: true })} />
     </Screen>
   )
 }
