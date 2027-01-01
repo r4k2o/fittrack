@@ -20,6 +20,8 @@ export interface Series {
   points: readonly DayValue[]
   mode: 'line' | 'area' | 'points'
   endDot?: boolean
+  /** A small dot on every point of the line. */
+  dots?: boolean
 }
 
 interface Props {
@@ -79,7 +81,7 @@ export function TimeChart({ series, from, to, format, axisFormat = format, heigh
           backgroundColor: withAlpha(color, onColor ? 0.14 : 0.1),
           fill: s.mode === 'area' ? ('start' as const) : false,
           tension: 0.35,
-          pointRadius: pts.map((_, j) => (s.endDot && j === n - 1 ? (onColor ? 5 : 4) : 0)),
+          pointRadius: pts.map((_, j) => (s.endDot && j === n - 1 ? (onColor ? 5 : 4) : s.dots ? 3.5 : 0)),
           pointHoverRadius: 5,
           pointBackgroundColor: color,
           pointBorderColor: surface,

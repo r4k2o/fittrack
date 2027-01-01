@@ -5,7 +5,8 @@ import { useToday } from '../../hooks'
 import { relativeDay } from '../../lib/dates'
 import { fmtInt } from '../../lib/format'
 import { atwaterKcal } from '../../lib/macros'
-import { deleteEntries, logQuickAdd, mealForNow, restoreEntries, updateQuickAdd } from '../../store/diary'
+import { addToBasket } from '../../store/basket'
+import { deleteEntries, mealForNow, restoreEntries, updateQuickAdd } from '../../store/diary'
 import { Button, Field, NumberInput, Screen, TextInput } from '../../ui/kit'
 import { useToast } from '../../ui/toast'
 import { MealChoice } from './MealChoice'
@@ -47,12 +48,13 @@ export default function QuickAdd() {
 
   const save = async () => {
     if (!valid) return
-    if (entry) await updateQuickAdd(entry, q, meal)
-    else {
-      const e = await logQuickAdd(q, meal, date)
-      toast({ message: `${fmtInt(e.macros.kcal)} kcal eingetragen`, action: { label: 'Rückgängig', onClick: () => void deleteEntries([e.id]) } })
+    if (entry) {
+      await updateQuickAdd(entry, q, meal)
+      navigate(back)
+    } else {
+      addToBasket({ kind: 'quick', quick: q }, meal, date)
+      navigate(-1)
     }
-    navigate(back)
   }
 
   const remove = async () => {
@@ -95,7 +97,7 @@ export default function QuickAdd() {
             </Button>
           )}
           <Button className="flex-1" size="lg" disabled={!valid} onClick={save}>
-            {entry ? 'Speichern' : 'Eintragen'}
+            {entry ? 'Speichern' : 'Hinzufügen'}
           </Button>
         </div>
       </div>

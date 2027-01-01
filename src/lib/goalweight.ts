@@ -48,12 +48,15 @@ export function goalForecast(o: {
   targetKg: number
   /** Smoothed weight, oldest first. */
   trend: readonly DayValue[]
+  /** The weight shown to the user, when it is not the trend's last value. */
+  nowKg?: number | null
   /** The goal's planned change, percent of body weight per week. */
   plannedPct: number
   today: string
 }): GoalForecast | null {
-  const now = valueOn(o.trend, o.today)
-  if (now == null || o.goal === 'maintain') return null
+  const trendNow = valueOn(o.trend, o.today)
+  const now = o.nowKg ?? trendNow
+  if (now == null || trendNow == null || o.goal === 'maintain') return null
   const way = o.targetKg - now
   const total = o.targetKg - o.startKg
   const reached = o.goal === 'cut' ? way >= -0.05 : way <= 0.05
@@ -65,8 +68,8 @@ export function goalForecast(o: {
   const from = [o.trend[0].date, o.since, addDays(to, -PACE_DAYS)].sort().at(-1)!
   const span = daysBetween(from, to)
   const planned = span < MIN_PACE_DAYS
-  const then = valueOn(o.trend, from) ?? now
-  const perDay = planned ? (o.plannedPct / 100 / 7) * now : (now - then) / span
+  const then = valueOn(o.trend, from) ?? trendNow
+  const perDay = planned ? (o.plannedPct / 100 / 7) * now : (trendNow - then) / span
   const base = { leftKg: Math.abs(way), done, planned }
   if (Math.sign(perDay) !== Math.sign(way) || Math.abs(perDay * 7) < (STILL_PCT / 100) * now) return { ...base, status: 'away', date: null }
   const days = Math.ceil(way / perDay)

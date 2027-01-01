@@ -22,22 +22,21 @@ function when(f: GoalForecast, today: string): string {
   return 'Beim jetzigen Tempo nicht absehbar'
 }
 
-export function GoalWeight({ goal, trend, today }: { goal: Goal; trend: readonly DayValue[]; today: string }) {
+export function GoalWeight({ goal, trend, current, today }: { goal: Goal; trend: readonly DayValue[]; /** The weight the card shows. */ current: number; today: string }) {
   const toast = useToast()
   const [open, setOpen] = useState(false)
   const profile = useLiveQuery(async () => (await getProfile()) ?? null)
-  const current = trend.at(-1)?.value
   const [kg, setKg] = useState<number | null>(null)
   const targetKg = goal.targetWeightKg ?? null
   useEffect(() => {
     if (open) setKg(targetKg)
   }, [open, targetKg])
-  if (goal.type === 'maintain' || current == null || profile === undefined) return null
+  if (goal.type === 'maintain' || profile === undefined) return null
   const ageYears = profile ? ageOn(profile.birthDate, today) : null
   // no goal weight for losing under 18, so nothing to offer either
   if (goal.type === 'cut' && ageYears != null && ageYears < 18) return null
 
-  const forecast = targetKg != null ? goalForecast({ goal: goal.type, since: goal.startDate, startKg: goal.startWeightKg, targetKg, trend, plannedPct: goal.ratePctPerWeek, today }) : null
+  const forecast = targetKg != null ? goalForecast({ goal: goal.type, since: goal.startDate, startKg: goal.startWeightKg, targetKg, trend, nowKg: current, plannedPct: goal.ratePctPerWeek, today }) : null
   const error = kg != null && kg !== targetKg ? goalWeightError(goal.type, kg, current, { heightCm: profile?.heightCm, ageYears }) : null
 
   const save = async (next: number | null) => {
@@ -88,7 +87,7 @@ export function GoalWeight({ goal, trend, today }: { goal: Goal; trend: readonly
             </div>
           }
         >
-          <Field label="Wo willst du hin?" error={error} hint={`Dein Trend liegt bei ${fmt1(current)} kg. Der Termin ist eine Schätzung aus deinem Tempo der letzten vier Wochen.`}>
+          <Field label="Wo willst du hin?" error={error} hint={`Du liegst gerade bei ${fmt1(current)} kg. Der Termin ist eine Schätzung aus deinem Tempo der letzten vier Wochen.`}>
             <NumberInput value={kg} unit="kg" autoFocus ariaLabel="Zielgewicht" onChange={setKg} onEnter={() => kg != null && !error && void save(kg)} />
           </Field>
         </Sheet>,

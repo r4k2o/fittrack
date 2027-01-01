@@ -86,11 +86,18 @@ export async function weightTrend(from = '0000-00-00', to = '9999-99-99'): Promi
   return ema(await metricSeries('weight', from, to))
 }
 
+/** The day the calorie target took its present value; rows that only change macros do not count. */
+function kcalSince(targets: readonly NutritionTarget[]): string | null {
+  let since: NutritionTarget | null = null
+  for (const t of targets) if (t.kcal !== since?.kcal) since = t
+  return since?.effectiveFrom ?? null
+}
+
 /** The review of the week that starts on `monday`. */
 export async function reviewForWeek(monday: string): Promise<WeeklyReview> {
   const end = addDays(monday, 6)
-  const [trend, goal, intakes, targets, sets, steps, cardio, plan] = await Promise.all([
-    weightTrend(addDays(monday, -60), end),
+  const [weight, goal, intakes, targets, sets, steps, cardio, plan] = await Promise.all([
+    metricSeries('weight', addDays(monday, -14), end),
     db.goals.where('active').equals(1).first(),
     dayIntakes(monday, end),
     allTargets(),
@@ -103,7 +110,8 @@ export async function reviewForWeek(monday: string): Promise<WeeklyReview> {
   const adherence = adherenceByWeek(intakes, targetLookup(targets))[0] ?? null
   return weeklyReview({
     week: monday,
-    trend,
+    weight,
+    kcalSince: kcalSince(targets),
     goal: goal?.type ?? null,
     adherence: adherence ? { logged: adherence.logged, onTarget: adherence.onTarget } : null,
     sets: sets.get(monday) ?? null,

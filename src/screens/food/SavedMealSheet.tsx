@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react'
 import type { Meal, MealTemplate } from '../../db'
 import { localDay, relativeDay } from '../../lib/dates'
 import { fmtInt } from '../../lib/format'
-import { deleteEntries, MEAL_LABEL } from '../../store/diary'
-import { deleteMealTemplate, logMealTemplate, restoreMealTemplate } from '../../store/recipes'
+import { addToBasket } from '../../store/basket'
+import { deleteMealTemplate, restoreMealTemplate } from '../../store/recipes'
 import { IconTrash } from '../../ui/icons'
 import { Button, Sheet } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
@@ -28,10 +28,9 @@ export function SavedMealSheet({ template: t, meal: suggested, date, onClose, on
   }, [t, suggested])
   if (!t) return null
 
-  const add = async () => {
-    const rows = await logMealTemplate(t, meal, date)
+  const add = () => {
+    addToBasket({ kind: 'meal', template: t }, meal, date)
     haptic('success')
-    toast({ message: `${t.name} · ${fmtInt(rows.reduce((n, e) => n + e.macros.kcal, 0))} kcal eingetragen`, action: { label: 'Rückgängig', onClick: () => void deleteEntries(rows.map((r) => r.id)) } })
     onDone(meal)
     onClose()
   }
@@ -52,8 +51,8 @@ export function SavedMealSheet({ template: t, meal: suggested, date, onClose, on
           <Button variant="danger" size="lg" aria-label="Gespeicherte Mahlzeit löschen" className="!px-4" onClick={() => void remove()}>
             <IconTrash size={20} />
           </Button>
-          <Button className="flex-1" size="lg" onClick={() => void add()}>
-            Zu {MEAL_LABEL[meal]} hinzufügen
+          <Button className="flex-1" size="lg" onClick={add}>
+            Hinzufügen
             {date !== localDay() ? ` · ${relativeDay(date)}` : ''}
           </Button>
         </div>

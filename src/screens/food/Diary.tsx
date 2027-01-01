@@ -4,10 +4,11 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { db, type DiaryEntry, type Food, type Meal } from '../../db'
 import { useToday } from '../../hooks'
 import { addDays, formatDayLong, relativeDay, weekStart } from '../../lib/dates'
-import { fmt1, fmt2, fmtInt } from '../../lib/format'
+import { count, fmt1, fmt2, fmtInt } from '../../lib/format'
 import { servingLabel } from '../../lib/recipes'
 import { WEEKDAY_LONG } from '../../lib/volume'
 import { weekdayOf } from '../../lib/weekplan'
+import { itemName, useBasket } from '../../store/basket'
 import { copyEntries, daysWithEntries, deleteEntries, foodFromEntry, MEAL_LABEL, mealForNow, MEALS, mealsBefore, restoreEntries } from '../../store/diary'
 import { ideasForToday } from '../../store/menu'
 import { deleteMealTemplate, recipeFood, saveMealTemplate } from '../../store/recipes'
@@ -20,6 +21,7 @@ import { useToast } from '../../ui/toast'
 import { AdaptiveCard } from '../shared/AdaptiveCard'
 import { NutritionCard } from '../shared/NutritionCard'
 import { WeekStrip } from '../shared/WeekStrip'
+import { useLogBasket } from './BasketBar'
 import { KitchenCard } from './kitchen/KitchenCard'
 import { MealIdeas } from './kitchen/MealIdeas'
 import { PortionSheet } from './PortionSheet'
@@ -52,6 +54,8 @@ export default function Diary() {
   const setDate = (d: string) => setParams(d === today ? {} : { d }, { replace: true })
   const entries = useLiveQuery(() => db.diaryEntries.where('date').equals(date).toArray(), [date])
   const before = useLiveQuery(async () => ({ date, meals: await mealsBefore(date) }), [date])
+  const waiting = useBasket(date)
+  const logWaiting = useLogBasket()
   const due = mealForNow()
   const ideas = useLiveQuery(async () => ({ date, meals: date === today ? await ideasForToday(today, due) : null }), [date, today, due])
   /** Later meals keep their ideas folded away, so the page stays short; this one was opened. */
@@ -131,6 +135,17 @@ export default function Diary() {
       <WeekStrip selected={date} today={today} onSelect={setDate} onWeek={(monday) => setDate(monday)} marks={logged ?? NO_MARKS} />
 
       <NutritionCard date={date} className="mt-4" />
+      {waiting.length > 0 && (
+        <div className="card animate-rise mt-3 flex items-center gap-3 p-3 pl-4">
+          <button type="button" className="min-h-11 min-w-0 flex-1 text-left" onClick={() => addTo(waiting[0].meal)}>
+            <span className="block truncate text-base font-semibold">{count(waiting.length, 'Lebensmittel', 'Lebensmittel')} noch offen</span>
+            <span className="block truncate text-subhead text-ink-2">{waiting.map(itemName).join(', ')}</span>
+          </button>
+          <Button size="sm" onClick={() => void logWaiting(waiting)}>
+            Eintragen
+          </Button>
+        </div>
+      )}
       {date === today && <KitchenCard today={today} className="mt-3" />}
 
       {MEALS.map((meal, i) => {

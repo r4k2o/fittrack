@@ -13,8 +13,9 @@ import { openScanCamera, pauseScanCamera } from '../../adapters/scanCamera'
 import { fetchProduct } from '../../adapters/openFoodFacts'
 import { useToday } from '../../hooks'
 import { normalizeBarcode } from '../../lib/barcode'
-import { fmt1, fmt2, fmtInt } from '../../lib/format'
+import { count, fmt1, fmt2, fmtInt } from '../../lib/format'
 import { checkEnergy } from '../../lib/macros'
+import { itemKcal, itemName, useBasket } from '../../store/basket'
 import { mealForNow } from '../../store/diary'
 import { findByBarcode, saveFood, type NewFood } from '../../store/foods'
 import { loadProducts, productInput } from '../../store/products'
@@ -42,7 +43,7 @@ export interface FormStart {
 }
 
 /** The camera view. `onFood` gets the product and a way to scan again. */
-export function ScanView({ onFood, onForm, onClose, children }: { onFood: (food: Food, again: () => void) => void; onForm: (start: FormStart) => void; onClose: () => void; children?: ReactNode }) {
+export function ScanView({ onFood, onForm, onClose, above, children }: { onFood: (food: Food, again: () => void) => void; onForm: (start: FormStart) => void; onClose: () => void; above?: ReactNode; children?: ReactNode }) {
   const toast = useToast()
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -54,6 +55,8 @@ export function ScanView({ onFood, onForm, onClose, children }: { onFood: (food:
   const [manualOpen, setManualOpen] = useState(false)
   const [manualCode, setManualCode] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
+  // the pack just read is often still in front of the camera when it opens again
+  const last = useRef({ code: '', until: 0 })
 
   const stopCamera = useCallback(() => {
     scanning.current = false
@@ -69,6 +72,7 @@ export function ScanView({ onFood, onForm, onClose, children }: { onFood: (food:
   const lookup = useCallback(
     async (code: string) => {
       stopCamera()
+      last.current.code = code
       setPhase({ kind: 'lookup', code })
       const local = await findByBarcode(code)
       if (local) {
@@ -105,7 +109,7 @@ export function ScanView({ onFood, onForm, onClose, children }: { onFood: (food:
       ctx?.drawImage(video, (vw - w) / 2, (vh - h) / 2, w, h, 0, 0, canvas.width, canvas.height)
       try {
         const found = await detectBarcode(canvas)
-        if (found && scanning.current) {
+        if (found && scanning.current && !(found.code === last.current.code && Date.now() < last.current.until)) {
           void lookup(found.code)
           return
         }
@@ -162,7 +166,10 @@ export function ScanView({ onFood, onForm, onClose, children }: { onFood: (food:
     }
   }, [startCamera, stopCamera])
 
-  const restart = () => void startCamera(() => false)
+  const restart = () => {
+    last.current.until = Date.now() + 3000
+    void startCamera(() => false)
+  }
   useEffect(() => {
     done.current = (food) => {
       setPhase({ kind: 'done' })
@@ -244,6 +251,7 @@ export function ScanView({ onFood, onForm, onClose, children }: { onFood: (food:
           )}
           {phase.kind === 'noCamera' && phase.reason}
         </p>
+        {above}
         <div className="mx-auto grid max-w-md grid-cols-2 gap-2">
           <button type="button" onClick={() => setManualOpen(true)} className="press flex min-h-[52px] items-center justify-center gap-2 rounded-full bg-white/15 font-semibold backdrop-blur-xl active:bg-white/25">
             <IconKeyboard size={20} /> Code eintippen
@@ -372,6 +380,8 @@ export default function Scanner() {
   const meal = (params.get('meal') as Meal | null) ?? mealForNow()
   const date = params.get('d') ?? today
   const [found, setFound] = useState<{ food: Food; again: () => void } | null>(null)
+  const basket = useBasket(date)
+  const latest = basket.at(-1)
 
   const form = ({ draft, barcode, name, brand }: FormStart) => {
     const q = new URLSearchParams({ meal, ...(date !== today ? { d: date } : {}), ...(barcode ? { barcode } : {}), ...(name ? { name } : {}), ...(brand ? { brand } : {}) })
@@ -379,18 +389,39 @@ export default function Scanner() {
   }
 
   return (
-    <ScanView onFood={(food, again) => setFound({ food, again })} onForm={form} onClose={() => navigate(-1)}>
+    <ScanView
+      onFood={(food, again) => setFound({ food, again })}
+      onForm={form}
+      onClose={() => navigate(-1)}
+      above={
+        latest && (
+          <button type="button" onClick={() => navigate(-1)} className="press animate-rise mx-auto mb-2 flex w-full max-w-md items-center gap-3 rounded-3xl bg-white py-2.5 pl-4 pr-2.5 text-left text-black">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold">{itemName(latest)} dabei</span>
+              <span className="block truncate text-subhead tabular-nums text-black/60">
+                {count(basket.length, 'Lebensmittel', 'Lebensmittel')} · {fmtInt(basket.reduce((n, i) => n + itemKcal(i), 0))} kcal
+              </span>
+            </span>
+            <span className="shrink-0 rounded-full bg-black px-4 py-2 text-subhead font-semibold text-white">Fertig</span>
+          </button>
+        )
+      }
+    >
       <PortionSheet
         open={!!found}
         food={found?.food ?? null}
         date={date}
         meal={meal}
         source="barcode"
+        collect
         onClose={() => {
           setFound(null)
           found?.again()
         }}
-        onDone={() => navigate(`/food${date !== today ? `?d=${date}` : ''}`, { replace: true })}
+        onDone={() => {
+          setFound(null)
+          found?.again()
+        }}
       />
     </ScanView>
   )

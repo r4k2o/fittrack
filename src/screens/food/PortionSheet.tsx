@@ -5,8 +5,9 @@ import { fmt1, fmt2, fmtInt } from '../../lib/format'
 import { checkEnergy, scaleNutrients } from '../../lib/macros'
 import { brandLine } from '../../lib/products'
 import { recipeIdOf, servingLabel } from '../../lib/recipes'
+import { addToBasket } from '../../store/basket'
 import { keepFood } from '../../store/products'
-import { deleteEntries, logFood, MEAL_LABEL, restoreEntries, updatePortion } from '../../store/diary'
+import { deleteEntries, logFood, MEAL_LABEL, restoreEntries, updatePortion, type PortionChoice } from '../../store/diary'
 import { IconMinus, IconPlus } from '../../ui/icons'
 import { Button, Chip, Notice, NumberInput, Sheet } from '../../ui/kit'
 import { haptic } from '../../ui/motion'
@@ -26,12 +27,17 @@ interface Props {
   portion?: number
   onClose: () => void
   onDone?: (meal: Meal) => void
+  /** The portion goes into the basket, not into the diary yet. */
+  collect?: boolean
+  /** For an `entry` that is only in the basket: what saving and deleting do. */
+  onChange?: (portion: PortionChoice, meal: Meal) => void
+  onRemove?: () => void
 }
 
 /** Grams step for the − / + buttons, scaled to the amount. */
 const gramStep = (g: number) => (g >= 200 ? 25 : g >= 50 ? 10 : 5)
 
-export function PortionSheet({ open, food, date, meal: initialMeal, entry, source = 'search', portion: startWith, onClose, onDone }: Props) {
+export function PortionSheet({ open, food, date, meal: initialMeal, entry, source = 'search', portion: startWith, onClose, onDone, collect, onChange, onRemove }: Props) {
   const toast = useToast()
   const [grams, setGrams] = useState<number | null>(null)
   const [serving, setServing] = useState<{ name: string; grams: number } | null>(null)
@@ -89,6 +95,12 @@ export function PortionSheet({ open, food, date, meal: initialMeal, entry, sourc
 
   const add = async () => {
     if (!valid) return
+    if (collect) {
+      addToBasket({ kind: 'food', food, portion, source }, meal, date)
+      haptic('success')
+      onDone?.(meal)
+      return
+    }
     const e = await logFood(await keepFood(food), portion, meal, date, source)
     haptic('success')
     toast({ message: `${food.name} · ${fmtInt(e.macros.kcal)} kcal eingetragen`, action: { label: 'Rückgängig', onClick: () => void deleteEntries([e.id]) } })
@@ -97,6 +109,7 @@ export function PortionSheet({ open, food, date, meal: initialMeal, entry, sourc
 
   const save = async () => {
     if (!valid || !entry) return
+    if (onChange) return onChange(portion, meal)
     await updatePortion(entry, food, portion, meal)
     haptic()
     onDone?.(meal)
@@ -104,6 +117,7 @@ export function PortionSheet({ open, food, date, meal: initialMeal, entry, sourc
 
   const remove = async () => {
     if (!entry) return
+    if (onRemove) return onRemove()
     const rows = await deleteEntries([entry.id])
     toast({ message: `${entry.name} gelöscht`, action: { label: 'Rückgängig', onClick: () => restoreEntries(rows) } })
     onDone?.(meal)
@@ -140,7 +154,7 @@ export function PortionSheet({ open, food, date, meal: initialMeal, entry, sourc
           </div>
         ) : (
           <Button block size="lg" disabled={!valid} onClick={add}>
-            Zu {MEAL_LABEL[meal]} hinzufügen
+            {collect ? 'Hinzufügen' : `Zu ${MEAL_LABEL[meal]} hinzufügen`}
             {date !== localDay() ? ` · ${relativeDay(date)}` : ''}
           </Button>
         )

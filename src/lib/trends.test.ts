@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addDays } from './dates'
-import { e1rm, ema, estimateExpenditure, ratePctPerWeek, valueOn, weeklyAverages } from './trends'
+import { e1rm, ema, estimateExpenditure, valueOn, weekChange, weekMean } from './trends'
 
 describe('trend maths', () => {
   it('moves the trend 10% of the way toward each reading', () => {
@@ -17,20 +17,15 @@ describe('trend maths', () => {
     expect(valueOn(t, '2026-10-30')).toBeNull()
   })
 
-  it('shows a weekly average only with at least 4 of 7 days', () => {
-    const days = ['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-23', '2026-11-24']
-    const w = weeklyAverages(days.map((date, i) => ({ date, value: 80 + i })))
-    expect(w).toEqual([
-      { week: '2026-11-16', days: 4, avg: 81.5 },
-      { week: '2026-11-23', days: 2, avg: null },
-    ])
-  })
-
-  it('expresses the rate of change per week as a share of body weight', () => {
-    const trend = Array.from({ length: 15 }, (_, i) => ({ date: addDays('2026-11-01', i), value: 80 + 0.04 * i }))
-    // 0.56 kg over 14 days on 80 kg: 0.35% a week
-    expect(ratePctPerWeek(trend, '2026-11-15')).toBeCloseTo(0.35)
-    expect(ratePctPerWeek(trend, '2026-11-10')).toBeNull()
+  it('compares two weeks only with at least 4 readings in each', () => {
+    const days = Array.from({ length: 14 }, (_, i) => ({ date: addDays('2026-11-02', i), value: i < 7 ? 80 : 80.4 }))
+    const end = '2026-11-15'
+    expect(weekMean(days, end)).toEqual({ mean: expect.closeTo(80.4), readings: 7 })
+    expect(weekChange(days, end)).toEqual({ kg: expect.closeTo(0.4), pct: expect.closeTo(0.5) })
+    expect(weekChange(days.slice(3), end)).not.toBeNull()
+    expect(weekChange(days.slice(4), end)).toBeNull()
+    expect(weekChange(days, addDays(end, 4))).toBeNull()
+    expect(weekMean([], end)).toEqual({ mean: null, readings: 0 })
   })
 
   it('estimates 1RM from sets of 10 reps or fewer', () => {

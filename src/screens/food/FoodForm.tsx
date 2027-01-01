@@ -198,8 +198,9 @@ export default function FoodForm({ overlay }: { overlay?: { start: FormStart; on
           date={date}
           meal={meal}
           source={barcode ? 'barcode' : 'search'}
-          onClose={() => navigate(`/food${date !== today ? `?d=${date}` : ''}`)}
-          onDone={() => navigate(`/food${date !== today ? `?d=${date}` : ''}`)}
+          collect
+          onClose={() => navigate(-1)}
+          onDone={() => navigate(-1)}
         />
       )}
     </Screen>

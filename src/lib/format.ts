@@ -11,6 +11,14 @@ export const fmtInt = (n: number) => intFmt.format(Math.round(n))
 export const fmt1 = (n: number) => oneFmt.format(n)
 export const fmt2 = (n: number) => twoFmt.format(n)
 
+/** A change with its sign: "+0,3 kg", "−0,5 kg", "±0 kg". */
+const signed = (fmt: (n: number) => string, n: number, digits: number) => {
+  const r = Math.round(Math.abs(n) * 10 ** digits) / 10 ** digits
+  return `${r === 0 ? '±' : n > 0 ? '+' : '−'}${fmt(r)}`
+}
+export const signedKg = (n: number) => `${signed(fmt1, n, 1)} kg`
+export const signedPct = (n: number) => `${signed(fmt2, n, 2)} %`
+
 const euroFmt = new Intl.NumberFormat('de-AT', { style: 'currency', currency: 'EUR' })
 /** "3,98 €" */
 export const fmtEuro = (n: number) => euroFmt.format(n)

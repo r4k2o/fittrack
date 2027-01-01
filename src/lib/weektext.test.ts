@@ -7,7 +7,7 @@ const facts: WeekFacts = {
   sets: 38,
   strength: 2.4,
   goal: 'bulk',
-  review: { weightChangeKg: 0.2, status: 'on', adherence: { logged: 6, onTarget: 4 }, lowGroups: [], avgSteps: 8200, cardioMin: 0, trained: true },
+  review: { weightChangeKg: 0.2, status: 'on', wait: null, adherence: { logged: 6, onTarget: 4 }, lowGroups: [], avgSteps: 8200, cardioMin: 0, trained: true },
   food: { days: 6, kcal: 2710, kcalTarget: 2800, protein: 120, proteinTarget: 150 },
 }
 const empty: WeekFacts = { ...facts, workouts: 0, planned: null, sets: 0, strength: null, food: null, review: { ...facts.review, weightChangeKg: null, status: null, adherence: null, trained: false } }
@@ -35,7 +35,7 @@ describe('the week in words', () => {
     expect(text).toBe('Du hast alle 3 geplanten Trainings geschafft. Deine Kraft ist in vier Wochen um 2,4 % gestiegen. Beim Eiweiß fehlen im Schnitt 30 g am Tag.')
     expect(quote.length).toBeGreaterThan(5)
     expect(localWeekText(facts, '2026-12-14').quote).toBe(quote)
-    expect(localWeekText({ ...facts, planned: 4, strength: null, review: { ...facts.review, status: 'fast', weightChangeKg: -0.9 } }, '2026-12-14').text).toContain('Du hast 3 von 4 geplanten Trainings geschafft. Dein Gewichtstrend (-0,9 kg) liegt über dem empfohlenen Tempo.')
+    expect(localWeekText({ ...facts, planned: 4, strength: null, review: { ...facts.review, status: 'fast', weightChangeKg: -0.9 } }, '2026-12-14').text).toContain('Du hast 3 von 4 geplanten Trainings geschafft. Dein Gewicht im Wochenschnitt (-0,9 kg) liegt über dem empfohlenen Tempo.')
   })
 
   it('has nothing to say about an empty week', () => {

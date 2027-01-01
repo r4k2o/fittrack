@@ -1,16 +1,17 @@
-// Trend weight: the smoothed value as one big number, how fast it moves against the
-// goal, and twelve weeks as a line over the daily readings. "+" logs a weight; the list
-// of readings opens for corrections. With a goal weight it also says roughly when it is reached.
+// Body weight week by week: the mean of the last seven days as one big number, its change
+// against the seven days before, held against the goal, and eight weeks of such means over
+// the daily readings. "+" logs a weight; the list of readings opens for corrections. With
+// a goal weight it also says roughly when it is reached, from the slower smoothed trend.
 
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
 import { db, type Metric } from '../../db'
 import { useToday } from '../../hooks'
 import { addDays, formatDate } from '../../lib/dates'
-import { fmt1, fmt2 } from '../../lib/format'
+import { fmt1, fmt2, signedKg, signedPct } from '../../lib/format'
 import { GOALS } from '../../lib/nutrition'
-import { rateStatus, type RateStatus } from '../../lib/review'
-import { ema, ratePctPerWeek } from '../../lib/trends'
+import { weekPace, type RateStatus } from '../../lib/review'
+import { ema, MIN_READINGS, weekMean } from '../../lib/trends'
 import { deleteMetric, reduceDaily } from '../../store/metrics'
 import { getActiveGoal } from '../../store/profile'
 import { IconAlert, IconCheckCircle, IconPlus, IconScale, IconTrash, IconTrendDown, IconTrendFlat, IconTrendUp } from '../../ui/icons'
@@ -20,7 +21,7 @@ import { WeightSheet } from '../shared/WeightSheet'
 import { TimeChart } from './charts'
 import { GoalWeight } from './GoalWeight'
 
-const DAYS = 84
+const WEEKS = 8
 
 const STATUS: Record<RateStatus, string> = {
   on: 'Im Zielbereich',
@@ -29,6 +30,8 @@ const STATUS: Record<RateStatus, string> = {
   above: 'Über dem Zielbereich',
 }
 
+/** Always with its decimal, so the big number does not jump between "81" and "81,2". */
+const oneDigit = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const kg = (n: number) => `${fmt1(n)} kg`
 /** The goal's weekly change, the smaller step first: "0,25 bis 0,5 %", "−0,5 bis −1 %". */
 const bandText = (band: readonly [number, number]) => {
@@ -45,22 +48,37 @@ export function WeightCard() {
   const goal = useLiveQuery(async () => (await getActiveGoal()) ?? null)
   const daily = useMemo(() => reduceDaily(rows ?? []), [rows])
   const trend = useMemo(() => ema(daily), [daily])
+  // each mean sits in the middle of its seven days, among the readings it comes from
+  const weeks = useMemo(
+    () =>
+      Array.from({ length: WEEKS }, (_, i) => addDays(today, -7 * (WEEKS - 1 - i))).flatMap((end) => {
+        const w = weekMean(daily, end)
+        return w.mean != null && w.readings >= MIN_READINGS ? [{ date: addDays(end, -3), value: w.mean }] : []
+      }),
+    [daily, today],
+  )
   const series = useMemo(
     () => [
-      { label: 'Trend', colorVar: '--body', points: trend, mode: 'area' as const, endDot: true },
+      { label: 'Wochenschnitt', colorVar: '--body', points: weeks, mode: 'area' as const, endDot: true, dots: true },
       { label: 'Tageswert', colorVar: '--ink-3', points: daily, mode: 'points' as const },
     ],
-    [trend, daily],
+    [weeks, daily],
   )
   if (!rows || goal === undefined) return <div className="grad-card grad-blue h-[21rem] opacity-60" />
 
-  const latest = trend.at(-1)
-  const rate = ratePctPerWeek(trend, today)
+  const latest = daily.at(-1)
+  const week = weekMean(daily, today)
+  /** Without a reading in the last seven days, the latest one stands in. */
+  const shown = week.mean ?? latest?.value ?? 0
   const band = goal ? GOALS[goal.type].rateBand : null
-  const status = rateStatus(rate, band)
+  const { changeKg, rate, status, lastingRate } = weekPace(daily, today, band)
   const TrendIcon = rate == null || Math.abs(rate) < 0.05 ? IconTrendFlat : rate > 0 ? IconTrendUp : IconTrendDown
-  const start = addDays(today, -DAYS + 1)
+  const start = addDays(today, -7 * WEEKS + 1)
   const from = daily[0] && daily[0].date > start ? [daily[0].date, addDays(today, -13)].sort()[0] : start
+  const missing =
+    week.readings < MIN_READINGS
+      ? `Für den Wochenvergleich braucht es ${MIN_READINGS} Messungen in 7 Tagen, bisher ${week.readings === 0 ? 'gibt es keine' : week.readings === 1 ? 'ist es eine' : `sind es ${week.readings}`}.`
+      : `In den 7 Tagen davor gab es keine ${MIN_READINGS} Messungen, deshalb noch kein Vergleich.`
 
   const remove = async (m: Metric) => {
     await deleteMetric(m.id)
@@ -73,7 +91,7 @@ export function WeightCard() {
       <section className="grad-card grad-blue animate-rise p-5">
         <div className="flex items-start justify-between gap-3">
           <CardTitle onColor icon={<IconScale size={18} />}>
-            Trendgewicht
+            Gewicht
           </CardTitle>
           <button
             type="button"
@@ -88,26 +106,26 @@ export function WeightCard() {
         {!latest ? (
           <>
             <p className="mt-1 text-title2">Noch kein Gewicht</p>
-            <p className="mt-1 text-subhead text-white/85">Wieg dich morgens vor dem Frühstück und trag es mit dem Plus ein. Der Trend glättet die täglichen Schwankungen.</p>
+            <p className="mt-1 text-subhead text-white/85">Wieg dich morgens vor dem Frühstück und trag es mit dem Plus ein. Der Wochenschnitt glättet die täglichen Schwankungen.</p>
           </>
         ) : (
           <>
             <div className="mt-0.5 flex items-end justify-between gap-4">
               <p className="text-hero">
-                {fmt1(latest.value)}
+                {oneDigit.format(shown)}
                 <span className="ml-1 text-title3 tracking-normal text-white/85">kg</span>
               </p>
-              {rate != null && (
+              {rate != null && changeKg != null && (
                 <p className="pb-0.5 text-right">
                   <span className="flex items-center justify-end gap-1 text-title3 tabular-nums">
                     <TrendIcon size={19} />
-                    {rate > 0 ? '+' : ''}
-                    {fmt2(Math.round(rate * 100) / 100)} %
+                    {signedKg(changeKg)}
                   </span>
-                  <span className="block text-subhead text-white/85">pro Woche</span>
+                  <span className="block text-subhead tabular-nums text-white/85">{signedPct(rate)} zur Vorwoche</span>
                 </p>
               )}
             </div>
+            <p className="mt-1 text-subhead text-white/85">{week.mean != null ? 'Schnitt der letzten 7 Tage' : `Letzter Wert vom ${formatDate(latest.date)}`}</p>
 
             {daily.length > 1 && (
               <div className="-mx-1.5 mt-4">
@@ -119,7 +137,7 @@ export function WeightCard() {
                   axisFormat={fmt1}
                   height={168}
                   onColor
-                  label={`Körpergewicht seit ${formatDate(from)}: Trend jetzt ${fmt1(latest.value)} kg`}
+                  label={`Körpergewicht seit ${formatDate(from)}: Wochenschnitt jetzt ${fmt1(shown)} kg`}
                 />
               </div>
             )}
@@ -130,17 +148,19 @@ export function WeightCard() {
                   {status === 'on' ? <IconCheckCircle size={18} className="shrink-0" /> : <IconAlert size={18} className="shrink-0" />}
                   <p>
                     <span className="font-semibold">{STATUS[status]}</span>
-                    {status !== 'on' && band && <span className="block text-white/85">(Ziel: {bandText(band)})</span>}
+                    {status !== 'on' && band && (
+                      <span className="block text-white/85">{lastingRate == null ? 'Erste Woche, noch abwarten' : `Zweite Woche, Ziel ${bandText(band)}`}</span>
+                    )}
                   </p>
                 </div>
               ) : (
-                <p className="text-subhead text-white/85">{rate == null ? 'Das Tempo erscheint nach 14 Tagen.' : ''}</p>
+                <p className="text-subhead text-white/85">{rate == null ? missing : ''}</p>
               )}
               <button type="button" onClick={() => setListing(true)} className="press -mr-2 min-h-9 shrink-0 px-2 text-subhead font-semibold text-white">
                 Alle Werte
               </button>
             </div>
-            {goal && <GoalWeight goal={goal} trend={trend} today={today} />}
+            {goal && <GoalWeight goal={goal} trend={trend} current={shown} today={today} />}
           </>
         )}
       </section>
