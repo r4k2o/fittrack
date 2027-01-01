@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-gOO8sbTjj9WJr02kLINw7khQrqsSdMMU7VsFJUSCz5Y='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://*.openfoodfacts.org https://generativelanguage.googleapis.com https://openrouter.ai https://api.mistral.ai; object-src 'none'; base-uri 'none'; form-action 'none'" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Ein privates Logbuch für Essen, Training und Gewicht." />
+    <meta name="theme-color" content="#f2f2f6" />
+    <script>
+      // Before the first paint, so a dark app never flashes white. Same rules as src/ui/theme.ts.
+      ;(function () {
+        var t = null
+        try {
+          t = localStorage.getItem('theme')
+        } catch (e) {}
+        var dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        if (dark) document.querySelector('meta[name="theme-color"]').content = '#050506'
+      })()
+    </script>
+    <meta name="apple-mobile-web-app-title" content="Balance" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="icon" type="image/svg+xml" href="/fittrack/favicon.svg" />
+    <link rel="apple-touch-icon" href="/fittrack/apple-touch-icon.png" />
+    <title>Balance</title>
+    <script type="module" crossorigin src="/fittrack/assets/index-Cghnj7U9.js"></script>
+    <link rel="modulepreload" crossorigin href="/fittrack/assets/rolldown-runtime-XKyaHtl9.js">
+    <link rel="modulepreload" crossorigin href="/fittrack/assets/modulepreload-polyfill-P2Xu9kJm.js">
+    <link rel="modulepreload" crossorigin href="/fittrack/assets/format-5LxT7FAF.js">
+    <link rel="modulepreload" crossorigin href="/fittrack/assets/kit-C7Cuq7Dh.js">
+    <link rel="modulepreload" crossorigin href="/fittrack/assets/tempo-s7cxfx3k.js">
+    <link rel="modulepreload" crossorigin href="/fittrack/assets/settings-B4ZVR5yJ.js">
+    <link rel="modulepreload" crossorigin href="/fittrack/assets/dexie-react-hooks-DbWZzvuD.js">
+    <link rel="modulepreload" crossorigin href="/fittrack/assets/profile-SoCHeI20.js">
+    <link rel="modulepreload" crossorigin href="/fittrack/assets/hooks-DoBJrnqj.js">
+    <link rel="modulepreload" crossorigin href="/fittrack/assets/foodMatch-C4DaXbx6.js">
+    <link rel="modulepreload" crossorigin href="/fittrack/assets/planner-F7_N8KWv.js">
+    <link rel="modulepreload" crossorigin href="/fittrack/assets/camera-CWXTwgML.js">
+    <link rel="modulepreload" crossorigin href="/fittrack/assets/browser-rjLQp9eL.js">
+    <link rel="modulepreload" crossorigin href="/fittrack/assets/csv-DcigO0ip.js">
+    <link rel="modulepreload" crossorigin href="/fittrack/assets/plans-BMWwee6x.js">
+    <link rel="modulepreload" crossorigin href="/fittrack/assets/toast-CIJ0HhrB.js">
+    <link rel="modulepreload" crossorigin href="/fittrack/assets/foodSearch-o02BRZga.js">
+    <link rel="modulepreload" crossorigin href="/fittrack/assets/baseFoods-CTEyAYSC.js">
+    <link rel="modulepreload" crossorigin href="/fittrack/assets/cardio-Itjol0gH.js">
+    <link rel="modulepreload" crossorigin href="/fittrack/assets/diary-Bj8HvFha.js">
+    <link rel="modulepreload" crossorigin href="/fittrack/assets/foods-DIhgh50T.js">
+    <link rel="modulepreload" crossorigin href="/fittrack/assets/recipes-DETjmmLn.js">
+    <link rel="modulepreload" crossorigin href="/fittrack/assets/MealChoice-DkAWwcEb.js">
+    <link rel="stylesheet" crossorigin href="/fittrack/assets/index-11SMNJDf.css">
+  <link rel="manifest" href="/fittrack/manifest.webmanifest"></head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

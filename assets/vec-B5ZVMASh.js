@@ -1,0 +1,1 @@
+var e=(e,t)=>[e[0]-t[0],e[1]-t[1],e[2]-t[2]],t=(e,t)=>[e[0]+t[0],e[1]+t[1],e[2]+t[2]],n=(e,t)=>[e[0]*t,e[1]*t,e[2]*t],r=(e,t)=>e[0]*t[0]+e[1]*t[1]+e[2]*t[2],i=(e,t)=>[e[1]*t[2]-e[2]*t[1],e[2]*t[0]-e[0]*t[2],e[0]*t[1]-e[1]*t[0]],a=e=>Math.hypot(e[0],e[1],e[2]),o=e=>n(e,1/(a(e)||1)),s=(r,i,a)=>t(r,n(e(i,r),a));export{s as a,e as c,a as i,i as n,n as o,r,o as s,t};
