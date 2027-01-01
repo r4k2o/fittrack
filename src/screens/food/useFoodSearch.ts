@@ -5,6 +5,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useState } from 'react'
 import { db, type Food } from '../../db'
 import { addDays, daysBetween } from '../../lib/dates'
+import { eatenFoods } from '../../lib/dish'
 import { buildFoodIndex, searchFoods, type Usage } from '../../lib/foodSearch'
 import { recipeFoods } from '../../store/recipes'
 import { loadProducts, type Products } from '../../store/products'
@@ -17,13 +18,15 @@ async function readUsage(today: string): Promise<Map<string, Usage>> {
     .where('date')
     .between(addDays(today, -60), today, true, true)
     .each((e) => {
-      const key = e.foodId ?? (e.recipeId ? `recipe:${e.recipeId}` : null)
-      if (!key) return
-      const u = map.get(key) ?? { count: 0 }
-      u.count += 1
       const ago = daysBetween(e.date, today)
-      if (u.daysAgo == null || ago < u.daysAgo) u.daysAgo = ago
-      map.set(key, u)
+      for (const x of eatenFoods([e])) {
+        const key = x.foodId ?? (x.recipeId ? `recipe:${x.recipeId}` : null)
+        if (!key) continue
+        const u = map.get(key) ?? { count: 0 }
+        u.count += 1
+        if (u.daysAgo == null || ago < u.daysAgo) u.daysAgo = ago
+        map.set(key, u)
+      }
     })
   return map
 }

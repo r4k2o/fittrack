@@ -171,6 +171,16 @@ export interface Recipe extends Row {
   favorite?: boolean
 }
 
+/** One ingredient of a dish that is logged as a single entry, as much as the whole dish holds. */
+export interface DishPart {
+  foodId?: string | null
+  recipeId?: string | null
+  name: string
+  brand?: string
+  grams: number
+  macros: Nutrients
+}
+
 export interface DiaryEntry extends Row {
   date: string
   meal: Meal
@@ -184,11 +194,15 @@ export interface DiaryEntry extends Row {
   /** Snapshot for this portion, so later food edits never change past days. */
   macros: Nutrients
   source: DiarySource
+  /** A dish from a photo: what it is made of. `grams` and `macros` are their sum times `share`. */
+  parts?: DishPart[]
+  /** How much of the dish was eaten; without it, all. */
+  share?: number
 }
 
 export interface MealTemplate extends Row {
   name: string
-  items: { foodId?: string | null; recipeId?: string | null; name: string; grams: number; macros: Nutrients; servingName?: string | null; servingCount?: number | null }[]
+  items: { foodId?: string | null; recipeId?: string | null; name: string; grams: number; macros: Nutrients; servingName?: string | null; servingCount?: number | null; parts?: DishPart[]; share?: number }[]
 }
 
 export interface Exercise extends Row {

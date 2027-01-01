@@ -134,7 +134,7 @@ function stateFit(asked: FoodName, name: FoodName, food: Food): number {
 }
 
 /** How far apart two energies are: 0 the same, 0.7 double or half. Water and tea count as alike. */
-const energyGap = (a: number, b: number) => Math.abs(Math.log((a + 20) / (b + 20)))
+export const energyGap = (a: number, b: number) => Math.abs(Math.log((a + 20) / (b + 20)))
 
 export interface Fit {
   food: Food

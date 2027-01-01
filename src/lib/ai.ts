@@ -4,8 +4,8 @@
 // from the model, and nothing is logged until the user confirms.
 
 import { z } from 'zod'
-import type { Food } from '../db'
-import { fittingFoods, readFood, SURE } from './foodMatch'
+import type { Food, Nutrients } from '../db'
+import { energyGap, fittingFoods, readFood, SURE } from './foodMatch'
 import { normalizeTerm, readName } from './foodWords'
 import { DAYS_OPTIONS, EQUIPMENT_CHOICES, JOINTS, MINUTES_OPTIONS, PLAN_GOALS, type PlanAnswers } from './planner'
 import { GROUPS } from './volume'
@@ -43,12 +43,63 @@ export const PROVIDERS: Record<AiProvider, { label: string; model: string; limit
 const FIND_FIELDS = `"also" (1 to 3 other German names for the same food, from close to general, the way a food table lists it, e.g. for "Penne gekocht": ["Nudeln gekocht", "Teigwaren gekocht"], for "Karfiol": ["Blumenkohl gekocht"]) and
 "kcal" (the usual kcal per 100 g of this food as it is eaten; only used to check the match)`
 
-export const PHOTO_PROMPT = `You see a photo of a meal. List each separate food you can see.
-For each give: "name" (a short generic German food name with how it is prepared, e.g. "Reis gekocht", "Hähnchenbrust gebraten"),
-"grams" (your best estimate of the edible weight on the plate), "confidence" (0 to 1, how sure you are of both),
-${FIND_FIELDS}.
-Reply with JSON only: {"items":[{"name":"...","grams":123,"confidence":0.8,"also":["..."],"kcal":150}]}.
-If there is no food in the photo, reply {"items":[]}.`
+/** Why an ingredient needs a look before it is logged, or null when it does not. */
+export function doubtOf(m: Pick<MatchedItem, 'seen' | 'food' | 'unsure'>): string | null {
+  if (!m.food) return 'nicht gefunden'
+  if (m.seen.guess) return 'vermutet'
+  if (m.unsure) return 'passt nur ungefähr'
+  return m.seen.confidence < LOW_CONFIDENCE ? 'unsicher' : null
+}
+
+/** What goes along with a meal photo. All of it is optional. */
+export interface PhotoContext {
+  /** What the user wrote about this meal, and then about the first result. It beats the photo. */
+  notes?: readonly string[]
+  /** What holds for every photo, such as "Faschiertes ist bei mir immer vegan". */
+  always?: string
+  /** The result the last note is about, with what the user has changed in it. */
+  before?: readonly { name: string; grams: number }[]
+}
+
+const quoted = (s: string) => `"${s.trim().replace(/\s+/g, ' ').replace(/"/g, "'").slice(0, 600)}"`
+
+/**
+ * The question to a meal photo. The steps are in the order in which they help each other:
+ * what gives the scale comes before the sizes, the sizes before the grams. Measured on
+ * weighed plates, see the README.
+ */
+export function photoPrompt({ notes = [], always = '', before = [] }: PhotoContext = {}): string {
+  const said = notes.filter((n) => n.trim())
+  const known = [
+    always.trim() && `What always holds for this person: ${quoted(always)}`,
+    said.length && `What the person says about this meal: ${said.map(quoted).join(', then ')}`,
+  ].filter(Boolean)
+  return `You are a dietitian who estimates meals from photos as exactly as possible. The eater is in Austria.
+${
+  known.length
+    ? `${known.join('\n')}
+This is true even where the photo looks different. Take foods and kinds (vegan, light, wholegrain) from it exactly.
+Amounts it gives count exactly too: convert spoons, pieces and cups to grams and set "confidence" to 1 for them. A weight is that of the food as it lies on the plate, so "200 g Reis" is "Reis gekocht". Only when it says "roh", "trocken" or "ungekocht", keep the weight and name the raw or dry food ("Reis roh").
+A food it names without an amount is not more of it than the photo shows: estimate its grams from its size like those of every other food. What it does not mention but the photo shows is listed all the same.
+If it names an oil, a butter or a dressing, that is all the added fat there is: list it once, with "guess": false, and do not assume another one.
+`
+    : ''
+}${before.length ? `Your first result was: ${before.map((b) => `${b.name} ${Math.round(b.grams)} g`).join(', ')}. Change what the last thing said corrects, and keep the rest as it is.\n` : ''}Work in this order and write it into the JSON in this order:
+1. "dish": a short German name for the whole meal, e.g. "Hähnchen mit Reis und Salat".
+2. "scale": one short sentence on what shows the size: plate (dinner plate 26-28 cm, side plate 20 cm, bowl 15-18 cm), cutlery (fork 19-20 cm), hand, can, packaging; and how high the food is piled.
+3. "items": every food and drink to be eaten. Go through the plate part by part: main part, sides, vegetables and salad, sauces, dressing, toppings (cheese, seeds, croutons, herbs only from 3 g), spreads, drinks. Split mixed dishes into their main ingredients when they can be told apart (bolognese: pasta, mince, tomato sauce); keep baked or blended foods whole (pizza, lasagne, bread, soup).
+   Then think of what a photo hides but which carries energy: oil or butter used for frying or roasting, oil in the dressing, butter on bread, cream in sauces, sugar in drinks. Add it as an item of its own when this kind of dish normally contains it and the shine, colour or crust fits, with "guess": true and a moderate amount (a salad usually 5-10 g oil, roasted vegetables or pan-fried meat 3-8 g per portion). Do not add it when the food's name already includes it (pommes frites, fried schnitzel, mayonnaise).
+For each item:
+- "name": a short generic German food name with how it is prepared, e.g. "Reis gekocht", "Hähnchenbrust gebraten", "Balsamico-Dressing", "Olivenöl"
+- "size": its visible size in a few words, e.g. "2 Stück, je 6 x 4 x 2 cm" or "Haufen 10 cm breit, 3 cm hoch"
+- "grams": the edible weight that follows from that size and the density of the food (leafy salad is light: a handful is 20-30 g; cooked rice 0.8 g/ml; meat 1 g/ml; without bones, peel and pits)
+- "confidence": 0 to 1, how sure you are of both food and grams
+- "guess": true when it is assumed rather than seen, else false
+- "also": 1 to 3 other German names for the same food, from close to general, the way a food table lists it, e.g. for "Penne gekocht": ["Nudeln gekocht", "Teigwaren gekocht"]
+- "per100": its usual values per 100 g as eaten: {"kcal":0,"protein":0,"carbs":0,"fat":0}
+Reply with JSON only: {"dish":"...","scale":"...","items":[{"name":"...","size":"...","grams":0,"confidence":0.8,"guess":false,"also":["..."],"per100":{"kcal":0,"protein":0,"carbs":0,"fat":0}}]}
+If there is no food in the photo, reply {"dish":"","scale":"","items":[]}.`
+}
 
 const confidence = z.union([z.number(), z.string()]).transform((v) => {
   if (typeof v === 'number') return Math.max(0, Math.min(1, v > 1 ? v / 100 : v))
@@ -60,6 +111,8 @@ const confidence = z.union([z.number(), z.string()]).transform((v) => {
   return Number.isFinite(n) ? Math.max(0, Math.min(1, n > 1 ? n / 100 : n)) : 0.5
 })
 
+const gramsOf = z.coerce.number().min(0).max(100)
+
 const itemSchema = z.object({
   name: z.string().trim().min(1).max(80),
   grams: z.coerce.number().positive().max(3000),
@@ -67,6 +120,8 @@ const itemSchema = z.object({
   // only a help for finding the food: unusable values are left out, the item stays
   also: z.preprocess((v) => (typeof v === 'string' ? v.split(',') : v), z.array(z.string().trim().min(1).max(80)).max(10)).optional().catch(undefined),
   kcal: z.coerce.number().min(1).max(950).optional().catch(undefined),
+  guess: z.preprocess((v) => v === true || v === 'true', z.boolean()),
+  per100: z.object({ kcal: z.coerce.number().min(0).max(950), protein: gramsOf, carbs: gramsOf, fat: gramsOf }).optional().catch(undefined),
 })
 
 const itemsSchema = z.object({ items: z.array(z.looseObject({})).max(20) })
@@ -79,6 +134,16 @@ export interface SeenItem {
   also?: string[]
   /** The model's idea of its energy per 100 g: checks the match, is never logged. */
   kcal?: number
+  /** Assumed, not seen: the oil in the pan, the butter under the jam. */
+  guess?: boolean
+  /** The model's idea of its values. Only used when the user takes them for a food the list does not have. */
+  per100?: Pick<Nutrients, 'kcal' | 'protein' | 'carbs' | 'fat'>
+}
+
+/** What a photo shows: the dish by name and what it is made of. */
+export interface SeenMeal {
+  dish: string
+  items: SeenItem[]
 }
 
 /** Pulls the JSON out of a reply that may be wrapped in a code fence or prose. */
@@ -89,20 +154,64 @@ export function extractJson(text: string): unknown {
   if (start < 0) throw new Error('Das Modell hat nicht mit JSON geantwortet.')
   const open = body[start]
   const end = body.lastIndexOf(open === '{' ? '}' : ']')
-  return JSON.parse(body.slice(start, end + 1))
+  const json = body.slice(start, end + 1)
+  try {
+    return JSON.parse(json)
+  } catch {
+    return JSON.parse(closeBrackets(json))
+  }
+}
+
+/** Adds brackets that were left out: now and then a small model forgets one in a long list. */
+function closeBrackets(json: string): string {
+  const open: string[] = []
+  let out = ''
+  let quoted = false
+  for (let i = 0; i < json.length; i++) {
+    const c = json[i]
+    if (quoted) {
+      if (c === '\\') out += json[i++]
+      else if (c === '"') quoted = false
+    } else if (c === '"') quoted = true
+    else if (c === '{') open.push('}')
+    else if (c === '[') open.push(']')
+    else if (c === '}' || c === ']') {
+      if (!open.includes(c)) continue
+      while (open.at(-1) !== c) out += open.pop()
+      open.pop()
+    }
+    out += json[i]
+  }
+  return out + open.reverse().join('')
 }
 
 /** Validates the items; unusable ones are dropped rather than failing the whole photo. */
-export function parseItems(text: string): SeenItem[] {
+export const parseItems = (text: string): SeenItem[] => readItems(extractJson(text))
+
+export function parseMeal(text: string): SeenMeal {
   const raw = extractJson(text)
+  const dish = (raw as { dish?: unknown }).dish
+  return { dish: typeof dish === 'string' ? dish.trim().slice(0, 80) : '', items: readItems(raw) }
+}
+
+function readItems(raw: unknown): SeenItem[] {
   const obj = Array.isArray(raw) ? { items: raw } : raw
   const parsed = itemsSchema.parse(obj)
   const out: SeenItem[] = []
   for (const it of parsed.items) {
     const r = itemSchema.safeParse(it)
     if (!r.success) continue
-    const { name, grams, confidence, also, kcal } = r.data
-    out.push({ name, grams: Math.round(grams), confidence, ...(also?.length ? { also: also.slice(0, 3) } : {}), ...(kcal ? { kcal } : {}) })
+    const { name, grams, confidence, also, guess, per100 } = r.data
+    const kcal = r.data.kcal ?? per100?.kcal
+    out.push({
+      name,
+      grams: Math.max(1, Math.round(grams)),
+      confidence,
+      ...(also?.length ? { also: also.slice(0, 3) } : {}),
+      ...(kcal ? { kcal } : {}),
+      ...(guess ? { guess } : {}),
+      ...(per100 ? { per100 } : {}),
+    })
   }
   return out
 }
@@ -251,24 +360,37 @@ function othersFirst(top: Food, foods: readonly Food[]): Food[] {
   return [...other, ...again]
 }
 
+/** The energies of what was seen and of the food found for it are this far apart: one of them is wrong. */
+const FAR_OFF = 0.45
+
+/** What a food is for says nothing about what it is: "Olivenöl für den Salat", "Öl zum Braten". */
+const withoutPurpose = (name: string) => name.replace(/\s+(zum|zur|für|fürs)\s.*$/i, '')
+
 export function matchItems(items: readonly SeenItem[], foods: readonly Food[]): MatchedItem[] {
   const read = foods.map(readFood)
   return items.map((seen) => {
-    const best = new Map<string, { food: Food; score: number }>()
-    ;[seen.name, ...(seen.also ?? [])].forEach((name, i) => {
-      for (const { food, score } of fittingFoods(name, read, seen.kcal)) {
-        const s = score - i * OTHER_NAME
-        if (s > (best.get(food.id)?.score ?? 0)) best.set(food.id, { food, score: s })
-      }
-    })
-    const ranked = [...best.values()].sort((a, b) => b.score - a.score)
+    const rank = (names: readonly string[]) => {
+      const best = new Map<string, { food: Food; score: number }>()
+      names.forEach((name, i) => {
+        for (const { food, score } of fittingFoods(name, read, seen.kcal)) {
+          const s = score - i * OTHER_NAME
+          if (s > (best.get(food.id)?.score ?? 0)) best.set(food.id, { food, score: s })
+        }
+      })
+      return [...best.values()].sort((a, b) => b.score - a.score)
+    }
+    const names = [seen.name, ...(seen.also ?? [])].map(withoutPurpose)
+    let ranked = rank(names)
+    // "Chiapudding mit Milch": without what comes after "mit", a part is missing, so it is worth a look
+    const lacking = !ranked.length && names.some((n) => / mit /.test(n))
+    if (lacking) ranked = rank(names.map((n) => n.replace(/ mit .*$/, '')))
     const top = ranked[0]
     if (!top) return { seen, food: null, alternatives: [] }
     return {
       seen,
       food: top.food,
       alternatives: othersFirst(top.food, ranked.slice(1, 30).filter((r) => r.score > top.score - FAR_BEHIND).map((r) => r.food)).slice(0, ALTERNATIVES),
-      ...(top.score < SURE ? { unsure: true } : {}),
+      ...(lacking || top.score < SURE || (seen.kcal != null && energyGap(seen.kcal, top.food.per100.kcal) > FAR_OFF) ? { unsure: true } : {}),
     }
   })
 }

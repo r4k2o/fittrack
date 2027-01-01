@@ -9,13 +9,14 @@ import { useSetting } from '../../hooks'
 import { PROVIDERS, type AiProvider } from '../../lib/ai'
 import { setSetting } from '../../store/settings'
 import { IconArrowRight, IconChevronDown, IconKey, IconLock, IconZap } from '../../ui/icons'
-import { Button, Card, cx, Field, Notice, NumberInput, Screen, Segmented, Spinner, TextInput } from '../../ui/kit'
+import { Button, Card, cx, Field, inputCls, Notice, NumberInput, Screen, Segmented, Spinner, TextInput } from '../../ui/kit'
 
 export default function AiSettings() {
   const provider = useSetting('aiProvider') ?? 'gemini'
   const savedKey = useSetting('aiApiKey')
   const model = useSetting('aiModel')
   const limit = useSetting('aiDailyLimit')
+  const photoNote = useSetting('photoNote')
   const used = useLiveQuery(() => usedToday(), [])
   const [key, setKey] = useState('')
   const [more, setMore] = useState(false)
@@ -115,6 +116,19 @@ export default function AiSettings() {
           </Button>
         </Card>
       )}
+
+      <div className="mt-5">
+        <Field label="Gilt für jedes Foto" hint="Wird mit jedem Essensfoto mitgeschickt.">
+          <textarea
+            key={photoNote}
+            rows={2}
+            defaultValue={photoNote ?? ''}
+            placeholder="z. B. Faschiertes ist bei mir immer vegan"
+            onBlur={(e) => void setSetting('photoNote', e.target.value.trim())}
+            className={cx(inputCls, 'resize-none py-3 leading-snug')}
+          />
+        </Field>
+      </div>
 
       <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="press mx-auto mt-4 flex min-h-11 items-center gap-1.5 px-4 text-subhead font-semibold text-ink-2">
         Modell und Tageslimit
