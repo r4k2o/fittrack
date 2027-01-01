@@ -2,8 +2,9 @@
 // came up short, steps and cardio, and at most one suggestion.
 
 import type { ReactNode } from 'react'
-import { fmt1, fmt2, fmtInt } from '../../lib/format'
+import { fmt1, fmtInt, signedKg, signedPct } from '../../lib/format'
 import type { WeeklyReview } from '../../lib/review'
+import { MIN_READINGS } from '../../lib/trends'
 import { GROUP_LABEL, VOLUME_MINIMUM } from '../../lib/volume'
 import { applyKcalChange } from '../../store/progress'
 import { IconAlert, IconCheckCircle, IconFood, IconFootprints, IconScale, IconSparkle, IconTimer, IconTrain } from '../../ui/icons'
@@ -36,23 +37,21 @@ export function WeeklyReviewCard({ review }: { review: WeeklyReview }) {
   return (
     <Card className="animate-rise">
       <div className="divide-y divide-line">
-        <Row icon={<IconScale size={20} />} label="Gewichtstrend">
-          {r.weightChangeKg != null ? (
+        <Row icon={<IconScale size={20} />} label="Gewicht im Wochenschnitt">
+          {r.weightChangeKg != null && r.rate != null ? (
             <>
-              <span className="font-semibold tabular-nums">
-                {r.weightChangeKg >= 0 ? '+' : ''}
-                {fmt1(r.weightChangeKg)} kg
-              </span>
-              {r.rate != null && <span className="text-ink-2"> · {`${r.rate > 0 ? '+' : ''}${fmt2(Math.round(r.rate * 100) / 100)} % pro Woche`}</span>}
+              <span className="font-semibold tabular-nums">{signedKg(r.weightChangeKg)}</span>
+              <span className="text-ink-2"> · {signedPct(r.rate)} zur Vorwoche</span>
               {r.status && (
                 <span className={`mt-1 flex items-center gap-1 text-subhead font-semibold ${r.status === 'on' ? 'text-brand-ink' : 'text-warn-ink'}`}>
                   {r.status === 'on' ? <IconCheckCircle size={14} /> : <IconAlert size={14} />}
                   {STATUS[r.status]}
                 </span>
               )}
+              {r.wait && <span className="mt-1 block text-subhead text-ink-2">{r.wait}</span>}
             </>
           ) : (
-            <span className="text-ink-2">Zu wenige Messungen</span>
+            <span className="text-ink-2">Zu wenige Messungen: Für den Vergleich braucht es {MIN_READINGS} in dieser und {MIN_READINGS} in der Woche davor.</span>
           )}
         </Row>
         <Row icon={<IconFood size={20} />} label="Essen">

@@ -1,7 +1,8 @@
-// Every metric is reduced to one value per day, then shown as a weekly average and
-// a smoothed trend, so no chart presents a single noisy day as progress.
+// Every metric is reduced to one value per day. Body weight is then compared week by week,
+// the mean of seven days against the seven before; the slower smoothed trend serves the
+// goal date and the expenditure estimate. No single noisy day counts as progress.
 
-import { addDays, daysBetween, weekStart } from './dates'
+import { addDays, daysBetween } from './dates'
 
 export interface DayValue {
   date: string
@@ -30,43 +31,23 @@ export function valueOn(series: readonly DayValue[], date: string): number | nul
   return found
 }
 
-export interface WeekAverage {
-  /** Monday of the week. */
-  week: string
-  avg: number | null
-  days: number
+/** Fewer readings than this in seven days say too little to compare weeks. */
+export const MIN_READINGS = 4
+
+/** The readings of the seven days that end on `end`, and their mean. */
+export function weekMean(values: readonly DayValue[], end: string): { mean: number | null; readings: number } {
+  const start = addDays(end, -6)
+  const inWeek = values.filter((v) => v.date >= start && v.date <= end)
+  return { mean: inWeek.length ? inWeek.reduce((n, v) => n + v.value, 0) / inWeek.length : null, readings: inWeek.length }
 }
 
-/** Mean of the days present per ISO week; null unless at least `minDays` of 7 have a value. */
-export function weeklyAverages(values: readonly DayValue[], minDays = 4): WeekAverage[] {
-  const byWeek = new Map<string, number[]>()
-  for (const v of values) {
-    const w = weekStart(v.date)
-    const list = byWeek.get(w) ?? []
-    list.push(v.value)
-    byWeek.set(w, list)
-  }
-  return [...byWeek.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([week, list]) => ({
-      week,
-      days: list.length,
-      avg: list.length >= minDays ? list.reduce((s, x) => s + x, 0) / list.length : null,
-    }))
-}
-
-/**
- * Rate of change: trend today minus trend `spanDays` ago, per week, as a share of
- * body weight (in %). Null when the trend does not reach back far enough.
- */
-export function ratePctPerWeek(trend: readonly DayValue[], today: string, spanDays = 14): number | null {
-  if (trend.length === 0) return null
-  const past = addDays(today, -spanDays)
-  if (trend[0].date > past) return null
-  const now = valueOn(trend, today)
-  const then = valueOn(trend, past)
-  if (now == null || then == null || then === 0) return null
-  return ((now - then) / then) * 100 * (7 / spanDays)
+/** Mean of the seven days up to `end` against the seven before; null unless both have enough readings. */
+export function weekChange(values: readonly DayValue[], end: string): { kg: number; pct: number } | null {
+  const now = weekMean(values, end)
+  const before = weekMean(values, addDays(end, -7))
+  if (now.mean == null || before.mean == null || now.readings < MIN_READINGS || before.readings < MIN_READINGS) return null
+  const kg = now.mean - before.mean
+  return { kg, pct: (kg / before.mean) * 100 }
 }
 
 /** Estimated one-rep max (Epley): weight × (1 + reps ÷ 30), from sets of 10 reps or fewer. */

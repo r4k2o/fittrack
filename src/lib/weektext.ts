@@ -16,7 +16,7 @@ export interface WeekFacts {
   /** Change of strength over the last four weeks in %, or null when it cannot be told yet. */
   strength: number | null
   goal: GoalType | null
-  review: Pick<WeeklyReview, 'weightChangeKg' | 'status' | 'adherence' | 'lowGroups' | 'avgSteps' | 'cardioMin' | 'trained'>
+  review: Pick<WeeklyReview, 'weightChangeKg' | 'status' | 'wait' | 'adherence' | 'lowGroups' | 'avgSteps' | 'cardioMin' | 'trained'>
   /** Averages over the days with food logged. */
   food: { days: number; kcal: number; kcalTarget: number | null; protein: number; proteinTarget: number | null } | null
 }
@@ -42,7 +42,7 @@ export function weekFactLines(f: WeekFacts): string[] {
   if (f.goal) out.push(`Ziel: ${GOAL_TEXT[f.goal]}`)
   out.push(`Trainings: ${f.workouts}${f.planned ? ` von ${f.planned} geplanten` : ''}${f.sets ? `, ${f.sets} Sätze` : ''}`)
   if (f.strength != null) out.push(`Kraft in den letzten 4 Wochen: ${signed(f.strength, '%')}`)
-  if (r.weightChangeKg != null) out.push(`Gewichtstrend der Woche: ${signed(r.weightChangeKg, 'kg')}${r.status ? ` (${STATUS_TEXT[r.status]})` : ''}`)
+  if (r.weightChangeKg != null) out.push(`Gewicht im Wochenschnitt, gegen die Vorwoche: ${signed(r.weightChangeKg, 'kg')}${r.status ? ` (${STATUS_TEXT[r.status]}${r.wait ? ', noch kein Grund, die Kalorien zu ändern' : ''})` : ''}`)
   if (f.food) {
     out.push(`Essen an ${f.food.days} von 7 Tagen erfasst, im Schnitt ${Math.round(f.food.kcal)} kcal${f.food.kcalTarget ? ` (Ziel ${Math.round(f.food.kcalTarget)})` : ''} und ${Math.round(f.food.protein)} g Eiweiß${f.food.proteinTarget ? ` (Ziel ${Math.round(f.food.proteinTarget)})` : ''}`)
     if (r.adherence) out.push(`Tage im Kalorienziel: ${r.adherence.onTarget} von ${r.adherence.logged}`)
@@ -106,7 +106,7 @@ export function localWeekText(f: WeekFacts, week: string): { text: string; quote
 
   if (f.strength != null && f.strength >= 1) s.push(`Deine Kraft ist in vier Wochen um ${n1(f.strength)} % gestiegen.`)
   else if (r.status === 'on') s.push('Dein Gewicht entwickelt sich genau nach Plan.')
-  else if (r.weightChangeKg != null && r.status) s.push(`Dein Gewichtstrend (${signed(r.weightChangeKg, 'kg')}) liegt ${STATUS_TEXT[r.status].replace('schneller als empfohlen', 'über dem empfohlenen Tempo')}.`)
+  else if (r.weightChangeKg != null && r.status) s.push(`Dein Gewicht im Wochenschnitt (${signed(r.weightChangeKg, 'kg')}) liegt ${STATUS_TEXT[r.status].replace('schneller als empfohlen', 'über dem empfohlenen Tempo')}.`)
 
   const food = f.food
   if (!food) s.push('Trag nächste Woche dein Essen ein, dann siehst du, ob Kalorien und Eiweiß passen.')

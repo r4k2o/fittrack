@@ -15,6 +15,12 @@ describe('goal weight', () => {
     expect(f.done).toBeCloseTo(0.5)
   })
 
+  it('measures the way from the weight on the card, the pace from the trend', () => {
+    const f = cut({ nowKg: 81.5 })!
+    expect(f.leftKg).toBeCloseTo(3.5)
+    expect(f.date).toBe(addDays(TODAY, 49))
+  })
+
   it('takes the planned pace while there is too little data', () => {
     const f = cut({ trend: trend(82, -2, 5) })!
     expect(f.planned).toBe(true)

@@ -5,14 +5,17 @@
 
 import type { GoalType } from '../db'
 import { calculateTargets, GOALS, type TargetInputs, type TargetResult } from './nutrition'
-import { KCAL_PER_KG, ratePctPerWeek, valueOn, type DayValue } from './trends'
+import { KCAL_PER_KG, weekChange, weekMean, type DayValue } from './trends'
 import { addDays } from './dates'
 import { GROUPS, VOLUME_MINIMUM, type Group, type Volume } from './volume'
 
 export interface ReviewInput {
   /** Monday of the week under review. */
   week: string
-  trend: readonly DayValue[]
+  /** Daily readings, from at least three weeks back. */
+  weight: readonly DayValue[]
+  /** Since when the calorie target is what it is now. */
+  kcalSince?: string | null
   goal: GoalType | null
   adherence: { logged: number; onTarget: number } | null
   /** Hard sets per group that week, when any training was logged. */
@@ -33,11 +36,13 @@ export interface Suggestion {
 
 export interface WeeklyReview {
   week: string
-  /** Trend change over the week in kg, and the 14-day rate in % per week at its end. */
+  /** The week's mean weight against the week before, in kg and in % of body weight. */
   weightChangeKg: number | null
   rate: number | null
   band: readonly [number, number] | null
   status: RateStatus | null
+  /** Outside the band, but too early to change the calories: what to tell the user. */
+  wait: string | null
   adherence: { logged: number; onTarget: number } | null
   /** Whether any training was logged that week; lowGroups is only meaningful then. */
   trained: boolean
@@ -57,6 +62,30 @@ export function rateStatus(rate: number | null, band: readonly [number, number] 
   return 'on'
 }
 
+export interface WeekPace {
+  changeKg: number | null
+  /** % of body weight against the week before. */
+  rate: number | null
+  status: RateStatus | null
+  /** The mean rate of both weeks, once two in a row were off the band on the same side. */
+  lastingRate: number | null
+}
+
+/**
+ * The week up to `end` against the one before. A weekly mean still moves by a few hundred
+ * grams of water, so one week off the band is a hint and only the second in a row counts.
+ */
+export function weekPace(weight: readonly DayValue[], end: string, band: readonly [number, number] | null): WeekPace {
+  const now = weekChange(weight, end)
+  const before = weekChange(weight, addDays(end, -7))
+  const rate = now?.pct ?? null
+  const status = rateStatus(rate, band)
+  /** −1 under the band, 1 over it, 0 inside. */
+  const side = (r: number) => (!band || rateStatus(r, band) === 'on' ? 0 : r > band[1] ? 1 : r < band[0] ? -1 : 0)
+  const lasting = now && before && side(now.pct) !== 0 && side(now.pct) === side(before.pct)
+  return { changeKg: now?.kg ?? null, rate, status, lastingRate: lasting ? (now.pct + before.pct) / 2 : null }
+}
+
 /**
  * Calories a day that would move the weekly rate back to the nearest edge of the
  * goal's band: rate gap × weight × 7,700 kcal per kg ÷ 7, rounded toward zero to 50.
@@ -67,30 +96,32 @@ export function kcalCorrection(rate: number, band: readonly [number, number], we
   return Math.sign(perDay) * Math.floor(Math.abs(perDay) / 50) * 50
 }
 
-const pct = (n: number) => `${Math.abs(n).toFixed(2).replace(/0$/, '').replace('.', ',')} %`
+const pct = (n: number) => `${Math.abs(n).toFixed(2).replace(/\.?0+$/, '').replace('.', ',')} %`
 
 export function weeklyReview(input: ReviewInput): WeeklyReview {
   const end = addDays(input.week, 6)
   const band = input.goal ? GOALS[input.goal].rateBand : null
-  const rate = ratePctPerWeek(input.trend, end)
-  const tEnd = valueOn(input.trend, end)
-  const tStart = valueOn(input.trend, addDays(input.week, -1))
-  const weightChangeKg = tEnd != null && tStart != null ? tEnd - tStart : null
-  const status = rateStatus(rate, band)
+  const { changeKg: weightChangeKg, rate, status, lastingRate } = weekPace(input.weight, end, band)
   const inWeek = (p: DayValue) => p.date >= input.week && p.date <= end
   const lowGroups = input.sets ? GROUPS.filter((g) => input.sets![g] < Math.min(VOLUME_MINIMUM, input.planned?.[g] ?? VOLUME_MINIMUM)).map((g) => ({ group: g, sets: input.sets![g] })) : []
 
+  // both weeks have to be eaten on today's target; changed on the Sunday or Monday of a review still counts
+  const settled = !input.kcalSince || input.kcalSince <= addDays(input.week, -6)
+  const weightKg = weekMean(input.weight, end).mean
   let suggestion: Suggestion | null = null
-  if (rate != null && band && tEnd != null && status && status !== 'on') {
-    const delta = kcalCorrection(rate, band, tEnd)
-    const dir = rate >= 0 ? 'Zunahme' : 'Abnahme'
-    const bandText = `${band[0] > 0 ? '' : '−'}${pct(band[0])} bis ${band[1] > 0 ? '' : '−'}${pct(band[1])}`
-    const where = rate > band[1] ? 'über' : 'unter'
-    if (delta !== 0)
-      suggestion = {
-        text: `${dir} im Trend: ${pct(rate)} pro Woche, ${where} dem Ziel von ${bandText}. ${Math.abs(delta)} kcal am Tag ${delta < 0 ? 'weniger' : 'mehr'}?`,
-        kcalDelta: delta,
-      }
+  let wait: string | null = null
+  if (band && status && status !== 'on') {
+    if (lastingRate == null) wait = 'Eine Woche kann auch Wasser sein. Erst wenn es nächste Woche so bleibt, lohnt es sich, die Kalorien anzupassen.'
+    else if (!settled) wait = 'Dein Kalorienziel ist noch keine zwei Wochen alt. Gib ihm Zeit, bevor du es wieder änderst.'
+    else if (weightKg != null) {
+      const delta = kcalCorrection(lastingRate, band, weightKg)
+      const bandText = `${band[0] > 0 ? '' : '−'}${pct(band[0])} bis ${band[1] > 0 ? '' : '−'}${pct(band[1])}`
+      if (delta !== 0)
+        suggestion = {
+          text: `Zwei Wochen in Folge außerhalb des Ziels von ${bandText}: im Schnitt ${pct(lastingRate)} ${lastingRate >= 0 ? 'Zunahme' : 'Abnahme'} pro Woche. ${Math.abs(delta)} kcal am Tag ${delta < 0 ? 'weniger' : 'mehr'}?`,
+          kcalDelta: delta,
+        }
+    }
   }
 
   return {
@@ -99,6 +130,7 @@ export function weeklyReview(input: ReviewInput): WeeklyReview {
     rate,
     band,
     status,
+    wait,
     adherence: input.adherence,
     trained: !!input.sets,
     lowGroups,
